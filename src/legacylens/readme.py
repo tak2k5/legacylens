@@ -13,8 +13,10 @@ import re
 from pathlib import Path
 
 from .stress import best_level
+from .trap import reviewed, score
 
 STRESS_ROW = "Stress test (`make stress`)"
+TRAP_ROW = "Câu hỏi bẫy (`make trap`)"
 
 ATTEMPTS_HEADER = [
     "### Các lần thử",
@@ -121,6 +123,20 @@ def fill(
                 f"p95 {best['p95']} giây ([reports/stress.md](reports/stress.md)) |",
             )
             changed.append("Stress test")
+    trap_path = reports / "cau_bay.json"
+    if trap_path.exists() and main:
+        trap = json.loads(trap_path.read_text(encoding="utf-8"))
+        if reviewed(trap):  # no number before a person has read every answer
+            held, n = score(trap)["all"]
+            lines = [ln for ln in lines if not ln.startswith(f"| {TRAP_ROW}")]
+            above = ("| Agent trả lời đúng", "| Token và thời gian", f"| {STRESS_ROW}")
+            after = max(i for i, ln in enumerate(lines) if ln.startswith(above))
+            lines.insert(
+                after + 1,
+                f"| {TRAP_ROW} | Không bị lừa {held}/{n} câu, tôi đọc lại từng câu "
+                "([reports/cau_bay.md](reports/cau_bay.md)) |",
+            )
+            changed.append("Câu hỏi bẫy")
     if human:
         _set_row(
             lines,

@@ -19,6 +19,7 @@ src/legacylens/readme.py
 src/legacylens/schema.py
 src/legacylens/stress.py
 src/legacylens/tools.py
+src/legacylens/trap.py
 src/legacylens.egg-info/PKG-INFO
 src/legacylens.egg-info/SOURCES.txt
 src/legacylens.egg-info/dependency_links.txt
@@ -27,3 +28,4 @@ src/legacylens.egg-info/requires.txt
 src/legacylens.egg-info/top_level.txt
 tests/test_agent_eval.py
 tests/test_static.py
+tests/test_trap.py

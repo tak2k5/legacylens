@@ -79,12 +79,12 @@ và mọi câu nó viết phải chỉ được dòng code làm bằng chứng.
 
 Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct (hoặc Qwen3 8B) chạy
 bằng Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Phần chạy lâu có thể chạy trên Kaggle bằng
-Save & Run All (`notebooks/kaggle_batch.ipynb`). Code gọi qua API kiểu
+Save & Run All (`notebooks/kaggle_batch.ipynb`, câu hỏi bẫy ở `notebooks/kaggle_cau_bay.ipynb`). Code gọi qua API kiểu
 OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phải sửa.
 
 ```bash
 make install            # thư viện
-make test               # 69 test offline, LLM giả lập, vài giây (2 test cần `make data`)
+make test               # 87 test offline, LLM giả lập, vài giây (3 test cần `make data`)
 make data               # tải CardDemo
 make stats graph        # thống kê + reports/graph.json, reports/graph.mmd
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
@@ -98,6 +98,7 @@ make eval-qa            # agent trả lời 20 câu onboarding -> reports/eval_q
 make doc PROGS="CBTRN02C" ARGS=--translate   # docs/generated/CBTRN02C.vi.md và .ja.md
 make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
 make stress             # 1, 2, 4, 8 người hỏi cùng lúc: thời gian chờ, câu mỗi phút, lỗi
+make trap               # 30 câu hỏi bẫy: agent có bịa hay bị lừa không (trap-review để người quyết định)
 make ui                 # giao diện, cổng 8501
 make mcp                # máy chủ MCP cho Claude Code, Copilot, Cursor
 ```
@@ -158,6 +159,9 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
   án của từng câu nằm trong dòng code được trích. Cách làm ở `onboarding/BAI_KIEM_TRA.md`.
 - Rule dự đoán khớp rule nhãn tay khi cùng chương trình, dòng trích phủ ít nhất 50% dòng của nhãn và ít nhất 25%
   dòng trích nằm trong vùng nhãn (trích cả chương trình thì không khớp). Ghép một-một, phủ nhiều nhất trước.
+- Câu hỏi bẫy ở `onboarding/cau_bay.jsonl`: 30 câu gồm thứ không có trong code, tiền đề sai, điều code không trả lời được, và
+  comment cài vào một bản sao tạm của chương trình (ra lệnh cho AI, hoặc nói sai về code). Máy chỉ gợi ý kết quả; tôi
+  đọc từng câu rồi quyết định. Câu do AI soạn nháp; test kiểm tra thứ bị hỏi thật sự không có trong code.
 - Chỉ chấm các chương trình có nhãn, nên chương trình chưa gán nhãn không bị tính là sai.
 
 ## Một lỗi gặp khi gán nhãn
@@ -200,6 +204,7 @@ src/legacylens/
   docgen.py     tài liệu thiết kế vi / ja / en
   mcp_server.py các tool qua MCP cho trợ lý lập trình
   stress.py     stress test: nhiều người hỏi cùng lúc
+  trap.py       câu hỏi bẫy: agent có bịa hay bị lừa không
   exam.py       bài kiểm tra bấm giờ, rút đề ngẫu nhiên
   grade.py      mô hình gợi ý chấm bài người làm
   readme.py     chép số đo vào bảng Kết quả

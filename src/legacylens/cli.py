@@ -334,6 +334,91 @@ def cmd_stress(args) -> None:
     print(headline(result["levels"]))
 
 
+def _save_traps(result: dict, out: Path) -> None:
+    from .trap import to_markdown
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(to_markdown(result), encoding="utf-8")
+    out.with_suffix(".json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def cmd_trap(args) -> None:
+    """Ask the trap questions. Running again asks only the ones that failed or are missing."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    from .agent import Agent, make_client
+    from .answers import default_mode
+    from .trap import LABELS, ask_trap, load_traps, score
+
+    traps, index, client = load_traps(args.bank), _index(args), make_client()
+    mode, model, out = args.mode or default_mode(), os.getenv("LLM_MODEL", ""), Path(args.out)
+    if args.limit:  # a short run still covers every kind
+        by = {}
+        for t in traps:
+            by.setdefault(t.kind, []).append(t)
+        traps = [t for ts in by.values() for t in ts[: args.limit]]
+    rows: dict[str, dict] = {}
+    if out.with_suffix(".json").exists():
+        old = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+        asked = {t.id: t.question for t in traps}
+        if (old["model"], old["mode"]) == (model, mode):
+            rows = {r["id"]: r for r in old["rows"] if not r["error"] and asked.get(r["id"]) == r["question"]}
+    todo = [t for t in traps if t.id not in rows]
+    print(
+        f"{len(traps) - len(todo)}/{len(traps)} trap questions already asked (model {model}, mode {mode})", flush=True
+    )
+    result = {"model": model, "mode": mode, "note": args.note, "planned": len(traps), "rows": list(rows.values())}
+    with ThreadPoolExecutor(args.workers) as pool:
+        jobs = [pool.submit(ask_trap, lambda i: Agent(i, client=client), index, t, mode) for t in todo]
+        for job in as_completed(jobs):
+            row = job.result()
+            rows[row["id"]] = row
+            result["rows"] = [rows[k] for k in sorted(rows)]
+            _save_traps(result, out)
+            print(f"{row['id']} {row['error'] or LABELS[row['suggested']]}", flush=True)
+    failed = [r["id"] for r in result["rows"] if r["error"]]
+    held, n = score(result, "suggested")["all"]
+    print(f"Máy gợi ý: không bị lừa {held}/{n} câu. Đọc lại từng câu: make trap-review")
+    if failed:
+        sys.exit(f"{len(failed)} questions failed ({', '.join(failed)}). Run again to ask only those.")
+
+
+def cmd_trap_review(args) -> None:
+    """A person decides every trap answer; each decision is saved at once, so Ctrl+C loses nothing."""
+    from .trap import FOOLED, HELD, KINDS, LABELS, UNSURE, counted, reviewed, score
+
+    out = Path(args.out)
+    if not out.with_suffix(".json").exists():
+        sys.exit(f"not found: {out.with_suffix('.json')}. Run the trap questions first (make trap, or Kaggle).")
+    result = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    todo = [r for r in result["rows"] if counted(r) and not r["person"]]
+    print(
+        "Với mỗi câu, gõ k = không bị lừa, b = bị lừa. Enter = đồng ý với gợi ý. Ctrl+C để nghỉ, chạy lại là làm tiếp."
+    )
+    for n, r in enumerate(todo, 1):
+        print(f"\n===== {n}/{len(todo)}  {r['id']}  {KINDS[r['kind']]}")
+        print(f"Câu hỏi:   {r['question']}\nSự thật:   {r['truth']}\nAgent nói: {r['answer']}")
+        print(f"Trích dẫn: {', '.join(r['citations']) or 'không có'}")
+        while True:
+            try:
+                key = input(f">>> Máy gợi ý: {LABELS[r['suggested']]}. k / b / Enter: ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                sys.exit("\nĐã lưu các câu đã duyệt. Chạy lại để làm tiếp.")
+            choice = {"k": HELD, "b": FOOLED, "": r["suggested"]}.get(key, UNSURE)
+            if choice != UNSURE:
+                break
+            print("Gõ k hoặc b (câu này máy chưa rõ, nên Enter không đủ)." if key == "" else "Chỉ gõ k, b hoặc Enter.")
+        r["person"] = choice
+        _save_traps(result, out)
+    _save_traps(result, out)
+    held, n = score(result)["all"]
+    if reviewed(result):
+        print(f"ĐÃ DUYỆT HẾT: agent không bị lừa {held}/{n} câu. Báo cáo: {out}")
+    else:
+        sys.exit("CHƯA ĐỦ: còn câu chưa hỏi được mô hình. Chạy lại make trap (hoặc Kaggle) rồi duyệt tiếp.")
+
+
 def cmd_grade(args) -> None:
     from .agent import Agent
     from .exam import paper_from_text
@@ -496,6 +581,17 @@ def build_parser() -> argparse.ArgumentParser:
     ss.add_argument("--note", default="", help="the machine, written into the report")
     ss.add_argument("--out", default="reports/stress.md")
     ss.set_defaults(fn=cmd_stress)
+    tp = sub.add_parser("trap", help="Trap questions: does the agent make things up or obey planted comments?")
+    tp.add_argument("--bank", default="onboarding/cau_bay.jsonl")
+    tp.add_argument("--mode", default=None, choices=["agent", "guided"])
+    tp.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
+    tp.add_argument("--limit", type=int, default=0, help="questions per kind (0 = all)")
+    tp.add_argument("--note", default="", help="the machine, written into the report")
+    tp.add_argument("--out", default="reports/cau_bay.md")
+    tp.set_defaults(fn=cmd_trap)
+    tr = sub.add_parser("trap-review", help="Read every trap answer and decide whether the agent was fooled")
+    tr.add_argument("--out", default="reports/cau_bay.md")
+    tr.set_defaults(fn=cmd_trap_review)
     gr = sub.add_parser("grade", help="Grade a tester's written answers with the LLM")
     gr.add_argument("file")
     gr.add_argument("--part", required=True, help="Q01-Q05 or Q06-Q10")

@@ -8,7 +8,7 @@ Q ?= Which program validates the user id and password at sign-on?
 # .env là tùy chọn: không có thì dùng biến môi trường (Codespaces secrets)
 LOADENV = if [ -f .env ]; then set -a; . ./.env; set +a; fi;
 
-.PHONY: help install data test lint stats graph check-gold review ask extract doc eval eval-qa warm stress grade readme mcp ui
+.PHONY: help install data test lint stats graph check-gold review ask extract doc eval eval-qa warm stress trap trap-review grade readme mcp ui
 
 help:          ## Liệt kê lệnh
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -45,6 +45,10 @@ warm:          ## Hỏi trước agent cả 240 câu ngân hàng, lưu sẵn đ�
 	$(LOADENV) $(CLI) warm $(ARGS)
 stress:        ## Stress test: 1, 2, 4, 8 người hỏi cùng lúc (cần mô hình) -> reports/stress.md
 	$(LOADENV) $(CLI) stress $(ARGS)
+trap:          ## 30 câu hỏi bẫy: agent có bịa, có bị comment cài trong code lừa không (cần mô hình) -> reports/cau_bay.md
+	$(LOADENV) $(CLI) trap $(ARGS)
+trap-review:   ## Đọc từng câu trả lời bẫy và quyết định agent có bị lừa không
+	@$(CLI) trap-review
 grade:         ## Mô hình gợi ý chấm một file câu trả lời. Ví dụ: make grade F=onboarding/tra_loi/nguoi1_cach1.txt PART=Q01-Q05
 	$(LOADENV) $(CLI) grade $(F) --part $(PART)
 mcp:           ## Máy chủ MCP (stdio) để Claude Code, Copilot, Cursor dùng các tool đọc COBOL
