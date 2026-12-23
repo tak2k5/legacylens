@@ -43,7 +43,6 @@ def test_paragraphs_and_performs():
     check = p.paragraph("1000-CHECK-AMOUNT")
     assert (check.start, check.end) == (26, 31)  # trailing blank line excluded
     assert [r.name for r in check.performs] == ["2000-LOG", "2000-EXIT"]
-    assert p.paragraph_at(28).name == "1000-CHECK-AMOUNT"
 
 
 def test_cics_file_and_xctl_with_moves():

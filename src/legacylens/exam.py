@@ -1,16 +1,17 @@
-"""The timed onboarding test (step 10), taken by a tester in the UI instead of over a shared screen.
+"""The timed onboarding test, taken by a tester in the UI instead of over a shared screen.
 
-Each person does two parts of 10 questions: one by reading the code only, one with LegacyLens. The 20 questions are
+Each person does two parts of 5 questions: one by reading the code only, one with LegacyLens. The 10 questions are
 drawn at random from the bank (onboarding/ngan_hang.jsonl: 24 programs, 10 questions each), one question per
 program, so no two questions of a paper are about the same program. The draw is fixed per person number and seed, so
 a page reload shows the same paper, and the answer file records which bank question each Qnn was. The clock starts when the tester presses Start and is kept
 in a file, so a page reload does not reset it. Submitting writes the answers (Q01: ...) for `make grade` and one row
-to onboarding/bai_lam.csv; the score is added later by the person running the test (guide step 10.3).
+to onboarding/bai_lam.csv; the score is added later by the person running the test.
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import os
 import random
 import re
@@ -21,41 +22,56 @@ from .qa import Question
 
 READ, TOOL = "1", "2"  # same codes as onboarding/ket_qua_bam_gio.csv: 1 = read the code only, 2 = LegacyLens
 METHOD_NAMES = {READ: "chỉ đọc code", TOOL: "dùng LegacyLens"}
-FIELDS = ["nguoi", "cach", "cau", "giay", "file", "phut_dem_nguoc"]
-DEFAULT_MINUTES = 15  # countdown shown to the tester; it warns, it never cuts the tester off
+FIELDS = ["nguoi", "cach", "cau", "giay", "file", "phut_dem_nguoc", "cau_hoi_agent"]
+DEFAULT_MINUTES = 10  # countdown shown to the tester; it warns, it never cuts the tester off
 
 
 MAX_PEOPLE = 30
 BANK = "onboarding/ngan_hang.jsonl"
-PER_PAPER = 20
+PER_PART = 5  # questions in each part; a person answers 2 * PER_PART in about 25 minutes
+PER_PAPER = 2 * PER_PART
+HALVES = (f"Q01-Q{PER_PART:02d}", f"Q{PER_PART + 1:02d}-Q{PER_PAPER:02d}")
 RE_PAPER = re.compile(r"^Đề:\s*(.+)$", re.M)
 
 
 def parts(person: str) -> list[tuple[str, str]]:
-    """[(method, question range)] in the order the person takes them (guide table in step 10).
+    """[(method, question range)] in the order the person takes them.
 
-    Odd numbers read the code for Q01-Q10 and use LegacyLens for Q11-Q20; even numbers swap the halves. Each paper is
+    Odd numbers read the code for the first half (Q01-Q05) and use LegacyLens for the second; even numbers swap. Each paper is
     drawn at random from the bank, so which half is harder is chance, and it evens out over many people.
     """
     if not (person.isdigit() and 1 <= int(person) <= MAX_PEOPLE):
         raise ValueError(f"person must be 1-{MAX_PEOPLE}")
     if int(person) % 2:
-        return [(READ, "Q01-Q10"), (TOOL, "Q11-Q20")]
-    return [(READ, "Q11-Q20"), (TOOL, "Q01-Q10")]
+        return [(READ, HALVES[0]), (TOOL, HALVES[1])]
+    return [(READ, HALVES[1]), (TOOL, HALVES[0])]
+
+
+def part_range(part: str) -> tuple[int, int]:
+    """'Q06-Q10' -> (6, 10)."""
+    m = re.fullmatch(r"Q(\d{1,2})-Q(\d{1,2})", part.strip())
+    if not m or int(m.group(1)) > int(m.group(2)):
+        raise ValueError(f"part must look like Q01-Q05, got {part!r}")
+    return int(m.group(1)), int(m.group(2))
 
 
 def questions_in(questions: list[Question], part: str) -> list[Question]:
-    a, b = (1, 10) if part == "Q01-Q10" else (11, 20)
+    a, b = part_range(part)
     return [q for q in questions if a <= int(q.id[1:]) <= b]
 
 
 def exam_seed() -> str:
-    """LEGACYLENS_EXAM_SEED in .env (guide step 10.1) changes every paper; without it the draw is still per person."""
+    """LEGACYLENS_EXAM_SEED in .env changes every paper; without it the draw is still per person."""
     return os.getenv("LEGACYLENS_EXAM_SEED", "legacylens")
 
 
+def _on_paper(q: Question, qid: str) -> Question:
+    """The question as printed on a paper: renumbered, keeping its bank id."""
+    return q.model_copy(update={"id": qid, "bank_id": q.id})
+
+
 def paper(bank: list[Question], person: str, seed: str | None = None) -> list[Question]:
-    """The person's 20 questions as Q01-Q20, each from a different program, drawn at random but repeatable.
+    """The person's questions as Q01-Q10, each from a different program, drawn at random but repeatable.
 
     Questions sharing a topic (the CICS transaction ID of a screen, asked for most screens) appear once at most.
     """
@@ -71,7 +87,18 @@ def paper(bank: list[Question], person: str, seed: str | None = None) -> list[Qu
         q = rng.choice([q for q in by_program[p] if q.topic is None or q.topic not in topics])
         topics.add(q.topic)
         picked.append(q)
-    return [q.model_copy(update={"id": f"Q{i:02d}", "bank_id": q.id}) for i, q in enumerate(picked, 1)]
+    return [_on_paper(q, f"Q{i:02d}") for i, q in enumerate(picked, 1)]
+
+
+def part_two_ids(bank: list[Question], people: int) -> set[str]:
+    """Bank ids that testers 1 to `people` can send to LegacyLens, so `make warm` can skip the rest."""
+    ids = set()
+    for n in range(1, people + 1):
+        questions = paper(bank, str(n))
+        for method, part in parts(str(n)):
+            if method == TOOL:
+                ids |= {q.bank_id for q in questions_in(questions, part)}
+    return ids
 
 
 def paper_line(questions: list[Question]) -> str:
@@ -90,7 +117,7 @@ def paper_from_text(text: str, bank: list[Question]) -> list[Question] | None:
         qid, _, bid = pair.partition("=")
         if bid not in by_id:
             raise ValueError(f"{bid} is not in the question bank")
-        out.append(by_id[bid].model_copy(update={"id": qid, "bank_id": bid}))
+        out.append(_on_paper(by_id[bid], qid))
     return out
 
 
@@ -118,6 +145,28 @@ class Exam:
             return None
         start, *rest = clock.read_text().split()
         return float(start), int(rest[0]) if rest else DEFAULT_MINUTES
+
+    def _draft(self, person: str, method: str) -> Path:
+        return self.answers / f".nhap_nguoi{person}_cach{method}.json"
+
+    def save_draft(self, person: str, method: str, answers: dict[str, str], asked: list[str] | None = None) -> None:
+        """Keep what the tester typed so far (and which questions they asked the agent), so a page reload loses
+        nothing. Only while the part is open; the draft is deleted on submit."""
+        if self.started(person, method) is None or self.is_done(person, method):
+            return
+        draft = {"answers": answers, "asked": sorted(set(asked or []))}
+        self._draft(person, method).write_text(json.dumps(draft, ensure_ascii=False), encoding="utf-8")
+
+    def load_draft(self, person: str, method: str) -> dict:
+        try:
+            draft = json.loads(self._draft(person, method).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"answers": {}, "asked": []}
+        return {"answers": dict(draft.get("answers", {})), "asked": list(draft.get("asked", []))}
+
+    def in_progress(self, person: str, method: str) -> bool:
+        """Started and not yet submitted."""
+        return self.started(person, method) is not None and not self.is_done(person, method)
 
     def started(self, person: str, method: str) -> float | None:
         clock = self._read_clock(person, method)
@@ -157,6 +206,7 @@ class Exam:
         answers: dict[str, str],
         now: float | None = None,
         questions: list[Question] | None = None,
+        asked_agent: int | None = None,
     ) -> dict:
         started = self.started(person, method)
         if started is None:
@@ -178,6 +228,7 @@ class Exam:
             "giay": str(seconds),
             "file": f"tra_loi/{name}",
             "phut_dem_nguoc": str(self.minutes(person, method)),
+            "cau_hoi_agent": "" if asked_agent is None else str(asked_agent),
         }
         new = not self.log.exists()
         fields = FIELDS
@@ -190,79 +241,76 @@ class Exam:
                 w.writeheader()
             w.writerow(row)
         self._clock(person, method).unlink()
+        self._draft(person, method).unlink(missing_ok=True)
         return row
 
 
-def email_ready() -> bool:
-    """Sending a copy is optional: it only works when SMTP_USER and SMTP_PASSWORD are set in .env."""
-    import os
-
-    return bool(os.getenv("SMTP_USER") and os.getenv("SMTP_PASSWORD"))
-
-
-def send_copy(to: str, subject: str, body: str) -> tuple[bool, str]:
-    """Mail the tester a copy of their answers. The address is used for this one mail only and never saved."""
-    import os
-    import re
-    import smtplib
-    from email.message import EmailMessage
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", to.strip()):
-        return False, "Email không hợp lệ."
-    if not email_ready():
-        return False, "Chưa cấu hình gửi email (SMTP_USER, SMTP_PASSWORD trong .env)."
-    msg = EmailMessage()
-    msg["From"] = os.getenv("SMTP_FROM") or os.environ["SMTP_USER"]
-    msg["To"] = to.strip()
-    msg["Subject"] = subject
-    msg.set_content(body)
-    try:
-        with smtplib.SMTP(
-            os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587")), timeout=20
-        ) as s:
-            s.starttls()
-            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
-            s.send_message(msg)
-    except (OSError, smtplib.SMTPException) as exc:
-        return False, f"Không gửi được email ({type(exc).__name__})."
-    return True, f"Đã gửi bản sao tới {to.strip()}."
-
-
 def summary(path: str | Path = "onboarding/ket_qua_bam_gio.csv") -> dict | None:
-    """Graded results (guide step 10.3) per method: minutes per question and questions answered correctly.
+    """Graded results per method: minutes per question and questions answered correctly.
 
-    Returns None until both methods have at least one graded part, so the page never shows a one-sided comparison.
-    `per_person` keeps each person's own pair; `paired` counts people graded both ways, `faster` and `better` how many
-    of them were faster / got more right with LegacyLens.
+    Only people graded both ways count: each person is compared with themselves, so someone who did one part only
+    would tilt one side. Returns None until at least one person has both parts graded. `per_person` keeps everyone
+    (the report shows a dash for a missing part); `nguoi` and `paired` count the people with both parts, `mot_phan`
+    those with one part only, `faster` and `better` how many were faster / got more right with LegacyLens.
     """
     path = Path(path)
     if not path.exists():
         return None
     with path.open(encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
-    out: dict = {}
-    for method in (READ, TOOL):
-        rs = [r for r in rows if r["cach"] == method]
-        if not rs:
-            return None
-        asked = 10 * len(rs)
-        out[method] = {
-            "phut_moi_cau": round(sum(int(r["giay"]) for r in rs) / 60 / asked, 1),
-            "dung": sum(int(r["dung"]) for r in rs),
-            "tong": asked,
-        }
+
+    def n(r: dict) -> int:  # questions in that part, from its label
+        a, b = part_range(r["cau"])
+        return b - a + 1
+
     people: dict[str, dict] = {}
     for r in rows:
         people.setdefault(r["nguoi"], {})[r["cach"]] = {
-            "phut_moi_cau": round(int(r["giay"]) / 600, 1),
+            "phut_moi_cau": round(int(r["giay"]) / 60 / n(r), 1),
             "dung": int(r["dung"]),
+            "tong": n(r),
+            "giay": int(r["giay"]),
+        }
+    pairs = [p for p in people.values() if READ in p and TOOL in p]
+    if not pairs:
+        return None
+    out: dict = {}
+    for method in (READ, TOOL):
+        asked = sum(p[method]["tong"] for p in pairs)
+        out[method] = {
+            "phut_moi_cau": round(sum(p[method]["giay"] for p in pairs) / 60 / asked, 1),
+            "dung": sum(p[method]["dung"] for p in pairs),
+            "tong": asked,
         }
     out["per_person"] = dict(sorted(people.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0))
-    pairs = [p for p in people.values() if READ in p and TOOL in p]
-    out["nguoi"] = len(people)
-    out["paired"] = len(pairs)
+    out["nguoi"] = out["paired"] = len(pairs)
+    out["mot_phan"] = len(people) - len(pairs)
     out["faster"] = sum(p[TOOL]["phut_moi_cau"] < p[READ]["phut_moi_cau"] for p in pairs)
-    out["better"] = sum(p[TOOL]["dung"] > p[READ]["dung"] for p in pairs)
+    out["better"] = sum(p[TOOL]["dung"] / p[TOOL]["tong"] > p[READ]["dung"] / p[READ]["tong"] for p in pairs)
+    return out
+
+
+MIN_PAIRS = 6  # below this, the page and the report say the group is too small to draw a conclusion
+
+
+def headline(s: dict) -> str:
+    """One sentence that says what the two numbers mean: how much faster, and how much more often right."""
+    read, tool = s[READ], s[TOOL]
+    pct = [round(100 * m["dung"] / m["tong"]) for m in (read, tool)]
+    r, t = read["phut_moi_cau"], tool["phut_moi_cau"]
+    if r and t != r:
+        speed = f"{'nhanh' if t < r else 'chậm'} hơn {round(100 * abs(r - t) / r)}% ({r} → {t} phút mỗi câu)"
+    else:
+        speed = f"nhanh như nhau ({r} phút mỗi câu)"
+    d = pct[1] - pct[0]
+    right = f"đúng {'nhiều' if d > 0 else 'ít'} hơn {abs(d)} điểm %" if d else "đúng như nhau"
+    out = (
+        f"Khi dùng LegacyLens, người mới đọc CardDemo trả lời {speed} và {right} ({pct[0]}% → {pct[1]}% câu đúng). "
+        f"Trong {s['paired']} người làm đủ hai phần, {s['faster']} người nhanh hơn và {s['better']} người đúng nhiều "
+        "hơn khi dùng LegacyLens."
+    )
+    if s["paired"] < MIN_PAIRS:
+        out += f" Mới có {s['paired']} người làm đủ hai phần, chưa đủ để kết luận (cần ít nhất {MIN_PAIRS})."
     return out
 
 
@@ -277,9 +325,13 @@ def report_markdown(s: dict) -> str:
     lines = [
         "# Bài kiểm tra onboarding với người thật",
         "",
-        f"{s['nguoi']} người chưa từng đọc CardDemo. Mỗi người làm 10 câu khi chỉ đọc code và 10 câu khi dùng "
-        "LegacyLens; người số lẻ và số chẵn đổi nửa câu hỏi cho nhau. Thời gian do giao diện tự bấm, số câu đúng do "
-        "người chạy bài kiểm tra quyết định sau khi đọc gợi ý chấm của mô hình.",
+        f"**{headline(s)}**",
+        "",
+        f"{s['nguoi']} người chưa từng đọc CardDemo. Mỗi người làm {PER_PART} câu khi chỉ đọc code và {PER_PART} câu khi dùng "
+        "LegacyLens, rút ngẫu nhiên từ ngân hàng 240 câu, mỗi câu về một chương trình khác nhau. Phút mỗi câu đo "
+        "tốc độ tìm ra câu trả lời; tỉ lệ câu đúng đo mức hiểu đúng code. Thời gian do giao diện tự bấm, số câu đúng do "
+        "người chạy bài kiểm tra quyết định sau khi đọc gợi ý chấm của mô hình."
+        + (f" {s['mot_phan']} người chỉ làm một phần nên không được tính." if s.get("mot_phan") else ""),
         "",
         f"- Chỉ đọc code: {read['phut_moi_cau']} phút mỗi câu, đúng {read['dung']}/{read['tong']} ({pct[0]}%)",
         f"- Dùng LegacyLens: {tool['phut_moi_cau']} phút mỗi câu, đúng {tool['dung']}/{tool['tong']} ({pct[1]}%)",
@@ -316,6 +368,9 @@ def report_markdown(s: dict) -> str:
         "| --- | --- | --- | --- | --- |",
     ]
     for k, p in s["per_person"].items():
-        cell = [(f"{p[m]['phut_moi_cau']}", f"{p[m]['dung']}/10") if m in p else ("-", "-") for m in (READ, TOOL)]
+        cell = [
+            (f"{p[m]['phut_moi_cau']}", f"{p[m]['dung']}/{p[m]['tong']}") if m in p else ("-", "-")
+            for m in (READ, TOOL)
+        ]
         lines.append(f"| {k} | {cell[0][0]} | {cell[0][1]} | {cell[1][0]} | {cell[1][1]} |")
     return "\n".join(lines) + "\n"

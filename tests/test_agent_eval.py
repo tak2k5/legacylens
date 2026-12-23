@@ -71,13 +71,13 @@ def test_agent_extracts_rules_and_blocks_repeated_calls(idx):
             text_msg("```json\n" + json.dumps(final) + "\n```"),
         ]
     )
-    rules, checks, trace = Agent(idx, client=client, model="fake").extract_rules("PAYCHK", lang="vi")
+    rules, checks, trace = Agent(idx, client=client, model="fake").extract_rules("PAYCHK")
     assert rules.rules[0].id == "PAYCHK-R1"
     assert checks[0]["valid"] and "5000" in checks[0]["evidence"]
     assert (trace.steps, trace.tool_calls, trace.blocked_repeats) == (3, 2, 1)
     assert trace.prompt_tokens == 250 and trace.completion_tokens == 60
     assert trace.max_prompt_tokens == 100
-    assert "Vietnamese" in client.requests[0][1]["content"]
+    assert "in English" in client.requests[0][1]["content"]
     tool_results = [m["content"] for m in client.requests[2] if m["role"] == "tool"]
     assert "5000" in tool_results[0] and tool_results[1].startswith("BLOCKED")
 
@@ -295,7 +295,6 @@ def test_llm_settings_accepts_project_and_provider_names():
     s = llm_settings({"LLM_BASE_URL": "http://x/v1", "LLM_API_KEY": "k"})
     assert (s["base_url"], s["api_key"]) == ("http://x/v1", "k")
     assert llm_settings({"OPENAI_API_KEY": "o", "LLM_API_KEY": "k"})["api_key"] == "o"
-    assert "groq" in llm_settings({"GROQ_API_KEY": "g"})["base_url"]
     assert llm_settings({"LLM_BASE_URL": "http://colab/v1"})["api_key"] == "not-needed"
     with pytest.raises(RuntimeError, match="No LLM endpoint"):
         llm_settings({})
@@ -321,43 +320,12 @@ def test_streaming_is_on_for_colab_tunnels(idx, monkeypatch):
     assert Agent(idx, client=tunnel).stream is False
 
 
-def test_gold_edit_commands(tmp_path, capsys):
+def test_review_gold_prints_each_label_next_to_its_lines(tmp_path, capsys):
     gold = tmp_path / "rules.jsonl"
     gold.write_text(json.dumps(RULE) + "\n")
-    run = ["--src", str(FIX), "gold-edit"]
-    main([*run, "ok", "PAYCHK-R1", "--gold", str(gold)])
-    assert (tmp_path / "REVIEWED.txt").read_text().split() == ["PAYCHK-R1"]
-    main([*run, "set", "PAYCHK-R1", "Payments over 5000 are flagged.", "--gold", str(gold)])
-    assert json.loads(gold.read_text())["summary"] == "Payments over 5000 are flagged."
-    assert (tmp_path / "REVIEWED.txt").read_text().split() == []  # edited, so it needs a new review
-    with pytest.raises(SystemExit):
-        main([*run, "lines", "PAYCHK-R1", "1-2", "--gold", str(gold)])  # would fail the citation check
-    assert json.loads(gold.read_text())["citations"][0]["start_line"] == 27
-    main([*run, "copy", "PAYCHK-R1", "PAYCHK-R2", "--gold", str(gold)])
-    main([*run, "delete", "PAYCHK-R1", "--gold", str(gold)])
-    assert [json.loads(line)["id"] for line in gold.read_text().splitlines()] == ["PAYCHK-R2"]
-
-    main(
-        [
-            *run,
-            "add",
-            "PAYCHK-R3",
-            "--new-lines",
-            "27-30",
-            "--new-summary",
-            "Limit.",
-            "--new-fields",
-            "PAY-AMT",
-            "--new-kind",
-            "validation",
-            "--gold",
-            str(gold),
-        ]
-    )
-    main([*run, "fix", "PAYCHK-R3", "--new-lines", "27-29", "--new-fields", "PAY-AMT, WS-REASON", "--gold", str(gold)])
-    added = json.loads(gold.read_text().splitlines()[-1])
-    assert list(added)[:3] == ["id", "program", "paragraph"] or list(added)[:2] == ["id", "program"]
-    assert added["fields"] == ["PAY-AMT", "WS-REASON"] and added["citations"][0]["end_line"] == 29
+    main(["--src", str(FIX), "review-gold", "paychk", "--gold", str(gold)])
+    out = capsys.readouterr().out
+    assert "=== PAYCHK-R1" in out and "5000" in out and out.rstrip().endswith("1 gold rules for paychk")
 
 
 def test_readme_fill(tmp_path):
@@ -391,18 +359,9 @@ def test_readme_fill(tmp_path):
     assert "100 token, 20.0 giây (mô hình qwen)" in text  # latest run of scored programs only
     assert "12/20, trích đúng dòng 70.0%" in text and "40 / 15 phút mỗi câu; đúng 7 / 9 (2 người)" in text
     assert "| 1 | Bản đầu | qwen | 50.0% / 25.0% / 33.3% | 100 |" in text
-    assert "[X]" not in text and "Video demo 2 phút: https://youtu.be/x" in text
+    assert "[X]" not in text and "Video demo: https://youtu.be/x" in text
     text2, _ = fill(text, rep, attempt="Lần hai")
     assert "| 2 | Lần hai |" in text2 and text2.count("### Các lần thử\n") == 1
-
-
-def test_extra_rules_reach_the_prompt(idx, monkeypatch):
-    monkeypatch.setenv("LLM_EXTRA_RULES", "Each WHEN branch is a separate rule.")
-    final = {"program": "PAYCHK", "purpose": "x", "rules": [RULE]}
-    client = FakeClient([read(0), read(1), text_msg(json.dumps(final))])
-    Agent(idx, client=client, model="fake").extract_rules("PAYCHK")
-    system = client.requests[0][0]["content"]
-    assert "- Each WHEN branch is a separate rule.\n\nWhen done," in system
 
 
 def test_parse_tolerates_small_model_shapes():
@@ -608,7 +567,7 @@ def test_cli_modes_are_not_read_as_model():
     a = ap.parse_args(["eval-qa", "--mode", "guided"])
     assert a.mode == "guided" and a.model is None
     assert (
-        ap.parse_args(["ask", "q?"]).mode == "guided"
+        ap.parse_args(["ask", "q?"]).mode is None  # the UI mode
         and ap.parse_args(["extract", "X", "--mode", "chunks"]).mode == "chunks"
     )
     with pytest.raises(SystemExit):
@@ -616,11 +575,11 @@ def test_cli_modes_are_not_read_as_model():
 
 
 def test_grade_parses_answers_and_uses_the_model_reason(idx, tmp_path):
-    from legacylens.grade import grade_file, is_sample, parse_answers
+    from legacylens.grade import grade_text, parse_answers
     from legacylens.qa import Question
 
-    text = "MẪU THỬ\nQ01: limit is 5000\nCâu 2 - no idea\n  still no idea\n"
-    assert parse_answers(text) == {"Q01": "limit is 5000", "Q02": "no idea still no idea"} and is_sample(text)
+    text = "Người 1, chỉ đọc code, Q01-Q05, 60 giây\nQ01: limit is 5000\nCâu 2 - no idea\n  still no idea\n"
+    assert parse_answers(text) == {"Q01": "limit is 5000", "Q02": "no idea still no idea"}
     qs = [
         Question(
             id="Q01",
@@ -631,13 +590,13 @@ def test_grade_parses_answers_and_uses_the_model_reason(idx, tmp_path):
         Question(id="Q02", question="Reason?", keywords=[["200"]]),
         Question(id="Q03", question="Menu?", keywords=[["MENU01"]]),
     ]
-    f = tmp_path / "a.txt"
-    f.write_text(text, encoding="utf-8")
     replies = [text_msg('{"correct": true, "reason": "Đúng mức 5000."}'), text_msg("không biết")]
-    model_ok, kw_ok, report = grade_file(Agent(idx, client=FakeClient(replies), model="f"), qs, f, "Q01-Q10")
+    model_ok, kw_ok, report = grade_text(
+        Agent(idx, client=FakeClient(replies), model="f"), qs, text, "a.txt", "Q01-Q05"
+    )
     assert (model_ok, kw_ok) == (1, 1)
     assert "| Q01 | đúng | Đúng mức 5000. | đủ |" in report and "| Q02 | ? |" in report
-    assert "| Q03 | sai | Không có câu trả lời. |" in report and "không phải dữ liệu thật" in report
+    assert "| Q03 | sai | Không có câu trả lời. |" in report and report.rstrip().endswith("từ khóa đủ 1/5.")
 
 
 def test_vietnamese_names_cover_every_program_and_expand_in_questions(idx):
@@ -664,7 +623,7 @@ def test_exam_keeps_the_clock_and_writes_answers_for_grading(tmp_path):
     from legacylens.exam import Exam, parts
     from legacylens.grade import parse_answers
 
-    assert parts("1") == [("1", "Q01-Q10"), ("2", "Q11-Q20")] and parts("2")[0] == ("1", "Q11-Q20")
+    assert parts("1") == [("1", "Q01-Q05"), ("2", "Q06-Q10")] and parts("2")[0] == ("1", "Q06-Q10")
     ex = Exam(tmp_path)
     with pytest.raises(ValueError):
         ex.submit("1", "1", "Q01-Q10", {"Q01": "x"})
@@ -676,7 +635,8 @@ def test_exam_keeps_the_clock_and_writes_answers_for_grading(tmp_path):
         "cau": "Q01-Q10",
         "giay": "600",
         "file": "tra_loi/nguoi1_cach1.txt",
-        "phut_dem_nguoc": "15",
+        "phut_dem_nguoc": "10",
+        "cau_hoi_agent": "",
     }
     text = (tmp_path / row["file"]).read_text(encoding="utf-8")
     assert parse_answers(text)["Q02"] == "return code 4" and ex.is_done("1", "1") and not ex.is_done("1", "2")
@@ -696,44 +656,7 @@ def test_exam_countdown_warns_but_keeps_measuring(tmp_path):
     old = tmp_path / "bai_lam.csv"  # a log from the version without the countdown column still appends cleanly
     old.write_text("nguoi,cach,cau,giay,file\n", encoding="utf-8")
     assert ex.submit("2", "1", "Q11-Q20", {"Q11": "x"}, now=1500.0)["giay"] == "1500"
-    assert ex.done()[0]["file"] == "tra_loi/nguoi2_cach1.txt" and FIELDS[-1] == "phut_dem_nguoc"
-
-
-def test_exam_copy_by_email_is_optional(monkeypatch):
-    import smtplib
-
-    from legacylens.exam import send_copy
-
-    monkeypatch.delenv("SMTP_USER", raising=False)
-    monkeypatch.delenv("SMTP_PASSWORD", raising=False)
-    assert send_copy("not-an-email", "s", "b")[0] is False
-    assert send_copy("a@b.vn", "s", "b") == (False, "Chưa cấu hình gửi email (SMTP_USER, SMTP_PASSWORD trong .env).")
-    sent = []
-
-    class FakeSMTP:
-        def __init__(self, *a, **k):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-        def starttls(self):
-            pass
-
-        def login(self, user, pw):
-            pass
-
-        def send_message(self, msg):
-            sent.append(msg)
-
-    monkeypatch.setenv("SMTP_USER", "me@gmail.com")
-    monkeypatch.setenv("SMTP_PASSWORD", "x")
-    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
-    ok, _ = send_copy("a@b.vn", "Bài làm", "Q01: 4")
-    assert ok and sent[0]["To"] == "a@b.vn" and "Q01: 4" in sent[0].get_content()
+    assert ex.done()[0]["file"] == "tra_loi/nguoi2_cach1.txt" and FIELDS[-1] == "cau_hoi_agent"
 
 
 def test_exam_summary_compares_both_methods_only_when_both_are_graded(tmp_path):
@@ -762,19 +685,11 @@ def test_exam_scales_to_a_group_and_draws_the_comparison(tmp_path):
         encoding="utf-8",
     )
     s = summary(f)
-    assert s["nguoi"] == 3 and s["paired"] == 2 and s["faster"] == 1 and s["better"] == 1
+    assert s["nguoi"] == s["paired"] == 2 and s["mot_phan"] == 1 and s["faster"] == 1 and s["better"] == 1
+    assert (s["1"]["dung"], s["1"]["tong"]) == (9, 20)  # person 3 did one part only: left out of the totals
     md = report_markdown(s)
     assert md.count("xychart-beta") == 3 and 'x-axis ["Người 1", "Người 2"]' in md
     assert "| 3 | 1.5 | 3/10 | - | - |" in md
-
-
-def test_grade_guesses_the_part_of_an_uploaded_file():
-    from legacylens.grade import guess_part
-
-    assert guess_part("Người 2, chỉ đọc code, Q11-Q20, 900 giây\n\nQ11: x") == "Q11-Q20"
-    assert guess_part("Q12: a\nQ13: b\nQ01: c") == "Q11-Q20" and guess_part("Q01: a\nQ02: b") == "Q01-Q10"
-    sample = Path(__file__).parents[1] / "onboarding" / "mau_thu" / "sv_a_doc_code.txt"
-    assert guess_part(sample.read_text(encoding="utf-8")) == "Q01-Q10"
 
 
 BANK = Path(__file__).parent.parent / "onboarding/ngan_hang.jsonl"
@@ -813,8 +728,9 @@ def test_exam_paper_draws_one_question_per_program_and_records_it(tmp_path):
 
     bank = load_questions(BANK)
     p1 = paper(bank, "1", seed="s")
-    assert [q.id for q in p1] == [f"Q{i:02d}" for i in range(1, 21)]
-    assert len({q.program for q in p1}) == 20  # no two questions about the same program
+    assert [q.id for q in p1] == [f"Q{i:02d}" for i in range(1, 11)]
+    assert len({q.program for q in p1}) == 10  # no two questions about the same program
+    assert all(q.program in q.question for q in p1)  # can be pasted into Hỏi đáp as is
     for n in range(1, 31):
         assert sum(q.topic == "transid" for q in paper(bank, str(n), seed="s")) <= 1
     assert paper(bank, "1", seed="s") == p1  # a reload shows the same paper
@@ -823,11 +739,11 @@ def test_exam_paper_draws_one_question_per_program_and_records_it(tmp_path):
     with pytest.raises(ValueError):
         paper(bank, "31")
     ex = Exam(tmp_path)
-    ex.start("1", "1", now=0.0)
-    row = ex.submit("1", "1", "Q11-Q20", {"Q11": "x"}, now=60.0, questions=p1)
+    ex.start("1", "2", now=0.0)
+    row = ex.submit("1", "2", "Q06-Q10", {"Q06": "x"}, now=60.0, questions=p1, asked_agent=4)
     text = (tmp_path / row["file"]).read_text(encoding="utf-8")
     back = paper_from_text(text, bank)
-    assert back == questions_in(p1, "Q11-Q20") and parse_answers(text) == {"Q11": "x"}
+    assert back == questions_in(p1, "Q06-Q10") and parse_answers(text) == {"Q06": "x"} and row["cau_hoi_agent"] == "4"
     assert paper_from_text("Q01: no paper line", bank) is None
     with pytest.raises(ValueError):
         paper_from_text("Đề: Q01=NOPE-01", bank)
@@ -841,13 +757,196 @@ def test_program_function_is_the_header_line(idx):
     assert f"{name} ({idx.program(name).kind}): {tb.program_function(name) or '-'}" in tb.program_catalogue()
 
 
-def test_cli_paper_writes_a_sheet_and_answer_files_the_grader_reads(tmp_path, capsys):
-    from legacylens.exam import paper_from_text
-    from legacylens.grade import guess_part
+def test_mcp_server_exposes_the_agent_tools_and_the_citation_check(idx):
+    pytest.importorskip("mcp")
+    import asyncio
+
+    from legacylens.mcp_server import build_server
+    from legacylens.tools import Toolbox
+
+    srv = build_server(idx)
+
+    async def run():
+        tools = {t.name: t for t in await srv.list_tools()}
+        outline = await srv.call_tool("program_outline", {"program": "PAYCHK"})
+        bad = await srv.call_tool("read_lines", {"program": "NOPE", "start": 1, "end": 3})
+        cite = await srv.call_tool("check_citation", {"program": "PAYCHK", "start_line": 1, "end_line": 400})
+        return tools, outline.content[0].text, bad.content[0].text, json.loads(cite.content[0].text)
+
+    tools, outline, bad, cite = asyncio.run(run())
+    names = {s["function"]["name"] for s in Toolbox(idx).specs()}
+    assert names | {"list_programs", "check_citation"} == set(tools)
+    assert tools["read_lines"].input_schema["required"] == ["program", "start", "end"]
+    assert outline.startswith("PROGRAM PAYCHK") and bad.startswith("ERROR:") and cite["valid"] is False
+
+
+def test_qwen3_is_asked_not_to_think_unless_llm_think_is_set(idx, monkeypatch):
+    monkeypatch.delenv("LLM_THINK", raising=False)
+    final = text_msg("```json\n" + json.dumps({"program": "PAYCHK", "purpose": "x", "rules": [RULE]}) + "\n```")
+    for model, think, expect in [
+        ("qwen3:8b", None, True),
+        ("qwen3:8b", "1", False),
+        ("qwen2.5:7b-instruct", None, False),
+    ]:
+        if think:
+            monkeypatch.setenv("LLM_THINK", think)
+        client = FakeClient([read(0), read(1), read(2), final] + [text_msg("Checks payments.")] * 4)
+        Agent(idx, client=client, model=model).extract_rules("PAYCHK")
+        assert client.requests[0][0]["content"].endswith("/no_think") is expect, model
+        assert all(m["content"].count("/no_think") <= 1 for r in client.requests for m in r if m["role"] == "system")
+
+
+def test_five_question_parts_are_summarised_with_a_plain_conclusion(tmp_path):
+    from legacylens.exam import headline, part_range, report_markdown, summary
+
+    assert part_range("Q06-Q10") == (6, 10) and part_range("Q11-Q20") == (11, 20)
+    with pytest.raises(ValueError):
+        part_range("Q10-Q01")
+    f = tmp_path / "ket_qua_bam_gio.csv"
+    rows = ["nguoi,cach,cau,giay,dung"]
+    for n in range(1, 7):  # read: 3 min per question, 2/5 right; LegacyLens: 1.5 min, 4/5 right
+        rows += [f"{n},1,Q01-Q05,900,2", f"{n},2,Q06-Q10,450,4"]
+    f.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    s = summary(f)
+    assert s["1"] == {"phut_moi_cau": 3.0, "dung": 12, "tong": 30} and s["2"]["phut_moi_cau"] == 1.5
+    line = headline(s)
+    assert "nhanh hơn 50% (3.0 → 1.5 phút mỗi câu)" in line and "đúng nhiều hơn 40 điểm %" in line
+    assert "6 người nhanh hơn" in line and "chưa đủ" not in line
+    assert "| 1 | 3.0 | 2/5 | 1.5 | 4/5 |" in report_markdown(s)
+    f.write_text("\n".join(rows[:3]) + "\n", encoding="utf-8")
+    assert "chưa đủ để kết luận" in headline(summary(f))
+
+
+def test_answer_cache_returns_a_repeated_question_at_once_per_model_and_mode(idx, tmp_path):
+    from legacylens.answers import AnswerCache, ask_item
+
+    answer = {"answer": "PAYCHK flags payments over 5000.", "citations": RULE["citations"]}
+    client = FakeClient([read(), text_msg(json.dumps(answer))])
+    item = ask_item(Agent(idx, client=client, model="fake"), "Which payments does PAYCHK flag?", "agent")
+    assert item["citations"][0]["ok"] and item["vi"] is None
+    cache = AnswerCache(tmp_path / "c.jsonl")
+    cache.put("Which payments does PAYCHK flag?", "m", "agent", item)
+    (tmp_path / "c.jsonl").open("a").write('{"key": "cut by ctrl+c"')  # a half-written line is skipped
+    again = AnswerCache(tmp_path / "c.jsonl")
+    assert again.get("which payments  does PAYCHK flag?", "m", "agent")["cached"] is True
+    assert again.get("Which payments does PAYCHK flag?", "m", "guided") is None
+    assert again.get("Which payments does PAYCHK flag?", "other-model", "agent") is None
+
+
+def test_exam_draft_survives_a_reload_and_goes_away_on_submit(tmp_path):
+    from legacylens.exam import Exam
+
+    ex = Exam(tmp_path)
+    ex.save_draft("3", "1", {"Q01": "x"})  # not started: nothing to keep
+    assert ex.load_draft("3", "1") == {"answers": {}, "asked": []} and not ex.in_progress("3", "1")
+    ex.start("3", "1", now=0.0)
+    assert ex.in_progress("3", "1")
+    ex.save_draft("3", "1", {"Q01": "COSGN00C", "Q02": ""}, asked=["Q02", "Q02"])
+    assert ex.load_draft("3", "1") == {"answers": {"Q01": "COSGN00C", "Q02": ""}, "asked": ["Q02"]}
+    ex.submit("3", "1", "Q01-Q05", {"Q01": "COSGN00C"}, now=60.0)
+    assert ex.load_draft("3", "1")["answers"] == {} and not ex.in_progress("3", "1")
+    ex.save_draft("3", "1", {"Q01": "late"})  # after submit: ignored
+    assert ex.load_draft("3", "1")["answers"] == {}
+
+
+def test_ui_and_warm_share_the_ask_mode(tmp_path, monkeypatch):
+    from legacylens.answers import default_mode
+
+    report = tmp_path / "eval_qa.json"
+    monkeypatch.delenv("LEGACYLENS_ASK_MODE", raising=False)
+    assert default_mode(report) == "guided"  # no report yet
+    report.write_text(json.dumps({"summary": {"mode": "agent"}}), encoding="utf-8")
+    assert default_mode(report) == "agent"
+    monkeypatch.setenv("LEGACYLENS_ASK_MODE", "guided")
+    assert default_mode(report) == "guided"
+
+
+def test_warm_for_n_people_covers_exactly_their_part_two(monkeypatch):
+    from legacylens.exam import TOOL, paper, part_two_ids, parts, questions_in
     from legacylens.qa import load_questions
 
-    main(["--src", str(FIX), "paper", "4", "--bank", str(BANK), "--out", str(tmp_path)])
-    assert "Phần 1: chỉ đọc code (Q11-Q20)" in (tmp_path / "de_nguoi4.md").read_text(encoding="utf-8")
-    text = (tmp_path / "nguoi4_phan1.txt").read_text(encoding="utf-8")
-    drawn = paper_from_text(text, load_questions(BANK))
-    assert [q.id for q in drawn] == [f"Q{i}" for i in range(11, 21)] and guess_part(text) == "Q11-Q20"
+    monkeypatch.setenv("LEGACYLENS_EXAM_SEED", "123456")
+    bank = load_questions(Path(__file__).parent.parent / "onboarding/ngan_hang.jsonl")
+    ids = part_two_ids(bank, 20)
+    for n in range(1, 21):
+        tool_part = dict(parts(str(n)))[TOOL]
+        assert {q.bank_id for q in questions_in(paper(bank, str(n)), tool_part)} <= ids
+    assert part_two_ids(bank, 1) <= ids and len(part_two_ids(bank, 1)) == 5
+    assert ids <= {q.id for q in bank} and len(ids) <= 100
+
+
+def test_stress_levels_never_repeat_a_question_and_count_failures(monkeypatch):
+    import threading
+
+    import openai
+
+    from legacylens import stress
+    from legacylens.qa import load_questions
+    from legacylens.schema import Answer
+
+    bank = load_questions(Path(__file__).parent.parent / "onboarding/ngan_hang.jsonl")
+    sets = [{q.id for q in stress.level_questions(bank, k)} for k in range(4)]
+    assert all(len(s) == 24 for s in sets) and len(set.union(*sets)) == 96
+
+    together, barrier = [], threading.Barrier(4)
+
+    class Trace:
+        def as_dict(self):
+            return {"seconds": 1}
+
+    class Stub:
+        def ask(self, question, mode):
+            if len(together) < 4:  # passes only when 4 people really ask at the same time
+                together.append(question)
+                barrier.wait(timeout=5)
+            if question == bad[0]:
+                raise openai.APIConnectionError.__new__(openai.APIConnectionError)
+            if question == bad[1]:
+                raise ValueError("no JSON")
+            return Answer(answer="x", citations=[]), [], Trace()
+
+    questions = stress.level_questions(bank, 0)
+    bad = [questions[5].question, questions[6].question]
+    lv = stress.run_level(Stub, questions, 4, "guided")
+    assert (lv["asked"], lv["answered"], lv["server_errors"], lv["format_errors"]) == (24, 22, 1, 1)
+    late = stress.run_level(Stub, questions, 2, "guided", deadline=0)
+    assert late["asked"] == 0 and late["p95"] is None
+
+    assert stress.percentile([5, 1, 3, 2, 4], 50) == 3 and stress.percentile([1, 2, 3], 95) == 3
+    levels = [lv | {"people": 1, "per_minute": 1.0}, lv | {"per_minute": 2.5}, lv | {"people": 6, "per_minute": 2.6}]
+    levels.append(late | {"people": 8})
+    assert stress.best_level(levels)["people"] == 4 and "Gấp 2.5 lần" in stress.headline(levels)
+    text = stress.to_markdown({"model": "m", "mode": "guided", "note": "", "levels": levels})
+    assert "| 4 | 22/24 | 1 | 1 |" in text and "hết giờ, định hỏi 24" in text
+    assert "chưa kết luận" in stress.headline([late])
+
+
+def test_readme_gets_one_stress_row(tmp_path):
+    from legacylens.readme import fill
+
+    (tmp_path / "stress.json").write_text(
+        json.dumps({"levels": [{"people": 4, "asked": 2, "planned": 2, "answered": 2, "per_minute": 2.5, "p95": 9.1}]})
+    )
+    text = "# T\n\n| Agent trả lời đúng 20 câu | 12/20 |\n| Người trả lời | [X] |\n"
+    once, changed = fill(text, tmp_path)
+    assert changed == ["Stress test"] and fill(once, tmp_path)[0] == once
+    assert once.index("Agent trả lời") < once.index("2.5 câu mỗi phút khi 4 người") < once.index("| Người trả lời")
+
+
+def test_readme_update_keeps_the_numbers_and_refreshes_the_prose(tmp_path):
+    import runpy
+
+    root = Path(__file__).parent.parent
+    update = runpy.run_path(str(root / "scripts/cap_nhat_readme.py"))["update"]
+    template = (root / "README.md").read_text(encoding="utf-8")
+    mine = (
+        "# LegacyLens\n\nVideo demo 2 phút: https://youtu.be/x\n\n## Bối cảnh\n\nold\n\n## Chạy\n\n```bash\n"
+        "make gold-ok  # old\n## not a heading inside code\n```\n\n## Kết quả\n\n| Người trả lời 20 câu, chỉ đọc code | 4 / 2 |"
+        "\n\n### Các lần thử\n\n| 1 | a |\n\n## Riêng của tôi\n\nx\n"
+    )
+    out = update(mine, template)
+    assert "Video demo 2 phút: https://youtu.be/x" in out and "gold-ok" not in out and "make warm" in out
+    assert "| Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | 4 / 2 |" in out
+    assert "### Các lần thử\n\n| 1 | a |" in out and "## Riêng của tôi\n\nx" in out
+    assert out.index("## Bối cảnh") < out.index("## So với công cụ thương mại") < out.index("## Chạy")
+    assert out.count("## Chạy") == 1 and update(out, template) == out

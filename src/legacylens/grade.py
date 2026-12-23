@@ -1,4 +1,4 @@
-"""Grade the written answers of a person taking the timed onboarding test (step 10).
+"""Grade the written answers of a person taking the timed onboarding test.
 
 The answers come as a text file, one block per question (`Q01: ...`). Each answer is checked two ways: the keyword
 groups of the answer key (strict, English words) and the LLM, which compares the answer with the answer key and the
@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
+from .exam import PER_PAPER, part_range
 from .qa import Question, _has
-
-SAMPLE_MARK = "MẪU THỬ"  # files written to try the grader; never recorded as a real result
 
 RE_QID = re.compile(r"\s*[*#]*\s*(?:Q|Câu|Cau)\s*0?(\d{1,2})\b[\s.:)\-*]*(.*)", re.I)
 
@@ -24,16 +22,12 @@ in any words or language. Missing or wrong facts make it incorrect; extra harmle
 Reply with ONLY this JSON: {"correct": true or false, "reason": "<one or two sentences in Vietnamese>"}"""
 
 
-def is_sample(text: str) -> bool:
-    return SAMPLE_MARK in text[:500]
-
-
 def parse_answers(text: str) -> dict[str, str]:
     answers: dict[str, str] = {}
     cur = None
     for line in text.splitlines():
         m = RE_QID.match(line)
-        if m and 1 <= int(m.group(1)) <= 20:
+        if m and 1 <= int(m.group(1)) <= PER_PAPER:
             cur = f"Q{int(m.group(1)):02d}"
             answers[cur] = m.group(2).strip()
         elif cur and line.strip():
@@ -81,29 +75,11 @@ def _trace():
     return Trace()
 
 
-def guess_part(text: str) -> str:
-    """Q01-Q10 or Q11-Q20: the range named in the first lines, else the half holding most of the answers."""
-    head = text[:500]
-    for part in ("Q01-Q10", "Q11-Q20"):
-        if part in head:
-            return part
-    ids = [int(q[1:]) for q in parse_answers(text)]
-    return "Q11-Q20" if sum(i > 10 for i in ids) > len(ids) / 2 else "Q01-Q10"
-
-
-def grade_file(agent, questions: list[Question], path: Path, part: str) -> tuple[int, int, str]:
-    """Return (model_correct, keyword_correct, markdown report) for one part (Q01-Q10 or Q11-Q20)."""
-    return grade_text(agent, questions, path.read_text(encoding="utf-8", errors="replace"), path.name, part)
-
-
 def grade_text(agent, questions: list[Question], text: str, name: str, part: str) -> tuple[int, int, str]:
-    """Same as grade_file for text that is not on disk (a file uploaded in the UI)."""
-    a, b = (1, 10) if part == "Q01-Q10" else (11, 20)
+    """(model_correct, keyword_correct, markdown report) for one part (e.g. Q01-Q05) of an answer file."""
+    a, b = part_range(part)
     answers = parse_answers(text)
-    lines = [f"# Chấm {name}, {part}", ""]
-    if is_sample(text):
-        lines += [f"**{SAMPLE_MARK}: không phải dữ liệu thật, không ghi vào kết quả.**", ""]
-    lines += ["| Câu | Mô hình | Lý do | Từ khóa |", "| --- | --- | --- | --- |"]
+    lines = [f"# Chấm {name}, {part}", "", "| Câu | Mô hình | Lý do | Từ khóa |", "| --- | --- | --- | --- |"]
     model_ok = kw_ok = 0
     for q in questions:
         if not a <= int(q.id[1:]) <= b:
@@ -116,5 +92,6 @@ def grade_text(agent, questions: list[Question], text: str, name: str, part: str
         verdict = {True: "đúng", False: "sai", None: "?"}[ok]
         kw = "đủ" if not miss else "thiếu " + "; ".join(miss)
         lines.append(f"| {q.id} | {verdict} | {reason.replace('|', '/')} | {kw} |")
-    lines += ["", f"Mô hình chấm đúng {model_ok}/10, từ khóa đủ {kw_ok}/10."]
+    n = b - a + 1
+    lines += ["", f"Mô hình chấm đúng {model_ok}/{n}, từ khóa đủ {kw_ok}/{n}."]
     return model_ok, kw_ok, "\n".join(lines) + "\n"

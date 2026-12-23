@@ -12,6 +12,10 @@ import json
 import re
 from pathlib import Path
 
+from .stress import best_level
+
+STRESS_ROW = "Stress test (`make stress`)"
+
 ATTEMPTS_HEADER = [
     "### Các lần thử",
     "",
@@ -43,6 +47,9 @@ def _add_attempt(lines: list[str], header: list[str], row: str) -> int:
 
 def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{x:.1%}"
+
+
+HUMAN_ROW = "Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens"
 
 
 def _set_row(lines: list[str], label: str, value: str) -> None:
@@ -100,10 +107,24 @@ def fill(
                 f"(mô hình {qa.get('model')})",
             )
             changed.append("Hỏi đáp onboarding")
+    stress_path = reports / "stress.json"
+    if stress_path.exists() and main:
+        best = best_level(json.loads(stress_path.read_text(encoding="utf-8"))["levels"])
+        if best:
+            lines = [ln for ln in lines if not ln.startswith(f"| {STRESS_ROW}")]
+            after = max(
+                i for i, ln in enumerate(lines) if ln.startswith(("| Agent trả lời đúng", "| Token và thời gian"))
+            )
+            lines.insert(
+                after + 1,
+                f"| {STRESS_ROW} | {best['per_minute']} câu mỗi phút khi {best['people']} người hỏi cùng lúc, "
+                f"p95 {best['p95']} giây ([reports/stress.md](reports/stress.md)) |",
+            )
+            changed.append("Stress test")
     if human:
         _set_row(
             lines,
-            "Người trả lời 20 câu, chỉ đọc code / dùng LegacyLens",
+            HUMAN_ROW,
             f"{human['read_min']} / {human['tool_min']} phút mỗi câu; đúng {human['read_ok']} / {human['tool_ok']} "
             f"({human['people']})",
         )
@@ -122,9 +143,9 @@ def fill(
         n = _add_attempt(lines, QA_ATTEMPTS_HEADER, row)
         changed.append(f"Lần thử hỏi đáp {n}")
     if video:
-        lines = [ln for ln in lines if not ln.startswith("Video demo 2 phút:")]
+        lines = [ln for ln in lines if not ln.startswith("Video demo")]
         title = next(i for i, ln in enumerate(lines) if ln.startswith("# "))
-        lines[title + 1 : title + 1] = ["", f"Video demo 2 phút: {video}"]
+        lines[title + 1 : title + 1] = ["", f"Video demo: {video}"]
         changed.append("Video")
     out = "\n".join(lines) + "\n"
     return re.sub(r"\n{3,}", "\n\n", out), changed

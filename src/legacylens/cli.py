@@ -8,13 +8,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pydantic import ValidationError
-
 from .citations import verify
 from .docgen import CARDDEMO_LINK
 from .evaluate import load_rules, score, to_markdown
 from .index import Index
-from .schema import BusinessRule, RuleSet
+from .schema import RuleSet
 from .tools import Toolbox
 
 ASK_MODE_HELP = "agent: the model searches on its own; guided: static context (catalogue, outline, callers) is given"
@@ -32,6 +30,12 @@ def cmd_stats(args) -> None:
     print(json.dumps(_index(args).stats(), indent=2))
 
 
+def cmd_mcp(args) -> None:
+    from .mcp_server import serve
+
+    serve(_index(args))  # stdio: nothing else may print to stdout
+
+
 def cmd_graph(args) -> None:
     idx = _index(args)
     out = Path(args.out)
@@ -40,10 +44,6 @@ def cmd_graph(args) -> None:
     name = f"graph-{args.focus.lower()}.mmd" if args.focus else "graph.mmd"
     (out / name).write_text(idx.to_mermaid(args.focus), encoding="utf-8")
     print(f"wrote {out / 'graph.json'} and {out / name}")
-
-
-def cmd_outline(args) -> None:
-    print(Toolbox(_index(args)).program_outline(args.program))
 
 
 def cmd_extract(args) -> None:
@@ -60,7 +60,7 @@ def cmd_extract(args) -> None:
     for name in programs:
         try:
             run = agent.extract_rules_chunked if args.mode == "chunks" else agent.extract_rules
-            rules, checks, trace = run(name, lang=args.lang)
+            rules, checks, trace = run(name)
             rules.program = idx.program(name).program_id  # files and logs always use the name we asked for
         except Exception as exc:  # one bad program (rate limit, invalid JSON) must not lose the others
             failed.append(name)
@@ -85,6 +85,7 @@ def cmd_extract(args) -> None:
             f"{trace.tool_calls} tool calls ({trace.blocked_repeats} repeats blocked), "
             f"{trace.prompt_tokens}+{trace.completion_tokens} tokens, {trace.seconds}s"
             + (f", {trace.dropped_rules} rules dropped (no summary or usable citation)" if trace.dropped_rules else "")
+            + (f", {trace.chunks_failed} pieces gave no valid JSON" if trace.chunks_failed else "")
         )
     if failed:
         sys.exit(f'failed: {" ".join(failed)}. Fix the cause, then run: make extract PROGS="{" ".join(failed)}"')
@@ -141,11 +142,11 @@ def _translated(rules: RuleSet, rule_file: Path, lang: str, idx) -> RuleSet:
 
 def cmd_ask(args) -> None:
     from .agent import Agent
+    from .aliases import expand
+    from .answers import default_mode
 
     agent = Agent(_index(args), model=args.model, max_steps=args.max_steps)
-    from .aliases import expand
-
-    answer, checks, trace = agent.ask(expand(args.question), mode=getattr(args, "mode", "guided"))
+    answer, checks, trace = agent.ask(expand(args.question), mode=args.mode or default_mode())
     print(answer.answer)
     for c, chk in zip(answer.citations, checks, strict=True):
         print(
@@ -168,122 +169,19 @@ def cmd_check_gold(args) -> None:
 
 
 def cmd_review_gold(args) -> None:
-    """Print each gold rule of one program next to the lines it cites, for a human to check."""
+    """Print each gold rule of one program next to the lines it cites, for a person to check the labels."""
     idx = _index(args)
     tb = Toolbox(idx)
     rules = [r for r in load_rules(args.gold) if r.program.upper() == args.program.upper()]
     if not rules:
         sys.exit(f"no gold rule for {args.program}")
-    reviewed = _reviewed(args.gold)
     for r in rules:
         print(f"=== {r.id} [{r.kind}] {r.paragraph}\n{r.summary}")
         print(f"  condition: {r.condition}\n  outcome:   {r.outcome}\n  fields:    {', '.join(r.fields)}")
         for c in r.citations:
             print(tb.read_lines(c.program, c.start_line, c.end_line))
-        mark = "REVIEWED" if r.id in reviewed else "not reviewed yet"
-        print(f"  [{mark}]  correct:  make gold-ok ID={r.id}")
-        print(
-            f'             fix text: make gold-set ID={r.id} F=summary V="..."   (F: summary, condition, outcome, ...)'
-        )
-        print(f"             fix lines: make gold-lines ID={r.id} L=START-END")
         print()
-    done = sum(r.id in reviewed for r in rules)
-    print(f"{len(rules)} rules, {done} reviewed. Missing rule: step 4, part c of HUONG_DAN.md (make gold-add)")
-
-
-EDITABLE = ("summary", "condition", "outcome", "paragraph", "kind", "fields")
-
-
-def _reviewed_path(gold: str) -> Path:
-    return Path(gold).with_name("REVIEWED.txt")
-
-
-def _reviewed(gold: str) -> set[str]:
-    path = _reviewed_path(gold)
-    return set(path.read_text(encoding="utf-8").split()) if path.exists() else set()
-
-
-def cmd_gold_edit(args) -> None:
-    """Change one gold rule without hand-editing JSON. The file is only written when the rule still passes."""
-    idx = _index(args)
-    path = Path(args.gold)
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    pos = next((i for i, r in enumerate(rows) if r["id"] == args.id), None)
-    if args.action == "add":
-        if pos is not None:
-            sys.exit(f"id {args.id} already exists")
-        program = args.id.rsplit("-", 1)[0].upper()
-        same = [i for i, r in enumerate(rows) if r["program"] == program]
-        if not same:
-            sys.exit(f"id must start with a labelled program, e.g. COSGN00C-G10 (got {args.id})")
-        rows.insert(same[-1] + 1, {"id": args.id, "program": program, "kind": "other", "citations": []})
-        pos, args.action = same[-1] + 1, "fix"
-    if pos is None:
-        sys.exit(f"no gold rule with id {args.id}. Ids are listed by `make review PROG=...`")
-    reviewed = _reviewed(args.gold)
-    if args.action == "ok":
-        reviewed.add(args.id)
-        _reviewed_path(args.gold).write_text("\n".join(sorted(reviewed)) + "\n", encoding="utf-8")
-        program = rows[pos]["program"]
-        left = [r["id"] for r in rows if r["program"] == program and r["id"] not in reviewed]
-        print(f"{args.id} marked as reviewed. {program}: {len(left)} left {' '.join(left)}")
-        return
-    if args.action == "delete":
-        removed = rows.pop(pos)
-        reviewed.discard(args.id)
-    else:
-        rule = dict(rows[pos])
-        if args.action == "fix":  # several fields at once, checked together
-            for name in EDITABLE:
-                val = getattr(args, f"new_{name}")
-                if val is not None:
-                    rule[name] = [v.strip() for v in val.split(",") if v.strip()] if name == "fields" else val
-            if args.new_lines:
-                try:
-                    start, end = (int(x) for x in args.new_lines.split("-"))
-                except ValueError:
-                    sys.exit("L must look like 118-122")
-                rule["citations"] = [{"program": rule["program"], "start_line": start, "end_line": end}]
-        if args.action == "copy":
-            if any(r["id"] == args.value for r in rows):
-                sys.exit(f"id {args.value} already exists")
-            rule["id"] = args.value
-        elif args.action == "lines":
-            try:
-                start, end = (int(x) for x in args.value.split("-"))
-            except ValueError:
-                sys.exit("L must look like 118-122")
-            rule["citations"] = [{"program": rule["program"], "start_line": start, "end_line": end}]
-        elif args.action == "set":
-            if args.field not in EDITABLE:
-                sys.exit(f"F must be one of: {', '.join(EDITABLE)}")
-            value = args.value
-            if args.field == "fields":
-                value = [v.strip() for v in value.split(",") if v.strip()]
-            rule[args.field] = value
-        try:
-            checked = BusinessRule.model_validate(rule)
-        except ValidationError as exc:
-            sys.exit(f"not saved: {str(exc)[:400]}")
-        chk = verify(checked, idx)
-        if not chk["valid"]:
-            sys.exit(f"not saved, the rule would fail the citation check: {'; '.join(chk['problems'])}")
-        if args.action == "copy":
-            rows.insert(pos + 1, rule)
-        else:
-            rows[pos] = {k: rule[k] for k in BusinessRule.model_fields if k in rule}  # schema order
-            reviewed.discard(args.id)  # changed: needs a new look before it counts as reviewed
-    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-    _reviewed_path(args.gold).write_text("".join(f"{i}\n" for i in sorted(reviewed)), encoding="utf-8")
-    if args.action == "delete":
-        print(f"deleted {removed['id']}")
-    else:
-        target = args.value if args.action == "copy" else args.id
-        print(f"saved {target}. Check it: make review PROG={rule['program']}")
-        if args.action == "copy":
-            print(
-                f'now edit the copy: make gold-set ID={target} F=summary V="..." and make gold-lines ID={target} L=..'
-            )
+    print(f"{len(rules)} gold rules for {args.program}")
 
 
 def cmd_readme(args) -> None:
@@ -333,44 +231,123 @@ def _unreachable_row(row: dict) -> bool:
     return any(k in err for k in ("Connection error", "timed out", "524", "530", "1033"))
 
 
-def cmd_paper(args) -> None:
-    """A person's paper for answering outside the UI (guide 10.3b): questions to send, and one answer file per part."""
-    from .exam import BANK, METHOD_NAMES, paper, paper_line, parts, questions_in
+def cmd_warm(args) -> None:
+    """Ask the agent every bank question once and keep the answers (out/cache_hoi_dap.jsonl). Stopping and running
+    again carries on where it stopped. --people N asks only what testers 1 to N get in the part with LegacyLens."""
+    import os
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    import openai
+
+    from .agent import Agent
+    from .aliases import expand
+    from .answers import AnswerCache, ask_item, default_mode
+    from .exam import part_two_ids
     from .qa import load_questions
 
-    questions = paper(load_questions(args.bank or BANK), args.person)
+    mode = args.mode or default_mode()
+    model = os.getenv("LLM_MODEL", "")
+    cache = AnswerCache()
+    bank = load_questions(args.bank)
+    if args.people:
+        need = part_two_ids(bank, args.people)
+        bank = [q for q in bank if q.id in need]
+        print(f"Testers 1-{args.people}: {len(bank)} different questions in the part with LegacyLens", flush=True)
+    todo = [q for q in bank if cache.get(q.question, model, mode) is None]
+    print(f"{len(bank) - len(todo)}/{len(bank)} questions already answered (model {model}, mode {mode})", flush=True)
+    index, lock, left = _index(args), threading.Lock(), iter(todo)
+    deadline = time.monotonic() + args.minutes * 60 if args.minutes else None
+    state = {"n": len(bank) - len(todo), "stop": None}
+
+    def work() -> None:
+        agent = Agent(index)
+        while True:
+            with lock:
+                late = deadline is not None and time.monotonic() > deadline
+                q = None if state["stop"] or late else next(left, None)
+            if q is None:
+                return
+            try:
+                item = ask_item(agent, q.question, mode, asked=expand(q.question))
+            except Exception as exc:
+                if isinstance(exc, openai.APIConnectionError | openai.APITimeoutError | openai.InternalServerError):
+                    state["stop"] = (
+                        f"STOP: model unreachable at {q.id} ({type(exc).__name__}). Reconnect, then run again."
+                    )
+                    return
+                print(f"{q.id}: no answer ({type(exc).__name__}), skipped", flush=True)
+                continue
+            ok = sum(c["ok"] for c in item["citations"])
+            with lock:
+                cache.put(q.question, model, mode, item)
+                state["n"] += 1
+                took = item["trace"].get("seconds", 0)
+                print(f"[{state['n']}/{len(bank)}] {q.id}: {took} s, {ok} citations ok", flush=True)
+
+    with ThreadPoolExecutor(args.workers) as pool:
+        for f in [pool.submit(work) for _ in range(args.workers)]:
+            f.result()
+    if state["stop"]:
+        sys.exit(state["stop"])
+    print("done" if state["n"] == len(bank) else f"{len(bank) - state['n']} question(s) left, run again")
+
+
+def cmd_stress(args) -> None:
+    """Ask the agent from several threads at once, one level after another; the report is written after every level."""
+    import os
+    import time
+
+    from openai import OpenAI
+
+    from .agent import Agent, llm_settings
+    from .answers import default_mode
+    from .qa import load_questions
+    from .stress import headline, level_questions, run_level, to_markdown
+
+    levels = [int(x) for x in args.levels.split(",")]
+    bank, index = load_questions(args.bank), _index(args)
+    client = OpenAI(**(llm_settings() | {"max_retries": 0, "timeout": args.timeout}))
+    mode = args.mode or default_mode()
+    result = {"model": os.getenv("LLM_MODEL", ""), "mode": mode, "note": args.note, "levels": []}
+    client.chat.completions.create(model=result["model"], messages=[{"role": "user", "content": "Say OK."}])  # load it
+    deadline = time.monotonic() + args.minutes * 60 if args.minutes else None
     out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    sheet = [f"# Bài kiểm tra LegacyLens, người {args.person}", ""]
-    for k, (method, part) in enumerate(parts(args.person), 1):
-        qs = questions_in(questions, part)
-        sheet += [f"## Phần {k}: {METHOD_NAMES[method]} ({part})", ""]
-        sheet += [f"{q.id}. [{q.program}] {q.question}" for q in qs] + [""]
-        answers = [f"Người {args.person}, {METHOD_NAMES[method]}, {part}", paper_line(qs), ""]
-        answers += [f"{q.id}: " for q in qs]
-        (out / f"nguoi{args.person}_phan{k}.txt").write_text("\n".join(answers) + "\n", encoding="utf-8")
-    (out / f"de_nguoi{args.person}.md").write_text("\n".join(sheet), encoding="utf-8")
-    print("\n".join(sheet))
-    print(
-        f"wrote {out}/de_nguoi{args.person}.md, {out}/nguoi{args.person}_phan1.txt, {out}/nguoi{args.person}_phan2.txt"
-    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for k, people in enumerate(levels):
+        if deadline is not None and time.monotonic() > deadline:
+            print(f"out of time before {people} people", flush=True)
+            break
+        questions = level_questions(bank, k)[: args.limit or None]
+        lv = run_level(lambda: Agent(index, client=client), questions, people, mode, deadline)
+        result["levels"].append(lv)
+        out.write_text(to_markdown(result), encoding="utf-8")
+        out.with_suffix(".json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(
+            f"{people} people: {lv['answered']}/{lv['asked']} answered, {lv['server_errors']} server errors, "
+            f"p50 {lv['p50']} s, p95 {lv['p95']} s, {lv['per_minute']} per minute, {lv['correct']} correct",
+            flush=True,
+        )
+        if lv["asked"] and lv["server_errors"] == lv["asked"]:
+            sys.exit("STOP: every request of this level failed, the model server is down.")
+    print(headline(result["levels"]))
 
 
 def cmd_grade(args) -> None:
     from .agent import Agent
     from .exam import paper_from_text
-    from .grade import grade_file
+    from .grade import grade_text
     from .qa import load_questions
 
     path = Path(args.file)
     if not path.exists():
         sys.exit(f"not found: {path}")
     text = path.read_text(encoding="utf-8", errors="replace")
-    bank = Path(args.bank)
-    questions = (paper_from_text(text, load_questions(bank)) if bank.exists() else None) or load_questions(
-        args.questions
-    )  # a file from the UI names its bank questions; an older file uses the fixed Q01-Q20
-    model_ok, kw_ok, report = grade_file(Agent(_index(args)), questions, path, args.part)
+    questions = paper_from_text(text, load_questions(args.bank))
+    if questions is None:
+        sys.exit(f"{path} has no 'Đề:' line, so its questions are unknown. Answer files come from the UI.")
+    model_ok, kw_ok, report = grade_text(Agent(_index(args)), questions, text, path.name, args.part)
     out = path.with_suffix(".cham.md")
     out.write_text(report, encoding="utf-8")
     print(report)
@@ -383,7 +360,7 @@ def cmd_eval_qa(args) -> None:
     from .qa import to_markdown as qa_markdown
 
     agent = Agent(_index(args), model=args.model, max_steps=args.max_steps)
-    mode = getattr(args, "mode", "agent")
+    mode = args.mode
     questions = load_questions(args.questions)
     if args.limit:
         questions = questions[: args.limit]
@@ -391,9 +368,7 @@ def cmd_eval_qa(args) -> None:
 
     unreachable = (openai.APIConnectionError, openai.APITimeoutError, openai.InternalServerError)
     keep: dict[str, dict] = {}
-    if getattr(
-        args, "retry_unreachable", False
-    ):  # re-ask only the questions that never reached the model, keep the other answers
+    if args.retry_unreachable:  # re-ask only the questions that never reached the model, keep the other answers
         old = json.loads(Path(args.out).with_suffix(".json").read_text())
         if old["summary"].get("mode", "agent") != mode:
             sys.exit(f"the saved answers used --mode {old['summary'].get('mode', 'agent')}: add the same --mode")
@@ -448,13 +423,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("stats", help="Count programs, copybooks, jobs, lines").set_defaults(fn=cmd_stats)
+    sub.add_parser(
+        "mcp", help="Serve the code-reading tools over MCP (stdio) for Claude Code, Copilot, Cursor"
+    ).set_defaults(fn=cmd_mcp)
     g = sub.add_parser("graph", help="Write dependency graph (JSON + Mermaid)")
     g.add_argument("--out", default="reports")
     g.add_argument("--focus", help="Only this program/file/copybook and its neighbours")
     g.set_defaults(fn=cmd_graph)
-    o = sub.add_parser("outline", help="Static outline of one program")
-    o.add_argument("program")
-    o.set_defaults(fn=cmd_outline)
 
     for name, fn, helptext in (
         ("extract", cmd_extract, "Extract business rules with the LLM agent"),
@@ -464,7 +439,6 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "extract":
             s.add_argument("program", nargs="+", help="Program ids, or ALL")
             s.add_argument("--out", default="out/rules")
-            s.add_argument("--lang", default="en", choices=["en", "vi", "ja"])
             s.add_argument("--log", default="reports/runs.jsonl")
             s.add_argument(
                 "--mode",
@@ -474,7 +448,9 @@ def build_parser() -> argparse.ArgumentParser:
             )
         else:
             s.add_argument("question")
-            s.add_argument("--mode", default="guided", choices=["agent", "guided"], help=ASK_MODE_HELP)
+            s.add_argument(
+                "--mode", default=None, choices=["agent", "guided"], help=ASK_MODE_HELP + " (default: as the UI)"
+            )
         s.add_argument("--model", default=None, help="Defaults to $LLM_MODEL")
         s.add_argument("--max-steps", type=int, default=16)
         s.set_defaults(fn=fn)
@@ -498,24 +474,31 @@ def build_parser() -> argparse.ArgumentParser:
     rg.add_argument("program")
     rg.add_argument("--gold", default="gold/rules.jsonl")
     rg.set_defaults(fn=cmd_review_gold)
-    ge = sub.add_parser("gold-edit", help="Edit one gold rule: ok, set, lines, copy, delete")
-    ge.add_argument("action", choices=["ok", "set", "lines", "fix", "add", "copy", "delete"])
-    for name in ("summary", "condition", "outcome", "fields", "paragraph", "kind", "lines"):
-        ge.add_argument(f"--new-{name}", dest=f"new_{name}", default=None)
-    ge.add_argument("id")
-    ge.add_argument("value", nargs="?", default="", help="new text / START-END / new id")
-    ge.add_argument("--field", default="summary")
-    ge.add_argument("--gold", default="gold/rules.jsonl")
-    ge.set_defaults(fn=cmd_gold_edit)
-    pa = sub.add_parser("paper", help="Write one person's random test paper and answer files (step 10.3b)")
-    pa.add_argument("person")
-    pa.add_argument("--bank", default=None)
-    pa.add_argument("--out", default="onboarding/tra_loi")
-    pa.set_defaults(fn=cmd_paper)
-    gr = sub.add_parser("grade", help="Grade a tester's written answers with the LLM (step 10)")
+    wa = sub.add_parser("warm", help="Answer every test bank question once ahead of the test (cached for the UI)")
+    wa.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
+    wa.add_argument(
+        "--mode",
+        default=None,
+        choices=["agent", "guided"],
+        help="default: LEGACYLENS_ASK_MODE, else the mode in reports/eval_qa.json",
+    )
+    wa.add_argument("--people", type=int, default=0, help="only the part 2 questions of testers 1 to N")
+    wa.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
+    wa.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
+    wa.set_defaults(fn=cmd_warm)
+    ss = sub.add_parser("stress", help="Several people asking at once: waiting time, answers per minute, errors")
+    ss.add_argument("--levels", default="1,2,4,8", help="people asking at the same time, one level after another")
+    ss.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
+    ss.add_argument("--mode", default=None, choices=["agent", "guided"])
+    ss.add_argument("--limit", type=int, default=0, help="questions per level (0 = one per program)")
+    ss.add_argument("--timeout", type=float, default=600, help="seconds before one model call counts as an error")
+    ss.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
+    ss.add_argument("--note", default="", help="the machine, written into the report")
+    ss.add_argument("--out", default="reports/stress.md")
+    ss.set_defaults(fn=cmd_stress)
+    gr = sub.add_parser("grade", help="Grade a tester's written answers with the LLM")
     gr.add_argument("file")
-    gr.add_argument("--part", required=True, choices=["Q01-Q10", "Q11-Q20"])
-    gr.add_argument("--questions", default="onboarding/questions.jsonl")
+    gr.add_argument("--part", required=True, help="Q01-Q05 or Q06-Q10")
     gr.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     gr.set_defaults(fn=cmd_grade)
     rd = sub.add_parser("readme", help="Write measured numbers from reports/ into the README results table")

@@ -1,7 +1,8 @@
 # Câu hỏi mẫu cho từng chương trình
 
-Dùng để hỏi thử ở mục Ask hoặc khi quay video. Các câu này **không** trùng với 20 câu chấm điểm ở
-`onboarding/questions.jsonl`. Đừng dùng 20 câu đó để hỏi thử trước mặt người làm bài kiểm tra.
+Tab Tài liệu thiết kế lấy 3 câu đầu của chương trình đang mở làm nút hỏi nhanh. Bạn cũng dùng các câu này khi quay video.
+Các câu này **không** trùng với 20 câu đo của `onboarding/questions.jsonl` hay 240 câu của bài kiểm tra
+(`onboarding/ngan_hang.jsonl`).
 
 Hỏi bằng tiếng Anh cho kết quả ổn định nhất (mô hình trả lời bằng tiếng Anh). Câu trả lời chưa được chấm, nên luôn
 mở trích dẫn `ok` để xem code. Ba loại câu hỏi hợp với cách LegacyLens tìm code nhất:

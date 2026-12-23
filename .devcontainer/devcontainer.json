@@ -2,7 +2,7 @@
   "name": "legacylens",
   "image": "mcr.microsoft.com/devcontainers/python:3.11",
   "hostRequirements": { "cpus": 2, "memory": "4gb" },
-  "postCreateCommand": "pip install -e '.[dev,ui]' && make data",
+  "postCreateCommand": "pip install -e '.[dev,ui,mcp]' && make data",
   "forwardPorts": [8501],
   "portsAttributes": { "8501": { "label": "LegacyLens UI" } },
   "secrets": {

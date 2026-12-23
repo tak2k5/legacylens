@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "legacylens": {
+      "command": "python",
+      "args": ["-m", "legacylens.cli", "--src", "data/carddemo/app", "mcp"]
+    }
+  }
+}

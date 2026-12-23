@@ -117,8 +117,8 @@ class Trace:
     repairs: int = 0
     nudges: int = 0
     capped_calls: int = 0  # tool calls ignored because one turn asked for more than MAX_CALLS_PER_STEP
-    dropped_rules: int = 0
-    chunks_failed: int = 0  # chunked mode: pieces whose answer stayed invalid JSON after one repair  # rules thrown away because they had no summary or no usable citation
+    dropped_rules: int = 0  # rules thrown away because they had no summary or no usable citation
+    chunks_failed: int = 0  # chunked mode: pieces whose answer stayed invalid JSON after one repair
     seconds: float = 0.0
     calls: list[str] = field(default_factory=list)
 
@@ -147,22 +147,11 @@ class LoopGuard:
         return None
 
 
-PROVIDER_URLS = {
-    "GROQ_API_KEY": "https://api.groq.com/openai/v1",
-    "GEMINI_API_KEY": "https://generativelanguage.googleapis.com/v1beta/openai/",
-}
-
-
 def llm_settings(env: dict[str, str] | None = None) -> dict[str, Any]:
-    """Read the endpoint from the environment. OPENAI_* wins, then LLM_*, then a bare GROQ_/GEMINI_API_KEY."""
+    """Read the endpoint from the environment: LLM_BASE_URL and LLM_API_KEY (OPENAI_* win when set)."""
     env = dict(os.environ) if env is None else env
     base_url = env.get("OPENAI_BASE_URL") or env.get("LLM_BASE_URL") or None
     api_key = env.get("OPENAI_API_KEY") or env.get("LLM_API_KEY") or None
-    if not api_key:
-        for name, url in PROVIDER_URLS.items():
-            if env.get(name):
-                api_key, base_url = env[name], base_url or url
-                break
     if not api_key and not base_url:
         raise RuntimeError(
             "No LLM endpoint configured. Set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env or as Codespaces "
@@ -188,7 +177,7 @@ class Agent:
         self.index = index
         self.tools = Toolbox(index)
         self.client = client or make_client()
-        self.model = model or os.getenv("LLM_MODEL", "gpt-4o-mini")
+        self.model = model or os.getenv("LLM_MODEL", "qwen2.5:7b-instruct")
         self.max_steps = max_steps
         self.temperature = temperature
         # seconds to wait between two LLM calls, to stay under a free tier's requests/tokens per minute
@@ -196,6 +185,9 @@ class Agent:
         # context window of the served model (e.g. OLLAMA_CONTEXT_LENGTH). Ollama silently drops the start of a
         # prompt that is too long, so the run is flagged when a request comes close to it.
         self.context = int(os.getenv("LLM_CONTEXT") or 0)
+        # Qwen3 thinks before every reply unless told /no_think. On a T4 that makes each of the agent's many steps
+        # several times slower, so it is off for Qwen3 unless LLM_THINK=1.
+        self.no_think = self.model.lower().startswith("qwen3") and os.getenv("LLM_THINK") != "1"
         # Stream the reply so a slow GPU never leaves the connection silent: Cloudflare quick tunnels (Colab) cut a
         # request after 100 s without data (HTTP 524). On by default for trycloudflare URLs.
         flag = os.getenv("LLM_STREAM")
@@ -203,15 +195,13 @@ class Agent:
         self.stream = flag == "1" if flag in ("0", "1") else "trycloudflare.com" in base
 
     # ---------- public jobs ----------
-    def extract_rules(self, program: str, lang: str = "en") -> tuple[RuleSet, list[dict], Trace]:
+    def extract_rules(self, program: str) -> tuple[RuleSet, list[dict], Trace]:
+        """Rules are written in English, the language they are scored in; `doc --translate` makes vi and ja."""
         prog = self.index.program(program)
         system = SYSTEM_RULES.format(schema=json.dumps(RuleSet.model_json_schema()))
-        extra = os.getenv("LLM_EXTRA_RULES", "").strip()  # one-line prompt experiments without editing code
-        if extra:
-            system = system.replace("\n\nWhen done,", f"\n- {extra}\n\nWhen done,", 1)
         user = (
             f"Extract the business rules of program {prog.program_id}. Write purpose, summary, condition and "
-            f"outcome in {LANGUAGES.get(lang, 'English')}; keep COBOL names, codes and messages as in the code."
+            "outcome in English; keep COBOL names, codes and messages as in the code."
             f"\n\nOutline:\n{self.tools.program_outline(prog.program_id)}"
         )
         result, trace = self._run(system, user, RuleSet, min_tool_calls=2, program=prog.program_id)
@@ -265,23 +255,19 @@ class Agent:
                 start = end + 1
         return out
 
-    def extract_rules_chunked(self, program: str, lang: str = "en") -> tuple[RuleSet, list[dict], Trace]:
+    def extract_rules_chunked(self, program: str) -> tuple[RuleSet, list[dict], Trace]:
         prog = self.index.program(program)
         pid = prog.program_id
         trace = Trace()
         t0 = time.perf_counter()
         system = SYSTEM_CHUNK.format(kinds=", ".join(sorted(KINDS)))
-        extra = os.getenv("LLM_EXTRA_RULES", "").strip()
-        if extra:
-            system = system.replace("\n\nReply with ONLY", f"\n{extra}\n\nReply with ONLY", 1)
-        language = LANGUAGES.get(lang, "English")
         rules: list[Any] = []
         failed = 0
         for para, start, end in self.chunks(pid):
             code = self.tools.read_lines(pid, start, end)
             user = (
                 f"Program {pid}, paragraph {para}, lines {start}-{end}. Write summary, condition and outcome in "
-                f"{language}; keep COBOL names, codes and messages as in the code.\n\n{code}"
+                f"English; keep COBOL names, codes and messages as in the code.\n\n{code}"
             )
             messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
             got = None
@@ -312,7 +298,7 @@ class Agent:
         for i, r in enumerate(rules, 1):
             r.id, r.program = f"{pid}-R{i}", pid
         trace.chunks_failed = failed
-        purpose = self._purpose(pid, language, trace)
+        purpose = self._purpose(pid, trace)
         trace.seconds = round(time.perf_counter() - t0, 2)
         self._warn_context(trace)
         result = RuleSet(program=pid, purpose=purpose, rules=rules)
@@ -380,13 +366,13 @@ class Agent:
         out = re.sub(r"<think>.*?</think>", "", msg.content or "", flags=re.S).strip()
         return out or None
 
-    def _purpose(self, pid: str, language: str, trace: Trace) -> str:
+    def _purpose(self, pid: str, trace: Trace) -> str:
         trace.steps += 1
         messages = [
             {"role": "system", "content": "You explain COBOL programs to a new engineer. Reply with plain text only."},
             {
                 "role": "user",
-                "content": f"In two sentences in {language}, what does this program do for the business?\n\n"
+                "content": "In two sentences in English, what does this program do for the business?\n\n"
                 + self.tools.program_outline(pid),
             },
         ]
@@ -543,6 +529,8 @@ class Agent:
         )
 
     def _complete(self, messages: list[dict[str, Any]], trace: Trace, tools: bool = True) -> tuple[Any, str | None]:
+        if self.no_think and messages and messages[0]["role"] == "system":
+            messages = [{**messages[0], "content": messages[0]["content"] + "\n/no_think"}, *messages[1:]]
         kwargs: dict[str, Any] = dict(model=self.model, messages=messages, temperature=self.temperature)
         if tools:
             kwargs["tools"] = self.tools.specs()

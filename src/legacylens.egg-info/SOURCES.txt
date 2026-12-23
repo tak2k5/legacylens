@@ -3,6 +3,7 @@ README.md
 pyproject.toml
 src/legacylens/agent.py
 src/legacylens/aliases.py
+src/legacylens/answers.py
 src/legacylens/citations.py
 src/legacylens/cli.py
 src/legacylens/coerce.py
@@ -11,10 +12,12 @@ src/legacylens/evaluate.py
 src/legacylens/exam.py
 src/legacylens/grade.py
 src/legacylens/index.py
+src/legacylens/mcp_server.py
 src/legacylens/parser.py
 src/legacylens/qa.py
 src/legacylens/readme.py
 src/legacylens/schema.py
+src/legacylens/stress.py
 src/legacylens/tools.py
 src/legacylens.egg-info/PKG-INFO
 src/legacylens.egg-info/SOURCES.txt

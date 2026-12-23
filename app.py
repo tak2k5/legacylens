@@ -1,6 +1,6 @@
-"""Streamlit UI: ask a question about CardDemo, read a program's design document, see its outline.
+"""Streamlit UI: ask about CardDemo, read a program's design document next to the agent, take the timed test.
 
-Run with `make ui` (needs .env for the question tab; the other tabs work offline).
+Run with `make ui`. Asking needs the model (.env); reading the documents works offline.
 """
 
 import json
@@ -10,6 +10,7 @@ from pathlib import Path
 import streamlit as st
 
 from legacylens.aliases import expand, label, sample_questions
+from legacylens.answers import default_mode
 from legacylens.citations import verify
 from legacylens.docgen import CARDDEMO_LINK, render
 from legacylens.exam import (
@@ -17,15 +18,15 @@ from legacylens.exam import (
     DEFAULT_MINUTES,
     MAX_PEOPLE,
     METHOD_NAMES,
+    MIN_PAIRS,
+    PER_PART,
     READ,
     TOOL,
     Exam,
-    email_ready,
+    headline,
     paper,
-    paper_from_text,
     parts,
     questions_in,
-    send_copy,
     summary,
 )
 from legacylens.index import Index
@@ -35,8 +36,16 @@ from legacylens.tools import Toolbox
 
 SRC = os.getenv("LEGACYLENS_SRC", "data/carddemo/app")
 RULES = Path(os.getenv("LEGACYLENS_RULES", "out/rules"))
+DOCS = Path("docs/generated")  # written by make doc, kept in git
 SAMPLES = Path("onboarding/CAU_HOI_MAU.md")
-ASK_MODE = os.getenv("LEGACYLENS_ASK_MODE", "guided")
+SYSTEM_QUESTIONS = [
+    "Which program checks the user id and password at sign-on?",
+    "Which programs write to the transaction file?",
+    "Which batch program posts the daily transactions, and which files does it update?",
+    "Which copybook defines the account record, and which programs use it?",
+    "Which screens can an admin user reach from the admin menu?",
+]
+ASK_MODE = default_mode()  # the same mode `make warm` used, so its saved answers are found
 
 st.set_page_config(page_title="LegacyLens", page_icon="🔎", layout="wide")
 
@@ -78,6 +87,66 @@ def question_context(q) -> None:
         st.code(text, language="cobol", line_numbers=True, height=420)
 
 
+def ask_agent(question: str, add_vi: bool = False) -> dict | None:
+    """The agent's answer with checked citations, from the cache when this question was asked before with the same
+    model and mode; None after showing why it failed."""
+    from legacylens.agent import Agent
+    from legacylens.answers import AnswerCache, ask_item
+
+    cache, model = AnswerCache(), os.getenv("LLM_MODEL", "")
+    item = cache.get(question, model, ASK_MODE)
+    try:
+        agent = None
+        if item is None:
+            with st.spinner("Đang đọc code (30 giây đến 2 phút)..."):
+                agent = Agent(idx)
+                item = ask_item(agent, question, ASK_MODE, asked=expand(question))
+            cache.put(question, model, ASK_MODE, item)
+        if add_vi and not item.get("vi"):
+            with st.spinner("Đang dịch sang tiếng Việt..."):
+                item["vi"] = (agent or Agent(idx)).translate_answer(item["answer"], "vi")
+    except Exception as exc:  # no .env, Colab stopped, model gave no JSON
+        msg = str(exc)
+        if "Connection" in type(exc).__name__ or "530" in msg or "1033" in msg:
+            st.error("Không gọi được mô hình: Colab đã ngắt. Làm mục A.2 trong hướng dẫn rồi hỏi lại.")
+        else:
+            st.error(f"{type(exc).__name__}: {msg[:400]}")
+        return None
+    return item
+
+
+def show_answer(item: dict, open_first: bool = False, vi_wanted: bool = False, show_question: bool = True) -> None:
+    """An agent answer with its citations: the checked ones first, each opening the cited code."""
+    if show_question:
+        st.markdown(f"**❓ {item['question']}**")
+    st.markdown(item["answer"])
+    if item["vi"]:
+        st.markdown(f"🇻🇳 {item['vi']}")
+    elif vi_wanted and item["vi"] is None:
+        st.caption("Chưa dịch được sang tiếng Việt, đọc bản tiếng Anh ở trên.")
+    cits = sorted(item["citations"], key=lambda c: not c["ok"])  # verified ones first
+    good = sum(c["ok"] for c in cits)
+    if cits:
+        st.caption(f"Trích dẫn: {good}/{len(cits)} qua kiểm tra tự động. Chỉ tin các trích dẫn ✅, mở ra để xem code.")
+    else:
+        st.caption("Không có trích dẫn: tự kiểm tra lại trong code trước khi tin câu trả lời.")
+    for i, c in enumerate(cits):
+        head = f"{label(c['program'])} · dòng {c['start']}-{c['end']}"
+        if c["ok"]:
+            with st.expander(f"✅ {head}", expanded=open_first and i == 0):
+                st.code(tb.read_lines(c["program"], c["start"], c["end"]), language="cobol")
+                st.markdown(f"[Mở trên GitHub]({github_link(c['program'], c['start'], c['end'])})")
+        else:
+            with st.expander(f"⚠️ {head} · không qua kiểm tra"):
+                st.warning("Lý do: " + "; ".join(c["problems"]))
+                st.code(tb.read_lines(c["program"], c["start"], c["end"]), language="cobol")
+    t = item["trace"]
+    if item.get("cached"):
+        st.caption(f"Trả lời có sẵn (câu này đã được hỏi trước) · lần đầu mất {t.get('seconds', 0)} giây")
+    else:
+        st.caption(f"{t.get('tool_calls', 0)} lần đọc code · {t.get('seconds', 0)} giây")
+
+
 def github_link(program: str, start: int, end: int) -> str:
     p = idx.program(program)
     rel = Path(p.path).resolve().relative_to(idx.root.resolve()).as_posix()
@@ -90,7 +159,109 @@ programs = sorted(idx.programs)
 st.session_state.setdefault("question", "")
 st.session_state.setdefault("history", [])
 
-# ---------------------------------------------------------------- sidebar: one program for the doc and map tabs
+
+def scoped(question: str, program: str) -> str:
+    """Name the program in a question asked next to its document, so the agent knows where to look."""
+    q = question.strip()
+    return q if program.lower() in q.lower() else f"In {program}: {q}"
+
+
+def doc_page(program: str, lang: str) -> None:
+    """The whole design document of one program: overview, files, transfers, callers, copybooks, paragraph flow,
+    the business rules the agent extracted earlier (when there are any), the paragraph list and the full source."""
+    rules = checks = None
+    rule_file = RULES / f"{program}.json"
+    if rule_file.exists():
+        rules = RuleSet.model_validate_json(rule_file.read_text(encoding="utf-8"))
+        checks = [verify(r, idx) for r in rules.rules]
+    shown = rules
+    cached = RULES.with_name(f"{RULES.name}_{lang}") / f"{program}.json"  # written by make doc ARGS=--translate
+    if rules and lang != "en" and cached.exists():
+        shown = RuleSet.model_validate(json.loads(cached.read_text(encoding="utf-8"))["rules"])
+    saved = DOCS / f"{program}.{lang}.md"  # out/ is lost with the Codespace: then show the document kept in git
+    if rules or saved.exists():
+        st.caption(
+            "🤖 Mục **Quy tắc nghiệp vụ** do agent trích từ code từ trước, mỗi rule kèm dòng code đã kiểm tra tự động. "
+            "Các mục còn lại là phân tích tĩnh, không dùng AI."
+        )
+    else:
+        st.caption(
+            f"{program} chưa được agent trích rule, nên mục Quy tắc nghiệp vụ trống. Các mục còn lại là phân tích tĩnh, "
+            "không dùng AI. Muốn biết rule, hỏi agent ở khung bên cạnh."
+        )
+    impact = idx.impact(program)
+    st.metric("Sửa chương trình này có thể ảnh hưởng tới", f"{len(impact)} chương trình")
+    if impact:
+        st.caption(", ".join(label(p) for p in impact))
+    if not rules and saved.exists():
+        text = saved.read_text(encoding="utf-8")
+    else:
+        text = render(idx, program, shown, checks, lang=lang, link_base=CARDDEMO_LINK)
+    before, _, rest = text.partition("```mermaid")  # Streamlit does not draw Mermaid: draw the flow with Graphviz
+    flow, _, after = rest.partition("```")
+    st.markdown(before)
+    if flow:
+        p = idx.program(program)
+        edges = sorted({(para.name, r.name) for para in p.paragraphs for r in para.performs})[:80]
+        dot = ["digraph{rankdir=LR;node[shape=box,style=rounded,fontsize=10];"]
+        dot += [f'"{a}"->"{b}";' for a, b in edges] + ["}"]
+        st.graphviz_chart("".join(dot), width="stretch")
+    st.markdown(after)
+    p = idx.program(program)
+    st.markdown("## Các đoạn (paragraph)" if lang == "vi" else "## Paragraphs" if lang == "en" else "## 段落")
+    st.dataframe(
+        [
+            {
+                "đoạn": para.name,
+                "dòng": f"{para.start}-{para.end}",
+                "gọi tới (PERFORM)": ", ".join(sorted({r.name for r in para.performs})),
+            }
+            for para in p.paragraphs
+        ],
+        hide_index=True,
+        width="stretch",
+    )
+    name, src, n = source_text(SRC, program)
+    with st.expander(f"Toàn bộ mã nguồn {name} ({n} dòng)"):
+        st.code(src, language="cobol", line_numbers=True, height=500)
+
+
+def doc_chat(program: str) -> None:
+    """Ask the agent about the program being read, beside its document. Questions are kept per program."""
+    chats = st.session_state.setdefault("doc-chat", {})
+    history = chats.setdefault(program, [])
+    st.markdown(f"**🤖 Hỏi agent về {program}**")
+    st.caption(
+        "Câu hỏi tự gắn tên chương trình. Câu đã có sẵn thì trả lời ngay, câu mới mất 30 giây đến 2 phút. "
+        "Hỏi bằng tiếng Anh cho kết quả tốt nhất."
+    )
+    picked = None
+    for i, s in enumerate(
+        sample_questions(program, SAMPLES.read_text(encoding="utf-8") if SAMPLES.exists() else "")[:3]
+    ):
+        if st.button(s, key=f"dq-{program}-{i}", width="stretch"):
+            picked = s
+    with st.form(f"doc-ask-{program}", clear_on_submit=True):
+        typed = st.text_area(
+            "Câu hỏi của bạn", height=70, placeholder="Ví dụ: What happens when the account is not found?"
+        )
+        sent = st.form_submit_button("Hỏi", type="primary", width="stretch")
+    question = picked or (typed if sent and typed.strip() else None)
+    if question:
+        item = ask_agent(scoped(question, program))
+        if item is not None:
+            history.insert(0, item)
+    if not history:
+        st.caption("Chưa hỏi câu nào. Bấm một câu gợi ý ở trên, hoặc gõ câu của bạn.")
+    for k, item in enumerate(history):
+        with st.container(border=True):
+            show_answer(item, open_first=k == 0)
+    if history and st.button("Xóa các câu đã hỏi", key=f"dclear-{program}"):
+        chats[program] = []
+        st.rerun()
+
+
+# ---------------------------------------------------------------- sidebar: the program the document tab shows
 st.sidebar.title("🔎 LegacyLens")
 st.sidebar.caption("Đọc hiểu COBOL của AWS CardDemo, mọi câu trả lời kèm dòng code.")
 program = st.sidebar.selectbox(
@@ -108,152 +279,107 @@ st.sidebar.caption(
     f"{stats['programs']} chương trình · {stats['copybooks']} copybook · {stats['jcl_steps']} bước JCL · "
     f"{stats['loc']:,} dòng code"
 )
-st.sidebar.caption("🌗 Giao diện sáng/tối: bấm ⋮ ở góc trên bên phải → Settings → chọn Light, Dark hoặc theo máy.")
 
-tab_ask, tab_doc, tab_map, tab_exam = st.tabs(
-    ["💬 Hỏi đáp", "📄 Tài liệu thiết kế", "🗺️ Bản đồ chương trình", "📝 Bài kiểm tra"]
+
+def reading_part_open() -> bool:
+    """True while the tester in this browser is doing the read-the-code part: the tools stay shut until it is submitted,
+    so that part really is done without any help from LegacyLens."""
+    person = st.session_state.get("exam-person")
+    return person is not None and Exam("onboarding").in_progress(str(person), READ)
+
+
+LOCKED = reading_part_open()
+LOCK_MSG = (
+    "🔒 Bạn đang làm **phần 1 (tự đọc code, không có agent)** của bài kiểm tra, nên mục này tạm khóa. "
+    "Nộp phần 1 xong thì mục này mở lại."
+)
+
+tab_ask, tab_doc, tab_exam = st.tabs(
+    ["💬 Hỏi đáp · 🤖 agent", "📄 Tài liệu thiết kế · 🤖 hỏi song song", "📝 Bài kiểm tra"]
 )
 
 # ---------------------------------------------------------------- ask
 with tab_ask:
-    st.subheader("Hỏi về code")
-    st.caption(
-        "Hỏi bằng tiếng Anh cho kết quả tốt nhất. Có thể gõ tên tiếng Việt thay cho mã chương trình, ví dụ "
-        "`What does thanh-toan-hoa-don do?`. Mỗi câu mất khoảng 30 giây đến 2 phút."
-    )
-    samples = sample_questions(program, SAMPLES.read_text(encoding="utf-8") if SAMPLES.exists() else "")
-
-    def use_sample(key: str) -> None:
-        if st.session_state[key]:
-            st.session_state["question"] = st.session_state[key]
-
-    st.selectbox(
-        f"Chọn câu hỏi gợi ý cho {label(program)}, hoặc tự gõ ở ô dưới",
-        [""] + samples,
-        key=f"sample-{program}",
-        on_change=use_sample,
-        args=(f"sample-{program}",),
-        format_func=lambda q: q or "(chọn một câu)",
-    )
-    with st.form("ask"):
-        question = st.text_area(
-            "Câu hỏi", key="question", height=80, placeholder="Ví dụ: Which program checks the password?"
-        )
-        c1, c2 = st.columns([1, 3])
-        asked_now = c1.form_submit_button("Hỏi", type="primary", use_container_width=True)
-        add_vi = c2.checkbox("Thêm bản tiếng Việt (chậm thêm 10-30 giây)", value=True)
-
-    if asked_now and question.strip():
-        from legacylens.agent import Agent
-
-        try:
-            with st.spinner("Đang đọc code..."):
-                agent = Agent(idx)
-                answer, cite_checks, trace = agent.ask(expand(question), mode=ASK_MODE)
-            vi = None
-            if add_vi:
-                with st.spinner("Đang dịch sang tiếng Việt..."):
-                    vi = agent.translate_answer(answer.answer, "vi")
-        except Exception as exc:  # no .env, Colab stopped, model gave no JSON
-            msg = str(exc)
-            if "Connection" in type(exc).__name__ or "530" in msg or "1033" in msg:
-                st.error("Không gọi được mô hình: Colab đã ngắt. Làm bước 6.2 trong hướng dẫn rồi hỏi lại.")
-            else:
-                st.error(f"{type(exc).__name__}: {msg[:400]}")
-            st.stop()
-        st.session_state["history"].insert(
-            0,
-            {
-                "question": question.strip(),
-                "answer": answer.answer,
-                "vi": vi,
-                "citations": [
-                    {
-                        "program": c.program,
-                        "start": c.start_line,
-                        "end": c.end_line,
-                        "ok": chk["valid"],
-                        "problems": chk["problems"],
-                    }
-                    for c, chk in zip(answer.citations, cite_checks, strict=True)
-                ],
-                "trace": {k: v for k, v in trace.as_dict().items() if k != "calls"},
-            },
+    if LOCKED:
+        st.warning(LOCK_MSG)
+    else:
+        st.subheader("Hỏi về cả hệ thống")
+        st.caption(
+            "Câu hỏi chưa biết nằm ở chương trình nào, ví dụ chương trình nào kiểm tra mật khẩu. Hỏi về một chương "
+            "trình cụ thể thì dùng mục 📄 Tài liệu thiết kế: tài liệu và khung hỏi nằm cạnh nhau. Hỏi bằng tiếng Anh "
+            "cho kết quả tốt nhất; có thể gõ tên tiếng Việt thay mã chương trình, ví dụ `thanh-toan-hoa-don`. Câu mới "
+            "mất 30 giây đến 2 phút."
         )
 
-    for n, item in enumerate(st.session_state["history"]):
-        if n == 1:
-            st.markdown("#### Các câu đã hỏi trước")
-        with st.container(border=True):
-            st.markdown(f"**❓ {item['question']}**")
-            st.markdown(item["answer"])
-            if item["vi"]:
-                st.markdown(f"🇻🇳 {item['vi']}")
-            elif n == 0 and add_vi and item["vi"] is None:
-                st.caption("Chưa dịch được sang tiếng Việt, đọc bản tiếng Anh ở trên.")
-            cits = sorted(item["citations"], key=lambda c: not c["ok"])  # verified ones first
-            good = sum(c["ok"] for c in cits)
-            if cits:
-                st.caption(
-                    f"Trích dẫn: {good}/{len(cits)} qua kiểm tra tự động. Chỉ tin các trích dẫn ✅, mở ra để xem code."
-                )
-            else:
-                st.caption("Không có trích dẫn: tự kiểm tra lại trong code trước khi tin câu trả lời.")
-            for i, c in enumerate(cits):
-                head = f"{label(c['program'])} · dòng {c['start']}-{c['end']}"
-                if c["ok"]:
-                    with st.expander(f"✅ {head}", expanded=(n == 0 and i == 0)):
-                        st.code(tb.read_lines(c["program"], c["start"], c["end"]), language="cobol")
-                        st.markdown(f"[Mở trên GitHub]({github_link(c['program'], c['start'], c['end'])})")
-                else:
-                    with st.expander(f"⚠️ {head} · không qua kiểm tra"):
-                        st.warning("Lý do: " + "; ".join(c["problems"]))
-                        st.code(tb.read_lines(c["program"], c["start"], c["end"]), language="cobol")
-            t = item["trace"]
-            st.caption(f"{t.get('tool_calls', 0)} lần đọc code · {t.get('seconds', 0)} giây")
-    if st.session_state["history"]:
-        with st.expander("Chi tiết kỹ thuật của câu mới nhất"):
-            st.code(json.dumps(st.session_state["history"][0]["trace"], indent=1), language="json")
-        if st.button("Xóa các câu đã hỏi"):
-            st.session_state["history"] = []
-            st.rerun()
+        def use_sample() -> None:
+            if st.session_state["ask-sample"]:
+                st.session_state["question"] = st.session_state["ask-sample"]
+
+        st.selectbox(
+            "Câu hỏi gợi ý, hoặc tự gõ ở ô dưới",
+            [""] + SYSTEM_QUESTIONS,
+            key="ask-sample",
+            on_change=use_sample,
+            format_func=lambda q: q or "(chọn một câu)",
+        )
+        with st.form("ask"):
+            question = st.text_area(
+                "Câu hỏi", key="question", height=80, placeholder="Ví dụ: Which program checks the password?"
+            )
+            c1, c2 = st.columns([1, 3])
+            asked_now = c1.form_submit_button("Hỏi", type="primary", width="stretch")
+            add_vi = c2.checkbox("Thêm bản tiếng Việt (chậm thêm 10-30 giây)", value=False)
+
+        if asked_now and question.strip():
+            item = ask_agent(question, add_vi)
+            if item is None:
+                st.stop()
+            st.session_state["history"].insert(0, item)
+
+        for n, item in enumerate(st.session_state["history"]):
+            if n == 1:
+                st.markdown("#### Các câu đã hỏi trước")
+            with st.container(border=True):
+                show_answer(item, open_first=n == 0, vi_wanted=n == 0 and add_vi)
+        if st.session_state["history"]:
+            with st.expander("Chi tiết kỹ thuật của câu mới nhất"):
+                st.code(json.dumps(st.session_state["history"][0]["trace"], indent=1), language="json")
+            if st.button("Xóa các câu đã hỏi"):
+                st.session_state["history"] = []
+                st.rerun()
 
 # ---------------------------------------------------------------- design document
 with tab_doc:
-    lang = st.radio(
-        "Ngôn ngữ tài liệu",
-        ["vi", "ja", "en"],
-        horizontal=True,
-        format_func={"vi": "Tiếng Việt", "ja": "日本語", "en": "English"}.get,
-    )
-    rules = checks = None
-    rule_file = RULES / f"{program}.json"
-    if rule_file.exists():
-        rules = RuleSet.model_validate_json(rule_file.read_text(encoding="utf-8"))
-        checks = [verify(r, idx) for r in rules.rules]
+    if LOCKED:
+        st.warning(LOCK_MSG)
     else:
-        st.info(f"{program} chưa có rule trích bằng mô hình. Tài liệu chỉ có phần phân tích tĩnh.")
-    shown = rules
-    cached = RULES.with_name(f"{RULES.name}_{lang}") / f"{program}.json"  # written by make doc ARGS=--translate
-    if rules and lang != "en" and cached.exists():
-        shown = RuleSet.model_validate(json.loads(cached.read_text(encoding="utf-8"))["rules"])
-    st.markdown(render(idx, program, shown, checks, lang=lang, link_base=CARDDEMO_LINK))
+        head, opt_lang, opt_agent = st.columns([3, 2, 2], vertical_alignment="bottom")
+        head.markdown(f"#### 📄 {label(program)}")
+        head.caption("Đổi chương trình ở ô **Chương trình** bên trái.")
+        lang = opt_lang.radio(
+            "Ngôn ngữ tài liệu",
+            ["vi", "ja", "en"],
+            horizontal=True,
+            format_func={"vi": "Tiếng Việt", "ja": "日本語", "en": "English"}.get,
+        )
+        agent_on = opt_agent.toggle(
+            "🤖 Hỏi agent song song",
+            value=True,
+            key="doc-agent",
+            help="Bật: khung hỏi agent nằm cạnh tài liệu, vừa đọc vừa hỏi. Tắt: chỉ đọc tài liệu, không dùng AI lúc này.",
+        )
+        if agent_on:
+            doc_col, chat_col = st.columns([3, 2], gap="medium")
+        else:
+            doc_col, chat_col = st.container(), None
+        with doc_col, st.container(height=780 if agent_on else "content", border=agent_on):
+            doc_page(program, lang)
+        if chat_col is not None:
+            with chat_col, st.container(height=780, border=True):
+                doc_chat(program)
 
-# ---------------------------------------------------------------- program map
-with tab_map:
-    st.subheader(label(program))
-    st.caption(
-        "Phân tích tĩnh, không dùng mô hình: file đọc và ghi, chương trình được chuyển tới, copybook, và các đoạn "
-        "(paragraph) kèm số dòng. Xem ở đây trước để biết nên mở dòng nào."
-    )
-    impact = idx.impact(program)
-    st.metric("Sửa chương trình này có thể ảnh hưởng tới", f"{len(impact)} chương trình")
-    if impact:
-        st.write(", ".join(label(p) for p in impact))
-    st.code(tb.program_outline(program), language="text")
 
-
-# ---------------------------------------------------------------- timed test for a new developer (guide step 10)
+# ---------------------------------------------------------------- timed test for a new developer
 @st.fragment(run_every=1)
 def countdown(exam: Exam, person: str, method: str) -> None:
     """Live countdown, redrawn every second on its own so the answers being typed are not touched."""
@@ -274,48 +400,71 @@ def countdown(exam: Exam, person: str, method: str) -> None:
         )
 
 
+PART_TITLE = {
+    READ: "📖 Tự đọc code, không có agent",
+    TOOL: "🤖 Có LegacyLens trợ giúp",
+}
+
+
+def save_part_draft(exam: Exam, person: str, method: str, qids: list[str]) -> None:
+    """on_change of every answer box: keep the whole part on disk, so a reload or a closed tab loses nothing."""
+    answers = {q: st.session_state.get(f"ans-{person}-{method}-{q}", "") for q in qids}
+    asked = [q for q in qids if f"ai-{person}-{q}" in st.session_state]
+    exam.save_draft(person, method, answers, asked)
+
+
 with tab_exam:
     exam = Exam("onboarding")
     st.subheader("Bài kiểm tra onboarding")
     st.markdown(
-        "Bài này đo xem LegacyLens giúp người mới hiểu code nhanh hơn bao nhiêu. Có **2 phần, mỗi phần 10 câu**. "
-        "Đồng hồ chạy từ lúc bấm **Bắt đầu** tới lúc bấm **Nộp**, nên hãy làm liền một mạch. Trả lời ngắn, bằng "
-        "tiếng Việt hay tiếng Anh đều được. Không biết thì ghi đoán của bạn hoặc bỏ trống."
+        f"Bài này đo xem LegacyLens giúp người mới hiểu code nhanh hơn và đúng hơn bao nhiêu. Bạn làm **2 phần, mỗi phần "
+        f"{PER_PART} câu**, khoảng 25 phút. Hai phần khác nhau ở đúng một điều: có agent giúp hay không."
     )
-    person = str(
-        st.number_input(
-            "Số thứ tự của bạn",
-            min_value=1,
-            max_value=MAX_PEOPLE,
-            value=1,
-            step=1,
-            key="exam-person",
-            help="Người mời bạn làm bài gửi kèm số này. Mỗi người một số, đừng dùng số của người khác.",
+    c1, c2 = st.columns(2)
+    with c1.container(border=True):
+        st.markdown(f"**Phần 1 · {PART_TITLE[READ]}**")
+        st.markdown(
+            "Mã nguồn hiện ngay dưới mỗi câu, tìm bằng Ctrl+F. Trong lúc làm phần này, mục Hỏi đáp và mục Tài liệu "
+            "thiết kế bị khóa."
         )
+    with c2.container(border=True):
+        st.markdown(f"**Phần 2 · {PART_TITLE[TOOL]}**")
+        st.markdown(
+            "Dưới mỗi câu có nút **🤖 Gửi câu này cho LegacyLens, xem gợi ý**: agent trả lời ngay câu đó kèm dòng "
+            "code. Bạn đọc gợi ý, kiểm tra, rồi tự viết câu trả lời."
+        )
+        st.caption(
+            "Ngoài nút này, bạn được dùng mục 💬 Hỏi đáp (hỏi agent câu khác) và 📄 Tài liệu thiết kế (đọc tài liệu "
+            "của chương trình, hỏi agent song song)."
+        )
+    st.caption(
+        f"Mỗi phần có đồng hồ {DEFAULT_MINUTES} phút, chạy từ lúc bấm Bắt đầu tới lúc bấm Nộp. Hết giờ vẫn nộp được. "
+        "Trả lời ngắn, tiếng Việt hay tiếng Anh đều được. Không biết thì ghi đoán của bạn hoặc bỏ trống."
     )
-    email = st.text_input(
-        "Email của bạn (không bắt buộc)",
-        key="exam-email",
-        placeholder="ten@gmail.com",
-        help="Chỉ dùng để gửi bản sao bài làm cho bạn, không được lưu lại.",
-        disabled=not email_ready(),
+    picked = st.number_input(
+        "Số thứ tự của bạn",
+        min_value=1,
+        max_value=MAX_PEOPLE,
+        value=None,
+        step=1,
+        key="exam-person",
+        placeholder="Gõ số người mời bạn gửi, ví dụ 3",
+        help="Mỗi người một số, đừng dùng số của người khác.",
     )
-    if not email_ready():
-        st.caption("Gửi email chưa bật trên máy này. Sau khi nộp, bạn vẫn tải được bài làm về máy.")
-    bank = load_questions(BANK)
-    questions = paper(bank, person)  # 20 questions, one per program, the same on every reload
-    order = parts(person)
-    if all(exam.is_done(person, m) for m, _ in order):
+    person = str(picked) if picked is not None else None
+    order = parts(person) if person else []
+    questions = paper(load_questions(BANK), person) if person else []  # the same paper on every reload
+    if person and all(exam.is_done(person, m) for m, _ in order):
         st.success(
             "Bạn đã xong cả hai phần, cảm ơn bạn! Giờ bạn có thể hỏi agent thoải mái ở mục 💬 Hỏi đáp, ví dụ về những "
             "câu bạn chưa chắc."
         )
     for k, (method, part) in enumerate(order, 1):
         with st.container(border=True):
-            st.markdown(f"#### Phần {k}: {METHOD_NAMES[method]} ({part})")
+            st.markdown(f"#### Phần {k} · {PART_TITLE[method]}")
             if exam.is_done(person, method):
                 row = next(r for r in exam.done() if r["nguoi"] == person and r["cach"] == method)
-                st.success(f"Đã nộp, {int(row['giay']) // 60} phút {int(row['giay']) % 60} giây. Cảm ơn bạn!")
+                st.success(f"✅ Đã nộp, {int(row['giay']) // 60} phút {int(row['giay']) % 60} giây.")
                 copy = Path("onboarding") / row["file"]
                 if copy.exists():
                     st.download_button(
@@ -324,72 +473,99 @@ with tab_exam:
                         file_name=copy.name,
                         key=f"dl-{copy.name}",
                     )
-                note = st.session_state.get(f"mail-{person}-{method}")
-                if note:
-                    (st.info if note[0] else st.warning)(note[1])
                 continue
             if k == 2 and not exam.is_done(person, order[0][0]):
-                st.caption("Làm xong phần 1 rồi mới tới phần này.")
+                st.caption("🔒 Mở sau khi bạn nộp phần 1.")
                 continue
-            if method == READ:
-                st.info(
-                    "Chỉ đọc code: mở **Xem toàn bộ mã nguồn** dưới mỗi câu và tìm bằng Ctrl+F, hoặc đọc trên GitHub "
-                    f"([mã nguồn CardDemo]({CARDDEMO_LINK})). **Không** dùng mục Hỏi đáp, Tài liệu hay Bản đồ."
-                )
-            else:
-                st.info(
-                    "Dùng LegacyLens: hỏi ở mục 💬 Hỏi đáp, xem 📄 Tài liệu và 🗺️ Bản đồ. Mỗi câu hỏi mất 30 giây đến "
-                    "2 phút. Mở trích dẫn ✅ để kiểm tra trước khi ghi câu trả lời."
-                )
-            started = exam.started(person, method)
-            if started is None:
-                minutes = st.number_input(
-                    "Đếm ngược (phút)",
-                    min_value=1,
-                    max_value=180,
-                    value=DEFAULT_MINUTES,
-                    step=5,
-                    key=f"min-{person}-{method}",
-                    help="Hết giờ thì trang báo đỏ nhưng không khóa bài, thời gian thật vẫn được ghi.",
-                )
-                if st.button(f"Bắt đầu phần {k}", key=f"start-{person}-{method}", type="primary"):
-                    exam.start(person, method, minutes=int(minutes))
+            if exam.started(person, method) is None:
+                if method == READ:
+                    st.markdown(
+                        "Bấm Bắt đầu thì đồng hồ chạy và 5 câu hiện ra. **Không có agent** ở phần này: bạn tự đọc code."
+                    )
+                else:
+                    st.markdown(
+                        "Bấm Bắt đầu thì đồng hồ chạy và 5 câu mới hiện ra. Ở phần này **có agent**: bấm 🤖 dưới mỗi câu."
+                    )
+                if st.button(f"▶️ Bắt đầu phần {k}", key=f"start-{person}-{method}", type="primary", width="stretch"):
+                    exam.start(person, method)
                     st.rerun()
                 continue
             countdown(exam, person, method)
-            st.caption("Đừng tải lại trang: câu trả lời đã gõ sẽ mất (đồng hồ thì không mất).")
-            with st.form(f"exam-{person}-{method}"):
-                answers = {}
-                for q in questions_in(questions, part):
-                    st.markdown(f"**{q.id}. {q.question}**")
-                    question_context(q)
-                    answers[q.id] = st.text_area(
-                        f"Trả lời {q.id}",
+            qs = questions_in(questions, part)
+            qids = [q.id for q in qs]
+            draft = exam.load_draft(person, method)
+            for qid, text in draft["answers"].items():  # back after a reload: put the saved answers in the boxes
+                st.session_state.setdefault(f"ans-{person}-{method}-{qid}", text)
+            st.caption("Câu trả lời tự lưu khi bạn bấm ra ngoài ô, nên lỡ tải lại trang cũng không mất.")
+            for n, q in enumerate(qs, 1):
+                with st.container(border=True):
+                    st.markdown(f"**Câu {n}/{len(qs)} ({q.id}). {q.question}**")
+                    if method == READ:
+                        question_context(q)
+                    if method == TOOL:  # the agent sits under each question; part 1 has none
+                        got = f"ai-{person}-{q.id}"
+                        if got not in st.session_state and q.id in draft["asked"]:
+                            item = ask_agent(q.question)  # asked before the reload: saved, so this is instant
+                            if item is not None:
+                                st.session_state[got] = item
+                        if got not in st.session_state:
+                            if st.button(
+                                "🤖 Gửi câu này cho LegacyLens, xem gợi ý",
+                                key=f"ask-{person}-{q.id}",
+                                type="primary",
+                                width="stretch",
+                            ):
+                                item = ask_agent(q.question)
+                                if item is not None:
+                                    st.session_state[got] = item
+                                    save_part_draft(exam, person, method, qids)
+                                    st.rerun()  # redraw without the button
+                        else:
+                            with st.container(border=True):
+                                st.markdown("**💡 Gợi ý của LegacyLens**")
+                                st.caption("Mở trích dẫn ✅ để kiểm tra trong code, rồi tự viết câu trả lời ở ô dưới.")
+                                show_answer(st.session_state[got], open_first=True, show_question=False)
+                        question_context(q)
+                    st.text_area(
+                        f"Câu trả lời của bạn cho câu {n}",
                         key=f"ans-{person}-{method}-{q.id}",
                         height=70,
-                        label_visibility="collapsed",
-                        placeholder=f"Câu trả lời {q.id}",
+                        placeholder="Tự viết câu trả lời của bạn"
+                        + (" (có thể dựa vào gợi ý của LegacyLens)" if method == TOOL else ""),
+                        on_change=save_part_draft,
+                        args=(exam, person, method, qids),
                     )
-                if st.form_submit_button(f"Nộp phần {k}", type="primary"):
-                    row = exam.submit(person, method, part, answers, questions=questions)
-                    if email.strip():  # optional copy for the tester; the address is not stored anywhere
-                        body = (Path("onboarding") / row["file"]).read_text(encoding="utf-8")
-                        st.session_state[f"mail-{person}-{method}"] = send_copy(
-                            email, f"LegacyLens: bài làm phần {k} ({METHOD_NAMES[method]})", body
-                        )
-                    st.rerun()
-
+            empty = [
+                n for n, q in enumerate(qs, 1) if not st.session_state.get(f"ans-{person}-{method}-{q.id}", "").strip()
+            ]
+            if empty:
+                st.caption("Còn trống: câu " + ", ".join(map(str, empty)) + ". Vẫn nộp được nếu bạn không biết.")
+            if st.button(f"📨 Nộp phần {k}", type="primary", key=f"submit-{person}-{method}", width="stretch"):
+                answers = {q.id: st.session_state.get(f"ans-{person}-{method}-{q.id}", "") for q in qs}
+                asked = sum(f"ai-{person}-{q.id}" in st.session_state for q in qs)
+                exam.submit(
+                    person, method, part, answers, questions=questions, asked_agent=asked if method == TOOL else None
+                )
+                st.rerun()
     result = summary("onboarding/ket_qua_bam_gio.csv")
     with st.expander("📊 Kết quả: không có agent và có agent", expanded=result is not None):
         if result is None:
             st.caption(
-                "Chưa có. Kết quả hiện ở đây sau khi người chạy bài kiểm tra chấm xong ít nhất một phần mỗi cách "
-                "(bước 10.3 trong hướng dẫn)."
+                "Chưa có. Kết quả hiện ở đây khi có ít nhất một người được chấm cả hai phần (mục 4.4 trong hướng "
+                "dẫn). Chỉ người làm đủ hai phần mới được tính, vì mỗi người được so với chính mình."
             )
         else:
             import pandas as pd
 
             read, tool = result[READ], result[TOOL]
+            (st.success if result["paired"] >= MIN_PAIRS else st.info)(headline(result))
+            if result["mot_phan"]:
+                st.caption(f"{result['mot_phan']} người mới làm một phần, chưa được tính.")
+            st.caption(
+                "Hai con số để so: **phút mỗi câu** cho biết tìm ra câu trả lời nhanh tới đâu, **tỉ lệ câu đúng** cho "
+                "biết hiểu code đúng tới đâu. Cùng một người làm cả hai cách, nên chênh lệch là nhờ công cụ chứ không "
+                "phải do người giỏi hơn."
+            )
             pct = {m: round(100 * result[m]["dung"] / result[m]["tong"]) for m in (READ, TOOL)}
             c1, c2 = st.columns(2)
             c1.metric("Chỉ đọc code: phút mỗi câu", read["phut_moi_cau"])
@@ -447,57 +623,3 @@ with tab_exam:
                 f"hơn, {result['better']} người đúng nhiều hơn khi dùng LegacyLens. Mỗi người một đề ngẫu nhiên từ ngân "
                 "hàng 240 câu, mỗi câu về một chương trình khác nhau. Số câu đúng do người chạy bài kiểm tra quyết định, mô hình chỉ gợi ý."
             )
-    with st.expander("📤 Chấm file câu trả lời (chỉ người chạy bài kiểm tra)"):
-        pin = os.getenv("LEGACYLENS_GRADE_PIN", "")
-        if not pin:
-            st.caption("Chưa có mã chấm bài trên máy này. Chạy lại khối 10.1 trong hướng dẫn để tạo mã.")
-        elif st.text_input("Mã chấm bài", type="password", key="grade-pin") != pin:
-            st.caption(
-                "Nhập mã chấm bài mà khối 10.1 in ra. Mã giữ cho người làm bài không xem được lý do chấm, "
-                "vì lý do chấm để lộ đáp án."
-            )
-        else:
-            from legacylens.grade import grade_text, guess_part, is_sample
-
-            for up in st.file_uploader(
-                "File câu trả lời (.txt hoặc .md, mỗi câu một dòng dạng Q01: ...). File mẫu cũng chấm được.",
-                type=["txt", "md"],
-                accept_multiple_files=True,
-                key="grade-files",
-            ):
-                text = up.getvalue().decode("utf-8", errors="replace")
-                sample = is_sample(text)
-                with st.container(border=True):
-                    st.markdown(f"**{up.name}**" + (" · file mẫu" if sample else ""))
-                    halves = ["Q01-Q10", "Q11-Q20"]
-                    part = st.radio(
-                        "Phần", halves, index=halves.index(guess_part(text)), horizontal=True, key=f"gp-{up.name}"
-                    )
-                    key = f"graded-{up.name}-{part}"
-                    if st.button("Chấm bằng mô hình (vài phút)", key=f"gb-{up.name}"):
-                        from legacylens.agent import Agent
-
-                        try:
-                            with st.spinner("Mô hình đang chấm 10 câu..."):
-                                drawn = paper_from_text(text, bank) or load_questions("onboarding/questions.jsonl")
-                                st.session_state[key] = grade_text(Agent(idx), drawn, text, up.name, part)
-                        except Exception as exc:  # Colab stopped or no .env
-                            st.error(f"Không gọi được mô hình ({type(exc).__name__}). Làm bước 6.2 rồi chấm lại.")
-                    if key in st.session_state:
-                        model_ok, kw_ok, report = st.session_state[key]
-                        st.markdown(report.split("\n", 1)[1])  # drop the "# Chấm ..." title, the box names the file
-                        st.download_button(
-                            "Tải bảng chấm", report, file_name=Path(up.name).stem + ".cham.md", key=f"gd-{key}"
-                        )
-                        if sample:
-                            st.warning("File mẫu: chỉ để thử cách chấm. Không ghi vào kết quả, không đưa vào CV.")
-                        else:
-                            st.info(
-                                "Mô hình chỉ gợi ý. Muốn ghi vào kết quả: bấm lưu dưới đây rồi làm bước 10.3b, "
-                                "bạn đọc lý do và tự quyết số câu đúng."
-                            )
-                            if st.button("Lưu file vào onboarding/tra_loi", key=f"gs-{key}"):
-                                dest = Path("onboarding/tra_loi") / Path(up.name).name
-                                dest.parent.mkdir(parents=True, exist_ok=True)
-                                dest.write_text(text, encoding="utf-8")
-                                st.success(f"Đã lưu {dest}. Ở bước 10.3b gõ tên file: {dest.name}")

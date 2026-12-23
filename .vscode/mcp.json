@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "legacylens": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "legacylens.cli", "--src", "${workspaceFolder}/data/carddemo/app", "mcp"],
+      "cwd": "${workspaceFolder}"
+    }
+  }
+}

@@ -12,5 +12,7 @@ Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
 Requires-Dist: ruff>=0.5; extra == "dev"
 Provides-Extra: ui
-Requires-Dist: streamlit>=1.35; extra == "ui"
+Requires-Dist: streamlit>=1.60; extra == "ui"
+Provides-Extra: mcp
+Requires-Dist: mcp<3,>=2.0; extra == "mcp"
 Dynamic: license-file

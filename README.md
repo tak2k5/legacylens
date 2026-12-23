@@ -30,6 +30,34 @@ Tháng 12/2025 FPT và SCSK lập liên doanh COBOL PARK cho thị trường h�
 LegacyLens là bản thu nhỏ của bước "đọc lại mã và viết lại tài liệu" trong quy trình đó, làm để hiểu bài toán,
 không phải sản phẩm của FPT.
 
+## So với công cụ thương mại
+
+[AWS Transform for Mainframe](https://aws.amazon.com/transform/mainframe) là dịch vụ agentic AI của AWS cho cả quy
+trình hiện đại hóa: phân tích, tạo tài liệu, tách ứng dụng, chuyển COBOL sang Java và sinh test. LegacyLens không
+thay thế những công cụ đó, nó chỉ làm bước đọc hiểu, với ba lựa chọn khác:
+
+- **Tự chọn nơi chạy mô hình.** Mô hình open-weight chạy bằng Ollama, không gửi code tới API của nhà cung cấp mô hình.
+  Bản này dùng GPU T4 của Colab (vẫn là máy của Google) vì CardDemo là mã công khai; với mã nội bộ, đổi một dòng
+  `LLM_BASE_URL` để chạy trên máy chủ riêng.
+- **Mọi câu trả lời đều kiểm chứng được.** Rule và câu trả lời phải kèm `program:dòng-dòng`, và trích dẫn được kiểm
+  tra tự động trước khi hiện ra. Độ đúng được đo bằng nhãn tay và bằng bài kiểm tra với người thật, không tự báo cáo.
+- **Nhỏ và mở.** Đọc được toàn bộ trong một buổi, chạy miễn phí, dễ thay mô hình hay thêm tool.
+
+Đổi lại, LegacyLens không chuyển đổi code, không chạy test, và mới thử trên một ứng dụng mẫu (CardDemo).
+
+## Dùng với Claude Code, Copilot, Cursor (MCP)
+
+`make mcp` mở một máy chủ [MCP](https://modelcontextprotocol.io) (stdio) với 6 tool mà agent dùng, cộng
+`list_programs` và `check_citation`. Trợ lý lập trình mà người dùng đã có sẽ đọc CardDemo bằng cùng phân tích tĩnh
+đó, và kiểm tra `program:dòng-dòng` trước khi trả lời. Phía máy chủ không có LLM, nên không cần GPU.
+
+- VS Code / Codespaces (Copilot Chat, chế độ Agent): repo có sẵn `.vscode/mcp.json`. Mở file đó, bấm **Start** ở
+  phía trên tên máy chủ `legacylens`.
+- Claude Code: repo có sẵn `.mcp.json`, mở thư mục repo là thấy máy chủ `legacylens`.
+- Công cụ khác: lệnh chạy là `python -m legacylens.cli --src data/carddemo/app mcp`.
+
+Câu trả lời qua MCP dùng mô hình của trợ lý đó, không phải mô hình open-weight của repo, nên không tính vào bảng Kết quả.
+
 ## Kiến trúc
 
 ```mermaid
@@ -49,28 +77,35 @@ và mọi câu nó viết phải chỉ được dòng code làm bằng chứng.
 
 ## Chạy
 
-Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct chạy bằng
-Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Code gọi qua API kiểu
+Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct (hoặc Qwen3 8B) chạy
+bằng Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Phần chạy lâu có thể chạy trên Kaggle bằng
+Save & Run All (`notebooks/kaggle_batch.ipynb`). Code gọi qua API kiểu
 OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phải sửa.
 
 ```bash
 make install            # thư viện
-make test               # 63 test offline, LLM giả lập, vài giây (1 test cần `make data`)
+make test               # 69 test offline, LLM giả lập, vài giây (2 test cần `make data`)
 make data               # tải CardDemo
 make stats graph        # thống kê + reports/graph.json, reports/graph.mmd
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
-make review PROG=COSGN00C   # xem nhãn tay cạnh dòng code; sửa bằng make gold-ok / gold-set / gold-lines
+make review PROG=COSGN00C   # xem nhãn tay cạnh dòng code
 cp .env.example .env    # dán 4 dòng LLM_ mà notebook Colab in ra (hoặc đặt làm Codespaces secrets)
-make ask Q="Where is the password checked?"  # thử khóa LLM
+make ask Q="Where is the password checked?"  # thử nối mô hình
 make extract PROGS="CBTRN02C COSGN00C"   # agent trích rule -> out/rules/, chi phí -> reports/runs.jsonl
-make doc PROGS="CBTRN02C"                # docs/generated/CBTRN02C.vi.md và .ja.md
+make extract PROGS=CBTRN02C ARGS="--mode chunks"   # phân tích tĩnh chọn đoạn, mô hình giải thích từng đoạn
 make eval               # reports/eval.md
 make eval-qa            # agent trả lời 20 câu onboarding -> reports/eval_qa.md
-make ui                 # giao diện hỏi đáp, cổng 8501
+make doc PROGS="CBTRN02C" ARGS=--translate   # docs/generated/CBTRN02C.vi.md và .ja.md
+make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
+make stress             # 1, 2, 4, 8 người hỏi cùng lúc: thời gian chờ, câu mỗi phút, lỗi
+make ui                 # giao diện, cổng 8501
+make mcp                # máy chủ MCP cho Claude Code, Copilot, Cursor
 ```
 
-Lệnh lẻ: `PYTHONPATH=src python -m legacylens.cli --src data/carddemo/app --help`
-(`outline`, `ask "câu hỏi"`, `graph --focus CVACT01Y`, ...).
+Giao diện có ba mục: **Hỏi đáp** (câu hỏi về cả hệ thống), **Tài liệu thiết kế** (tài liệu đầy đủ của một chương
+trình, bên cạnh là khung hỏi agent về chương trình đó, bật tắt được) và **Bài kiểm tra** (bài bấm giờ với người thật).
+
+Lệnh lẻ: `PYTHONPATH=src python -m legacylens.cli --src data/carddemo/app --help`.
 
 ## Kết quả
 
@@ -94,7 +129,7 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 | Trích dẫn qua kiểm tra | 98.5% |
 | Token và thời gian mỗi chương trình | 18044 token, 339.6 giây (mô hình qwen2.5:14b-instruct) |
 | Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 12/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
-| Người trả lời 20 câu, chỉ đọc code / dùng LegacyLens | [X] phút / [X] phút |
+| Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | [X] phút / [X] phút |
 
 ### Các lần thử
 
@@ -114,11 +149,13 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 
 ## Cách chấm
 
-- Nhãn tay ở `gold/rules.jsonl` (50 rule), cùng schema với đầu ra. Nhãn do AI soạn nháp; mỗi nhãn đã qua `make check-gold` và được tôi đọc
-  lại đối chiếu với mã nguồn.
+- Nhãn tay ở `gold/rules.jsonl`, cùng schema với đầu ra. Nhãn do AI soạn nháp; mỗi nhãn đã qua `make check-gold` và
+  được tôi đọc lại đối chiếu với mã nguồn, sửa và thêm 3 nhãn.
 - Câu hỏi onboarding ở `onboarding/questions.jsonl`: mỗi câu có nhóm từ khóa bắt buộc và vùng dòng mong đợi.
-  Câu trả lời đúng khi chứa đủ từ khóa và có trích dẫn chạm vùng đó. `onboarding/BAI_KIEM_TRA.md` là phiếu cho
-  bài kiểm tra bấm giờ với người thật.
+  Câu trả lời đúng khi chứa đủ từ khóa và có trích dẫn chạm vùng đó.
+- Bài kiểm tra bấm giờ với người thật rút đề từ `onboarding/ngan_hang.jsonl`: 240 câu, 24 chương trình, 10 câu mỗi
+  chương trình. Mỗi người một đề 10 câu (5 câu chỉ đọc code, 5 câu dùng LegacyLens), mỗi câu một chương trình khác nhau. Câu hỏi do AI soạn nháp; test kiểm tra đáp
+  án của từng câu nằm trong dòng code được trích. Cách làm ở `onboarding/BAI_KIEM_TRA.md`.
 - Rule dự đoán khớp rule nhãn tay khi cùng chương trình, dòng trích phủ ít nhất 50% dòng của nhãn và ít nhất 25%
   dòng trích nằm trong vùng nhãn (trích cả chương trình thì không khớp). Ghép một-một, phủ nhiều nhất trước.
 - Chỉ chấm các chương trình có nhãn, nên chương trình chưa gán nhãn không bị tính là sai.
@@ -159,10 +196,16 @@ src/legacylens/
   citations.py  kiểm tra trích dẫn
   evaluate.py   precision, recall, F1 so với nhãn tay
   qa.py         chấm câu trả lời onboarding
+  answers.py    lưu câu trả lời của agent để hỏi lại thì có ngay
   docgen.py     tài liệu thiết kế vi / ja / en
+  mcp_server.py các tool qua MCP cho trợ lý lập trình
+  stress.py     stress test: nhiều người hỏi cùng lúc
+  exam.py       bài kiểm tra bấm giờ, rút đề ngẫu nhiên
+  grade.py      mô hình gợi ý chấm bài người làm
+  readme.py     chép số đo vào bảng Kết quả
   cli.py        lệnh dòng lệnh
 app.py          giao diện Streamlit
 gold/           nhãn tay
-onboarding/     20 câu hỏi onboarding + phiếu kiểm tra bấm giờ
+onboarding/     20 câu chấm agent, ngân hàng 240 câu cho bài kiểm tra với người thật
 tests/          test offline với COBOL mẫu tự viết và LLM giả lập
 ```

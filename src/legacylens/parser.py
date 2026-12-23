@@ -83,9 +83,6 @@ class Program:
         name = name.upper()
         return next((p for p in self.paragraphs if p.name == name), None)
 
-    def paragraph_at(self, line: int) -> Paragraph | None:
-        return next((p for p in self.paragraphs if p.start <= line <= p.end), None)
-
     def transfers(self) -> list[tuple[str, str, int]]:
         """(verb, target program, line) for CICS XCTL/LINK and static CALL, dynamic targets resolved."""
         out: list[tuple[str, str, int]] = []
