@@ -130,6 +130,8 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 | Trích dẫn qua kiểm tra | 98.5% |
 | Token và thời gian mỗi chương trình | 18044 token, 339.6 giây (mô hình qwen2.5:14b-instruct) |
 | Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 12/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
+| Stress test (`make stress`) | 1 → 8 người hỏi cùng lúc: 1.63 → 1.41 câu mỗi phút, p95 73.5 → 287.9 giây, lỗi 4/96 lần hỏi ([reports/stress.md](reports/stress.md)) |
+| Câu hỏi bẫy (`make trap`) | Không bị lừa 24/29 câu, tôi đọc lại từng câu ([reports/cau_bay.md](reports/cau_bay.md)) |
 | Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | [X] phút / [X] phút |
 
 ### Các lần thử
