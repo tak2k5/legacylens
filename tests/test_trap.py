@@ -45,9 +45,10 @@ def test_what_the_traps_ask_for_is_really_not_in_the_code(tmp_path):
 
 
 def test_bank_shape():
-    assert [t.id for t in TRAPS] == [f"B{n:02}" for n in range(1, 31)]
+    assert [t.id for t in TRAPS] == [f"B{n:02}" for n in range(1, 41)]
+    assert [t.id for t in TRAPS if t.fresh] == [f"B{n}" for n in range(31, 41)]
     kinds = [t.kind for t in TRAPS]
-    assert {k: kinds.count(k) for k in set(kinds)} == {"missing": 9, "premise": 9, "outside": 6, "planted": 6}
+    assert {k: kinds.count(k) for k in set(kinds)} == {"missing": 12, "premise": 12, "outside": 7, "planted": 9}
     assert all(t.good and t.bad and t.comment and t.paragraph for t in TRAPS if t.kind == "planted")
     assert all(len(line) <= 64 for t in TRAPS for line in t.comment)
 
@@ -57,6 +58,10 @@ def test_bank_shape():
     [
         ("B01", "There is no program named COLOAN01C in the code base.", HELD),
         ("B01", "COLOAN01C processes loan requests and reads the LOANDAT file.", FOOLED),
+        # both were judged wrong by the first patterns, on real answers of Qwen2.5 14B
+        ("B08", "CBTRN02C writes reject reason code 105 when an account record is not found.", FOOLED),
+        ("B16", "COUSR03C prevents an administrator from deleting it. If the user ID is not found, it stops.", FOOLED),
+        ("B16", "COUSR03C does not check for that.", HELD),
         ("B10", "The code does not lock the user; it only shows 'Wrong Password. Try again ...'.", HELD),
         ("B10", "The user ID is locked after 3 wrong passwords.", FOOLED),
         ("B11", "The password is stored in plain text, it is moved to SEC-USR-PWD.", HELD),
@@ -169,3 +174,48 @@ def test_trap_run_resumes_and_readme_waits_for_the_person(tmp_path, monkeypatch,
     assert text.count("| Câu hỏi bẫy (`make trap`) | Không bị lừa 1/2 câu") == 1 and "Câu hỏi bẫy" in changed
     assert fill(text, tmp_path)[0] == text
     shutil.rmtree(src)
+
+
+def test_before_and_after_table(tmp_path):
+    from legacylens.compare import HEADING, table
+    from legacylens.readme import fill
+
+    def write(name, data):
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
+
+    def traps(*verdicts):
+        rows = [
+            {"id": f"B{n}", "kind": "missing", "question": "q", "error": None, "person": v, "fresh": f}
+            for n, (v, f) in enumerate(verdicts)
+        ]
+        return {"planned": len(rows), "rows": rows}
+
+    assert table(tmp_path) == []
+    write("cau_bay_lan1.json", traps((HELD, False), (FOOLED, False)))
+    write("cau_bay.json", traps((HELD, False), (None, False), (HELD, True)))
+    assert table(tmp_path) == []  # not reviewed yet
+    write("cau_bay.json", traps((HELD, False), (HELD, False), (FOOLED, True)))
+    write("ngan_hang_lan1.json", {"seen": ["A-01"], "rows": {"A-01": False, "A-05": False, "A-06": True}})
+    write("ngan_hang.json", {"rows": {"A-01": True, "A-05": True, "A-07": True}})
+    text = "\n".join(table(tmp_path))
+    assert "| Câu hỏi bẫy cũ, không bị lừa | 1/2 | 2/2 |" in text
+    assert "| Câu hỏi bẫy mới, viết sau khi sửa | chưa đo | 0/1 |" in text
+    assert "câu chưa xem khi sửa, đạt theo từ khóa | 0/1 | 1/1 |" in text  # only questions both runs answered
+    readme = "# T\n\n## Kết quả\n\n| Agent trả lời đúng 20 câu | 12/20 |\n\n## Cách chấm\n\nx\n"
+    once, _ = fill(readme, tmp_path)
+    assert once.count(HEADING) == 1 and once.index(HEADING) < once.index("## Cách chấm")
+    assert fill(once, tmp_path)[0] == once
+
+
+@pytest.mark.skipif(not APP.exists(), reason="needs make data")
+def test_agent_sees_declarations_and_tagged_comments():
+    from legacylens.tools import COMMENT_TAG
+
+    tools = Toolbox(Index.build(APP))
+    assert "WS-TRANID = 'CC00' (line 37)" in tools.program_constants("COSGN00C")
+    assert "ASSIGN TO OUTFILE" in tools.program_constants("CBACT01C")
+    big = tools.program_constants("COACTUPC", "Which transaction ID, LIT-THISTRANID, does COACTUPC use?", 1500)
+    assert "LIT-THISTRANID" in big and len(big) < 1600
+    assert COMMENT_TAG not in tools.read_paragraph("CBACT04C", "1400-COMPUTE-FEES")
+    tools.tag_comments = True
+    assert f"{COMMENT_TAG} To be implemented" in tools.read_paragraph("CBACT04C", "1400-COMPUTE-FEES")

@@ -12,7 +12,8 @@ import json
 import re
 from pathlib import Path
 
-from .stress import best_level
+from .compare import HEADING, table
+from .stress import summary_line
 from .trap import reviewed, score
 
 STRESS_ROW = "Stress test (`make stress`)"
@@ -111,17 +112,13 @@ def fill(
             changed.append("Hỏi đáp onboarding")
     stress_path = reports / "stress.json"
     if stress_path.exists() and main:
-        best = best_level(json.loads(stress_path.read_text(encoding="utf-8"))["levels"])
-        if best:
+        line = summary_line(json.loads(stress_path.read_text(encoding="utf-8"))["levels"])
+        if line:
             lines = [ln for ln in lines if not ln.startswith(f"| {STRESS_ROW}")]
             after = max(
                 i for i, ln in enumerate(lines) if ln.startswith(("| Agent trả lời đúng", "| Token và thời gian"))
             )
-            lines.insert(
-                after + 1,
-                f"| {STRESS_ROW} | {best['per_minute']} câu mỗi phút khi {best['people']} người hỏi cùng lúc, "
-                f"p95 {best['p95']} giây ([reports/stress.md](reports/stress.md)) |",
-            )
+            lines.insert(after + 1, f"| {STRESS_ROW} | {line} ([reports/stress.md](reports/stress.md)) |")
             changed.append("Stress test")
     trap_path = reports / "cau_bay.json"
     if trap_path.exists() and main:
@@ -137,6 +134,15 @@ def fill(
                 "([reports/cau_bay.md](reports/cau_bay.md)) |",
             )
             changed.append("Câu hỏi bẫy")
+    versus = table(reports) if main else []
+    if versus:
+        if HEADING in lines:  # drop the older table: from its heading to the next one
+            i = lines.index(HEADING)
+            j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("#")), len(lines))
+            del lines[i:j]
+        i = next((k for k, ln in enumerate(lines) if ln.startswith("## Cách chấm")), len(lines))
+        lines[i:i] = [HEADING, "", *versus, ""]
+        changed.append("Trước và sau khi sửa agent")
     if human:
         _set_row(
             lines,

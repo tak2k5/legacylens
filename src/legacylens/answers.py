@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 
 CACHE = Path("out/cache_hoi_dap.jsonl")
+ASK_VERSION = 2  # raise it when Agent.ask changes, so answers of the older agent are not served
 
 
 def default_mode(report: str | Path = "reports/eval_qa.json") -> str:
@@ -55,7 +56,7 @@ class AnswerCache:
     @staticmethod
     def key(question: str, model: str, mode: str) -> str:
         text = " ".join(question.split()).lower()
-        return hashlib.sha1(f"{model}|{mode}|{text}".encode()).hexdigest()[:16]
+        return hashlib.sha1(f"v{ASK_VERSION}|{model}|{mode}|{text}".encode()).hexdigest()[:16]
 
     def _load(self) -> dict[str, dict]:
         if self._items is None:

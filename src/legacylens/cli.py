@@ -186,8 +186,11 @@ def cmd_review_gold(args) -> None:
 
 def cmd_readme(args) -> None:
     from .readme import fill
+    from .stress import to_markdown as stress_markdown
 
-    path = Path(args.readme)
+    path, stress = Path(args.readme), Path(args.reports) / "stress.json"
+    if stress.exists():  # measured on Kaggle, maybe by an older version: write the report again from its numbers
+        stress.with_suffix(".md").write_text(stress_markdown(json.loads(stress.read_text(encoding="utf-8"))), "utf-8")
     human = None
     if args.read_min:
         human = {
@@ -292,6 +295,22 @@ def cmd_warm(args) -> None:
     if state["stop"]:
         sys.exit(state["stop"])
     print("done" if state["n"] == len(bank) else f"{len(bank) - state['n']} question(s) left, run again")
+
+
+def cmd_bank_score(args) -> None:
+    """Score the answers `warm` saved, by keyword and citation, into reports/ngan_hang.json."""
+    import os
+
+    from .answers import AnswerCache, default_mode
+    from .compare import score_bank
+    from .qa import load_questions
+
+    mode, model, bank = args.mode or default_mode(), os.getenv("LLM_MODEL", ""), load_questions(args.bank)
+    rows = score_bank(bank, AnswerCache(), model, mode)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"model": model, "mode": mode, "rows": rows}, indent=1) + "\n", encoding="utf-8")
+    print(f"{sum(rows.values())}/{len(rows)} saved answers pass the keyword and citation check ({len(bank)} questions)")
 
 
 def cmd_stress(args) -> None:
@@ -571,6 +590,11 @@ def build_parser() -> argparse.ArgumentParser:
     wa.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
     wa.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
     wa.set_defaults(fn=cmd_warm)
+    bs = sub.add_parser("bank-score", help="Score the answers `warm` saved, by keyword and citation")
+    bs.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
+    bs.add_argument("--mode", default=None, choices=["agent", "guided"])
+    bs.add_argument("--out", default="reports/ngan_hang.json")
+    bs.set_defaults(fn=cmd_bank_score)
     ss = sub.add_parser("stress", help="Several people asking at once: waiting time, answers per minute, errors")
     ss.add_argument("--levels", default="1,2,4,8", help="people asking at the same time, one level after another")
     ss.add_argument("--bank", default="onboarding/ngan_hang.jsonl")

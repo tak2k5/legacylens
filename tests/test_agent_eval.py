@@ -917,6 +917,10 @@ def test_stress_levels_never_repeat_a_question_and_count_failures(monkeypatch):
     levels.append(late | {"people": 8})
     assert stress.best_level(levels)["people"] == 4 and "Gấp 2.5 lần" in stress.headline(levels)
     text = stress.to_markdown({"model": "m", "mode": "guided", "note": "", "levels": levels})
+    flat = [lv | {"people": n, "per_minute": r, "p95": p} for n, r, p in ((1, 1.6, 73.5), (8, 1.4, 287.9))]
+    assert "Máy đã hết sức từ một người hỏi" in stress.headline(flat)
+    assert "1 → 8 người hỏi cùng lúc: 1.6 → 1.4 câu mỗi phút, p95 73.5 → 287.9 giây" in stress.headline(flat)
+    assert stress.summary_line(flat, "en").startswith("1 → 8 concurrent users: 1.6 → 1.4 answers/min")
     assert "| 4 | 22/24 | 1 | 1 |" in text and "hết giờ, định hỏi 24" in text
     assert "chưa kết luận" in stress.headline([late])
 
@@ -925,12 +929,30 @@ def test_readme_gets_one_stress_row(tmp_path):
     from legacylens.readme import fill
 
     (tmp_path / "stress.json").write_text(
-        json.dumps({"levels": [{"people": 4, "asked": 2, "planned": 2, "answered": 2, "per_minute": 2.5, "p95": 9.1}]})
+        json.dumps(
+            {
+                "levels": [
+                    {
+                        "people": 4,
+                        "asked": 2,
+                        "planned": 2,
+                        "answered": 2,
+                        "server_errors": 0,
+                        "per_minute": 2.5,
+                        "p95": 9.1,
+                    }
+                ]
+            }
+        )
     )
     text = "# T\n\n| Agent trả lời đúng 20 câu | 12/20 |\n| Người trả lời | [X] |\n"
     once, changed = fill(text, tmp_path)
     assert changed == ["Stress test"] and fill(once, tmp_path)[0] == once
-    assert once.index("Agent trả lời") < once.index("2.5 câu mỗi phút khi 4 người") < once.index("| Người trả lời")
+    assert (
+        once.index("Agent trả lời")
+        < once.index("4 người hỏi cùng lúc: 2.5 câu mỗi phút, p95 9.1 giây")
+        < once.index("| Người trả lời")
+    )
 
 
 def test_readme_update_keeps_the_numbers_and_refreshes_the_prose(tmp_path):
@@ -950,3 +972,22 @@ def test_readme_update_keeps_the_numbers_and_refreshes_the_prose(tmp_path):
     assert "### Các lần thử\n\n| 1 | a |" in out and "## Riêng của tôi\n\nx" in out
     assert out.index("## Bối cảnh") < out.index("## So với công cụ thương mại") < out.index("## Chạy")
     assert out.count("## Chạy") == 1 and update(out, template) == out
+
+
+def test_a_reply_that_never_stops_is_cut_and_not_fed_back(idx):
+    good = {"answer": "5000.", "citations": [{"program": "PAYCHK", "start_line": 27, "end_line": 30}]}
+    endless = text_msg('{"answer": "' + "and so on " * 500)
+    client = FakeClient([read(0), endless, text_msg(json.dumps(good))])
+    make = client.chat.completions.create
+
+    def create(**kwargs):
+        resp = make(**kwargs)
+        if resp.choices[0].message is endless or "and so on" in (resp.choices[0].message.content or ""):
+            resp.choices[0].finish_reason = "length"
+        return resp
+
+    client.chat.completions.create = create
+    answer, _, trace = Agent(idx, client=client, model="fake").ask("What limit does PAYCHK check?")
+    assert answer.answer == "5000." and trace.repairs == 1
+    assert "at most 5 sentences" in client.requests[2][-1]["content"]
+    assert len(client.requests[2][-2]["content"]) == 300

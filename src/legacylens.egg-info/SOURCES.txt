@@ -7,6 +7,7 @@ src/legacylens/answers.py
 src/legacylens/citations.py
 src/legacylens/cli.py
 src/legacylens/coerce.py
+src/legacylens/compare.py
 src/legacylens/docgen.py
 src/legacylens/evaluate.py
 src/legacylens/exam.py

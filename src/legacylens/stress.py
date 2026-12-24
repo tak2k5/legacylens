@@ -95,20 +95,31 @@ def best_level(levels: list[dict]) -> dict | None:
     return min((lv for lv in full if lv["per_minute"] >= 0.9 * top), key=lambda lv: lv["people"])
 
 
+def summary_line(levels: list[dict], lang: str = "vi") -> str | None:
+    """One line for the README and the CV, true whether or not more people get more answers per minute."""
+    full = [lv for lv in levels if lv["asked"] == lv["planned"] and lv["answered"]]
+    if not full:
+        return None
+    lo, hi = min(full, key=lambda lv: lv["people"]), max(full, key=lambda lv: lv["people"])
+    asked, errors = sum(lv["asked"] for lv in full), sum(lv["server_errors"] for lv in full)
+    people, rate, p95 = (str(lo[k]) if lo is hi else f"{lo[k]} → {hi[k]}" for k in ("people", "per_minute", "p95"))
+    if lang == "en":
+        return f"{people} concurrent users: {rate} answers/min, p95 {p95} s, {errors} of {asked} requests failed"
+    return f"{people} người hỏi cùng lúc: {rate} câu mỗi phút, p95 {p95} giây, lỗi {errors}/{asked} lần hỏi"
+
+
 def headline(levels: list[dict]) -> str:
-    best = best_level(levels)
+    best, line = best_level(levels), summary_line(levels)
     if best is None:
         return "Chưa có mức nào chạy hết câu hỏi, nên chưa kết luận được."
-    errors = sum(lv["server_errors"] for lv in levels)
-    asked = sum(lv["asked"] for lv in levels)
-    text = (
-        f"Máy chủ đạt gần hết sức ở mức {best['people']} người hỏi cùng lúc: {best['per_minute']} câu mỗi phút "
-        f"(95% câu xong trong {best['p95']} giây)."
-    )
     one = next((lv for lv in levels if lv["people"] == 1 and lv["answered"] and lv["asked"] == lv["planned"]), None)
-    if one and best is not one and one["per_minute"]:
-        text += f" Gấp {best['per_minute'] / one['per_minute']:.1f} lần khi chỉ có một người hỏi."
-    return text + f" Máy chủ mô hình lỗi {errors}/{asked} lần gọi."
+    if one is best and len(levels) > 1:
+        what = "Máy đã hết sức từ một người hỏi: thêm người thì chỉ chờ lâu hơn, số câu mỗi phút không tăng."
+    else:
+        what = f"Máy đạt gần hết sức ở mức {best['people']} người hỏi cùng lúc: {best['per_minute']} câu mỗi phút."
+        if one and best is not one and one["per_minute"]:
+            what += f" Gấp {best['per_minute'] / one['per_minute']:.1f} lần khi chỉ có một người hỏi."
+    return f"{what} {line}."
 
 
 def to_markdown(result: dict) -> str:
@@ -120,8 +131,8 @@ def to_markdown(result: dict) -> str:
         "",
         f"Mô hình {result['model']}, cách hỏi {result['mode']}. {result['note']}".rstrip(),
         "",
-        "| Người hỏi cùng lúc | Câu trả lời được | Lỗi máy chủ | Sai định dạng | Chờ p50 | Chờ p95 | Câu mỗi phút | Đúng | Trích dẫn qua kiểm tra |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Người hỏi cùng lúc | Câu trả lời được | Lỗi máy chủ | Sai định dạng | Chờ p50 | Chờ p95 | Câu mỗi phút | Trích dẫn qua kiểm tra |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for lv in levels:
         cut = "" if lv["asked"] == lv["planned"] else f" (hết giờ, định hỏi {lv['planned']})"
@@ -129,7 +140,7 @@ def to_markdown(result: dict) -> str:
         ok = f"{lv['citations_valid']:.1%}" if lv["citations_valid"] is not None else "-"
         out.append(
             f"| {lv['people']} | {lv['answered']}/{lv['asked']}{cut} | {lv['server_errors']} | {lv['format_errors']} | "
-            f"{sec[0]} | {sec[1]} | {lv['per_minute']} | {lv['correct']}/{lv['asked']} | {ok} |"
+            f"{sec[0]} | {sec[1]} | {lv['per_minute']} | {ok} |"
         )
     shown = [lv for lv in levels if lv["answered"]]
     if shown:
@@ -138,10 +149,16 @@ def to_markdown(result: dict) -> str:
             bars = ", ".join(str(lv[key]) for lv in shown)
             out += ["", "```mermaid", "xychart-beta", f'    title "{title}"', f"    x-axis [{axis}]"]
             out += [f"    bar [{bars}]", "```"]
+    answered = sum(lv["answered"] for lv in levels)
     out += [
+        "",
+        f"Độ đúng không phải mục đích của bài này. Chấm tự động theo từ khóa thì {sum(lv['correct'] for lv in levels)}/{answered} câu",
+        "đạt. Cách chấm này chặt: câu trả lời đúng ý mà không chứa đúng từ khóa, hoặc trích dòng khác, vẫn bị tính là sai. Các",
+        "mức dùng loại câu khác nhau (câu đầu tiên của phần lớn chương trình hỏi mã giao dịch CICS), nên đừng so số đúng giữa",
+        "các mức. Độ đúng của hỏi đáp xem ở `eval_qa.md`.",
         "",
         "Cách đo: mỗi người ảo hỏi liên tục, xong câu này hỏi ngay câu khác. Mỗi mức dùng một câu của mỗi chương trình trong",
         "`onboarding/ngan_hang.jsonl`, và không câu nào lặp lại ở mức khác. Lần gọi lỗi không được thử lại. Mỗi mức chỉ có",
-        "vài chục câu, nên p95 gần như là câu chậm nhất, và số câu đúng giữa các mức có thể lệch vài câu do ngẫu nhiên.",
+        "vài chục câu, nên p95 gần như là câu chậm nhất trong các câu trả lời được.",
     ]
     return "\n".join(out) + "\n"

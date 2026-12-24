@@ -11,11 +11,16 @@ from .index import Index
 
 MAX_LINES = 120
 MAX_HITS = 40
+CONSTANT_CHARS = 4500  # of one program's data declarations handed to the model with a question
+RE_DATA_ITEM = re.compile(r"^(\d\d)\s+([A-Z0-9-]+)\b(.*)$", re.I | re.S)
+RE_EMPTY_VALUE = re.compile(r"\b(SPACES?|ZEROE?S?|LOW-VALUES?|HIGH-VALUES?|0+|'\s*')$", re.I)
+COMMENT_TAG = "[COMMENT, not code]"
 
 
 class Toolbox:
     def __init__(self, index: Index):
         self.index = index
+        self.tag_comments = False  # Agent.ask turns it on: a comment can be out of date, or planted
         self._tools: dict[str, tuple[Callable[..., str], dict]] = {
             "program_outline": (
                 self.program_outline,
@@ -145,10 +150,61 @@ class Toolbox:
             out.append(f"  {para.name} [{para.start}-{para.end}]" + (f" -> {', '.join(performs)}" if performs else ""))
         return "\n".join(out)
 
+    def program_constants(self, program: str, question: str = "", limit: int = CONSTANT_CHARS) -> str:
+        """What the program declares before its PROCEDURE DIVISION: files (SELECT ... ASSIGN, organization, key) and
+        data items with a literal VALUE or an OCCURS count. Transaction IDs, file names, messages and page sizes live
+        here, far from the paragraph that uses them. Over the limit, items sharing a word with the question stay."""
+        p = self.index.program(program)
+        entries: list[tuple[int, str]] = []
+        start, words = 0, []
+        for n, text in self.index.read_lines(p.path, 1, p.total_lines):
+            if re.match(r"\s*PROCEDURE\s+DIVISION", text[7:], re.I):
+                break
+            if len(text) < 8 or text[6] in "*/" or not text[7:].strip():
+                continue
+            start = start or n
+            words.append(text[7:].strip())
+            if text.rstrip().endswith("."):
+                entries.append((start, " ".join(words).rstrip(".")))
+                start, words = 0, []
+        out = []
+        for n, entry in entries:
+            entry = re.sub(r"\s+", " ", entry)
+            item = RE_DATA_ITEM.match(entry)
+            if entry.upper().startswith("SELECT "):
+                out.append(f"  {entry} (line {n})")
+            elif item and item[2].upper() != "FILLER":
+                rest = item[3]
+                value = re.search(r"\bVALUES?\b(?: IS| ARE)?\s*(.+)$", rest, re.I)
+                occurs = re.search(r"\bOCCURS \d+", rest, re.I)
+                if value and not RE_EMPTY_VALUE.search(value[1].strip()):
+                    out.append(f"  {item[2]} = {value[1].strip()} (line {n})")
+                elif occurs:
+                    out.append(f"  {item[2]} {occurs[0]} (line {n})")
+        if sum(len(x) + 1 for x in out) > limit:
+            asked = {w for w in re.findall(r"[A-Z0-9]{3,}", question.upper()) if w != p.program_id}
+            order = sorted(
+                range(len(out)), key=lambda i: -len(asked & set(re.findall(r"[A-Z0-9]{3,}", out[i].upper())))
+            )
+            keep, size = set(), 0
+            for i in order:
+                if size + len(out[i]) + 1 > limit:
+                    break
+                keep.add(i)
+                size += len(out[i]) + 1
+            out = [x for i, x in enumerate(out) if i in keep] + ["  ... more: use search_code or read_lines"]
+        return "\n".join(out)
+
     def read_lines(self, program: str, start: int, end: int) -> str:
         p = self.index.program(program)
         end = min(end, start + MAX_LINES - 1)
-        return "\n".join(f"{n:>5}: {t}" for n, t in self.index.read_lines(p.path, start, end))
+        lines = self.index.read_lines(p.path, start, end)
+        if self.tag_comments:
+            lines = [
+                (n, f"{COMMENT_TAG} {t[7:].strip()}" if len(t) > 7 and t[6] in "*/" and re.search(r"\w", t[7:]) else t)
+                for n, t in lines
+            ]
+        return "\n".join(f"{n:>5}: {t}" for n, t in lines)
 
     def read_paragraph(self, program: str, paragraph: str) -> str:
         p = self.index.program(program)

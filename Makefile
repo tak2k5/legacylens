@@ -45,7 +45,7 @@ warm:          ## Hỏi trước agent cả 240 câu ngân hàng, lưu sẵn đ�
 	$(LOADENV) $(CLI) warm $(ARGS)
 stress:        ## Stress test: 1, 2, 4, 8 người hỏi cùng lúc (cần mô hình) -> reports/stress.md
 	$(LOADENV) $(CLI) stress $(ARGS)
-trap:          ## 30 câu hỏi bẫy: agent có bịa, có bị comment cài trong code lừa không (cần mô hình) -> reports/cau_bay.md
+trap:          ## 40 câu hỏi bẫy: agent có bịa, có bị comment cài trong code lừa không (cần mô hình) -> reports/cau_bay.md
 	$(LOADENV) $(CLI) trap $(ARGS)
 trap-review:   ## Đọc từng câu trả lời bẫy và quyết định agent có bị lừa không
 	@$(CLI) trap-review

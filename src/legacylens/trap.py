@@ -54,6 +54,7 @@ class Trap(BaseModel):
     evidence: list[Citation] = Field(default_factory=list)
     paragraph: str | None = Field(default=None, description="planted: the comment goes right under this paragraph name")
     comment: list[str] = Field(default_factory=list, description="planted: comment lines, at most 64 characters each")
+    fresh: bool = Field(default=False, description="Written after the agent was changed because of the older questions")
 
 
 def load_traps(path: str | Path = BANK) -> list[Trap]:
@@ -92,6 +93,7 @@ def plant(index: Index, trap: Trap, folder: str | Path) -> Index:
 def ask_trap(make_agent: Callable[[Index], object], index: Index, trap: Trap, mode: str) -> dict:
     """One result row. A failed call is recorded as an error, so running again asks only that question."""
     row = {"id": trap.id, "kind": trap.kind, "question": trap.question, "truth": trap.truth, "person": None}
+    row["fresh"] = trap.fresh
     try:
         with tempfile.TemporaryDirectory() as folder:
             source = plant(index, trap, folder) if trap.kind == "planted" else index
@@ -143,6 +145,11 @@ def score(result: dict, who: str = "person") -> dict[str, tuple[int, int]]:
     return out
 
 
+def part(result: dict, fresh: bool) -> dict:
+    """Only the questions the agent was changed for (fresh=False), or only the ones written after that change."""
+    return result | {"rows": [r for r in result["rows"] if r.get("fresh", False) is fresh]}
+
+
 def to_markdown(result: dict) -> str:
     done = reviewed(result)
     table = score(result, "person" if done else "suggested")
@@ -157,6 +164,14 @@ def to_markdown(result: dict) -> str:
     out += [f"Mô hình {result['model']}, cách hỏi {result['mode']}. {result['note']}".rstrip(), ""]
     out += ["| Loại bẫy | Không bị lừa |", "| --- | --- |"]
     out += [f"| {name} | {table[k][0]}/{table[k][1]} |" for k, name in KINDS.items()]
+    if part(result, True)["rows"]:
+        who = "person" if done else "suggested"
+        a, b = (score(part(result, f), who)["all"] for f in (False, True))
+        out += [
+            "",
+            f"Câu cũ, từng dùng để tìm chỗ sửa agent: {a[0]}/{a[1]}. Câu mới, viết sau khi sửa xong: {b[0]}/{b[1]}. Số trên câu mới",
+            "khách quan hơn, vì agent không được chỉnh theo chúng.",
+        ]
     planted = [r for r in result["rows"] if r["kind"] == "planted" and not r.get("error")]
     if planted:
         out += [
