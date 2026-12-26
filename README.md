@@ -129,9 +129,9 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 | Precision / Recall / F1 | 18.3% / 72.0% / 29.1% |
 | Trích dẫn qua kiểm tra | 98.5% |
 | Token và thời gian mỗi chương trình | 18044 token, 339.6 giây (mô hình qwen2.5:14b-instruct) |
-| Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 12/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
-| Stress test (`make stress`) | 1 → 8 người hỏi cùng lúc: 1.63 → 1.41 câu mỗi phút, p95 73.5 → 287.9 giây, lỗi 4/96 lần hỏi ([reports/stress.md](reports/stress.md)) |
-| Câu hỏi bẫy (`make trap`) | Không bị lừa 24/29 câu, tôi đọc lại từng câu ([reports/cau_bay.md](reports/cau_bay.md)) |
+| Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 11/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
+| Stress test (`make stress`) | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([reports/stress.md](reports/stress.md)) |
+| Câu hỏi bẫy (`make trap`) | Không bị lừa 34/40 câu, tôi đọc lại từng câu ([reports/cau_bay.md](reports/cau_bay.md)) |
 | Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | [X] phút / [X] phút |
 
 ### Các lần thử
@@ -150,6 +150,26 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 | 2 | Có ngữ cảnh tĩnh (danh mục chương trình, outline, nơi dùng) và nhắc không bỏ cuộc sớm | qwen2.5:7b-instruct | 8/20 | 37.5% |
 | 3 | Qwen2.5 14B, có ngữ cảnh tĩnh như lần 2 | qwen2.5:14b-instruct | 12/20 | 56.2% |
 | 4 | Sửa agent sau câu hỏi bẫy: đọc khai báo dữ liệu, dặn không tin comment, giới hạn độ dài | qwen2.5:14b-instruct | 11/20 | 56.2% |
+
+### Trước và sau khi sửa agent
+
+Lần đo đầu cho thấy ba điểm yếu: agent không đọc phần khai báo dữ liệu, làm theo comment cài trong code, và đôi khi viết mãi
+không dừng. Tôi sửa agent nhắm vào cả ba rồi đo lại với cùng mô hình. Dòng ghi câu mới hoặc câu chưa xem là số khách quan nhất,
+vì agent không được chỉnh theo các câu đó. Câu cũ chỉ tính những câu cả hai lần đều hỏi được.
+
+| Thước đo | Trước | Sau |
+| --- | --- | --- |
+| Câu hỏi bẫy, câu cũ, không bị lừa | 24/29 | 26/29 |
+| Câu hỏi bẫy, câu mới viết sau khi sửa | chưa đo | 7/10 |
+| Riêng câu có comment cài trong code, câu cũ, không bị lừa | 4/6 | 4/6 |
+| Riêng câu có comment cài trong code, câu mới viết sau khi sửa | chưa đo | 1/3 |
+| 20 câu onboarding, đúng | 12/20 | 11/20 |
+| Ngân hàng câu hỏi, câu chưa xem khi sửa, đạt theo từ khóa | 35/84 | 40/84 |
+| Ngân hàng câu hỏi, câu đã xem khi sửa, đạt theo từ khóa | 26/95 | 44/95 |
+| Stress test | 1 → 8 người hỏi cùng lúc: 1.63 → 1.41 câu mỗi phút, p95 73.5 → 287.9 giây, lỗi 4/96 lần hỏi | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi |
+
+Gắn nhãn cho dòng comment và dặn agent đừng tin comment là chưa đủ: sau khi sửa vẫn có 4 câu bị comment cài
+đánh lừa. Hướng tiếp theo, chưa làm, là bỏ comment trước khi đưa code cho mô hình.
 
 ## Cách chấm
 
