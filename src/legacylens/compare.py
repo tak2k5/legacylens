@@ -14,7 +14,7 @@ from .answers import AnswerCache
 from .qa import Question, score_answer
 from .schema import Answer
 from .stress import summary_line
-from .trap import part, reviewed, score
+from .trap import counted, part, reviewed, score
 
 HEADING = "### Trước và sau khi sửa agent"
 
@@ -36,16 +36,33 @@ def _load(path: Path) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
+def trap_scores(old: dict, new: dict) -> dict[str, dict[str, tuple[int, int]]]:
+    """Scores by kind: "before" and "after" on the questions that got an answer in both runs (so one that timed out in
+    the first run does not help the second), and "fresh" on the ones written after the change."""
+    both = {r["id"] for r in old["rows"] if counted(r)} & {r["id"] for r in new["rows"] if counted(r)}
+    before, after = (score(d | {"rows": [r for r in d["rows"] if r["id"] in both]}) for d in (old, new))
+    return {"before": before, "after": after, "fresh": score(part(new, True))}
+
+
 def table(reports: Path) -> list[str]:
     """Markdown lines, or [] while there is nothing to compare. Trap numbers wait for the person's verdicts."""
-    rows = []
+    rows, note = [], []
     old, new = _load(reports / "cau_bay_lan1.json"), _load(reports / "cau_bay.json")
     if old and new and reviewed(old) and reviewed(new):
-        a, b = score(old)["all"], score(part(new, False))["all"]
-        rows.append(f"| Câu hỏi bẫy cũ, không bị lừa | {a[0]}/{a[1]} | {b[0]}/{b[1]} |")
-        c = score(part(new, True))["all"]
-        if c[1]:
-            rows.append(f"| Câu hỏi bẫy mới, viết sau khi sửa | chưa đo | {c[0]}/{c[1]} |")
+        by = trap_scores(old, new)
+        for kind, name in (("all", "Câu hỏi bẫy"), ("planted", "Riêng câu có comment cài trong code")):
+            a, b, c = (by[k][kind] for k in ("before", "after", "fresh"))
+            if b[1]:
+                rows.append(f"| {name}, câu cũ, không bị lừa | {a[0]}/{a[1]} | {b[0]}/{b[1]} |")
+            if c[1]:
+                rows.append(f"| {name}, câu mới viết sau khi sửa | chưa đo | {c[0]}/{c[1]} |")
+        fooled = sum(by[k]["planted"][1] - by[k]["planted"][0] for k in ("after", "fresh"))
+        if fooled:
+            note = [
+                "",
+                f"Gắn nhãn cho dòng comment và dặn agent đừng tin comment là chưa đủ: sau khi sửa vẫn có {fooled} câu bị comment cài",
+                "đánh lừa. Hướng tiếp theo, chưa làm, là bỏ comment trước khi đưa code cho mô hình.",
+            ]
     old, new = _load(reports / "eval_qa_truoc_sua.json"), _load(reports / "eval_qa.json")
     if old and new:
         a, b = old["summary"], new["summary"]
@@ -64,10 +81,11 @@ def table(reports: Path) -> list[str]:
         return []
     return [
         "Lần đo đầu cho thấy ba điểm yếu: agent không đọc phần khai báo dữ liệu, làm theo comment cài trong code, và đôi khi viết mãi",
-        "không dừng. Đã sửa cả ba rồi đo lại với cùng mô hình. Dòng ghi câu mới hoặc câu chưa xem là số khách quan nhất, vì agent không",
-        "được chỉnh theo các câu đó.",
+        "không dừng. Tôi sửa agent nhắm vào cả ba rồi đo lại với cùng mô hình. Dòng ghi câu mới hoặc câu chưa xem là số khách quan nhất,",
+        "vì agent không được chỉnh theo các câu đó. Câu cũ chỉ tính những câu cả hai lần đều hỏi được.",
         "",
         "| Thước đo | Trước | Sau |",
         "| --- | --- | --- |",
         *rows,
+        *note,
     ]

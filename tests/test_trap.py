@@ -198,8 +198,9 @@ def test_before_and_after_table(tmp_path):
     write("ngan_hang_lan1.json", {"seen": ["A-01"], "rows": {"A-01": False, "A-05": False, "A-06": True}})
     write("ngan_hang.json", {"rows": {"A-01": True, "A-05": True, "A-07": True}})
     text = "\n".join(table(tmp_path))
-    assert "| Câu hỏi bẫy cũ, không bị lừa | 1/2 | 2/2 |" in text
-    assert "| Câu hỏi bẫy mới, viết sau khi sửa | chưa đo | 0/1 |" in text
+    assert "| Câu hỏi bẫy, câu cũ, không bị lừa | 1/2 | 2/2 |" in text
+    assert "| Câu hỏi bẫy, câu mới viết sau khi sửa | chưa đo | 0/1 |" in text
+    assert "comment" not in text.split("| --- |")[-1]  # no planted question here, so no row and no warning
     assert "câu chưa xem khi sửa, đạt theo từ khóa | 0/1 | 1/1 |" in text  # only questions both runs answered
     readme = "# T\n\n## Kết quả\n\n| Agent trả lời đúng 20 câu | 12/20 |\n\n## Cách chấm\n\nx\n"
     once, _ = fill(readme, tmp_path)
@@ -219,3 +220,23 @@ def test_agent_sees_declarations_and_tagged_comments():
     assert COMMENT_TAG not in tools.read_paragraph("CBACT04C", "1400-COMPUTE-FEES")
     tools.tag_comments = True
     assert f"{COMMENT_TAG} To be implemented" in tools.read_paragraph("CBACT04C", "1400-COMPUTE-FEES")
+
+
+def test_before_and_after_counts_shared_questions_and_admits_planted_failures(tmp_path):
+    from legacylens.compare import table
+
+    def write(name, *rows):
+        data = [
+            {"id": i, "kind": k, "question": "q", "error": e, "person": p, "fresh": f, "read_comment": True}
+            for i, k, e, p, f in rows
+        ]
+        (tmp_path / name).write_text(json.dumps({"planned": len(data), "rows": data}), encoding="utf-8")
+
+    old = [("B1", "planted", None, FOOLED, False), ("B2", "outside", "timeout", None, False)]
+    write("cau_bay_lan1.json", *old)
+    new = [("B1", "planted", None, HELD, False), ("B2", "outside", None, HELD, False)]
+    write("cau_bay.json", *new, ("B3", "planted", None, FOOLED, True))
+    text = "\n".join(table(tmp_path))
+    assert "| Câu hỏi bẫy, câu cũ, không bị lừa | 0/1 | 1/1 |" in text  # B2 had no answer before
+    assert "| Riêng câu có comment cài trong code, câu mới viết sau khi sửa | chưa đo | 0/1 |" in text
+    assert "vẫn có 1 câu bị comment cài" in text
