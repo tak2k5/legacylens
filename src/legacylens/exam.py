@@ -330,7 +330,7 @@ def report_markdown(s: dict) -> str:
         f"{s['nguoi']} người chưa từng đọc CardDemo. Mỗi người làm {PER_PART} câu khi chỉ đọc code và {PER_PART} câu khi dùng "
         "LegacyLens, rút ngẫu nhiên từ ngân hàng 240 câu, mỗi câu về một chương trình khác nhau. Phút mỗi câu đo "
         "tốc độ tìm ra câu trả lời; tỉ lệ câu đúng đo mức hiểu đúng code. Thời gian do giao diện tự bấm, số câu đúng do "
-        "người chạy bài kiểm tra quyết định sau khi đọc gợi ý chấm của mô hình."
+        "người chạy bài kiểm tra quyết định theo đáp án và code."
         + (f" {s['mot_phan']} người chỉ làm một phần nên không được tính." if s.get("mot_phan") else ""),
         "",
         f"- Chỉ đọc code: {read['phut_moi_cau']} phút mỗi câu, đúng {read['dung']}/{read['tong']} ({pct[0]}%)",

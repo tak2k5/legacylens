@@ -551,8 +551,8 @@ with tab_exam:
     with st.expander("📊 Kết quả: không có agent và có agent", expanded=result is not None):
         if result is None:
             st.caption(
-                "Chưa có. Kết quả hiện ở đây khi có ít nhất một người được chấm cả hai phần (mục 4.4 trong hướng "
-                "dẫn). Chỉ người làm đủ hai phần mới được tính, vì mỗi người được so với chính mình."
+                "Chưa có. Kết quả hiện ở đây khi có ít nhất một người được chấm cả hai phần (phần chấm bài trong "
+                "hướng dẫn). Chỉ người làm đủ hai phần mới được tính, vì mỗi người được so với chính mình."
             )
         else:
             import pandas as pd

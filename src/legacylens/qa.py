@@ -22,6 +22,7 @@ class Question(BaseModel):
     expected: list[Citation] = Field(default_factory=list)
     program: str | None = Field(default=None, description="Bank questions: the one program the question is about")
     topic: str | None = Field(default=None, description="Bank questions of the same kind; a paper has one at most")
+    note: str | None = Field(default=None, description="For the person grading: other answers to accept, and why")
     bank_id: str | None = Field(default=None, description="On a drawn test paper: the id in onboarding/ngan_hang.jsonl")
 
 

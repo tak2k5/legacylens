@@ -231,6 +231,7 @@ src/legacylens/
   compare.py    bảng trước và sau khi sửa agent
   exam.py       bài kiểm tra bấm giờ, rút đề ngẫu nhiên
   grade.py      mô hình gợi ý chấm bài người làm
+  blind.py      người chấm từng câu, trộn lẫn, không biết câu nào có LegacyLens
   readme.py     chép số đo vào bảng Kết quả
   cli.py        lệnh dòng lệnh
 app.py          giao diện Streamlit

@@ -458,6 +458,16 @@ def cmd_grade(args) -> None:
     print(f"wrote {out}")
 
 
+def cmd_grade_blind(args) -> None:
+    from .blind import grade_blind
+    from .qa import load_questions
+
+    try:
+        grade_blind(args.folder, load_questions(args.bank), _index(args))
+    except (EOFError, KeyboardInterrupt):
+        print("\nĐã dừng. Các câu đã chấm được giữ, chạy lại lệnh này để chấm tiếp.")
+
+
 def cmd_eval_qa(args) -> None:
     from .agent import Agent
     from .qa import dump_row, load_questions, summarize
@@ -621,6 +631,10 @@ def build_parser() -> argparse.ArgumentParser:
     gr.add_argument("--part", required=True, help="Q01-Q05 or Q06-Q10")
     gr.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     gr.set_defaults(fn=cmd_grade)
+    gb = sub.add_parser("grade-blind", help="Grade testers' answers by hand, mixed, without seeing which had the agent")
+    gb.add_argument("--folder", default="onboarding")
+    gb.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
+    gb.set_defaults(fn=cmd_grade_blind)
     rd = sub.add_parser("readme", help="Write measured numbers from reports/ into the README results table")
     rd.add_argument("--readme", default="README.md")
     rd.add_argument("--reports", default="reports")
