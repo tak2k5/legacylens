@@ -1,0 +1,90 @@
+"""The step after extraction: drop rules that decide nothing, merge the branches of one IF or EVALUATE."""
+
+from legacylens.index import Index
+from legacylens.refine import blocks, refine
+from legacylens.schema import BusinessRule, Citation, RuleSet
+
+BODY = """
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DEMO01.
+       PROCEDURE DIVISION.
+       1000-CHECK.
+           EVALUATE TRUE
+               WHEN ORD-ID = SPACES
+                   MOVE 'NEED ID' TO WS-MSG
+               WHEN ORD-QTY = ZERO
+                   MOVE 'NEED QTY' TO WS-MSG
+               WHEN OTHER
+                   CONTINUE
+           END-EVALUATE.
+           IF ORD-AMT > CUST-LIMIT
+               MOVE 205 TO WS-REASON
+           ELSE
+               COMPUTE CUST-BAL = CUST-BAL + ORD-AMT.
+           MOVE 'IF THIS THEN' TO WS-TEXT.
+           IF ORDFILE-STATUS = '00'
+               MOVE 0 TO APPL-RESULT
+           END-IF.
+"""
+
+
+def _rule(start, end, condition, outcome="X", kind="validation"):
+    return BusinessRule(
+        id="DEMO01-R9",
+        program="DEMO01",
+        kind=kind,
+        summary=f"Rule at {start}.",
+        condition=condition,
+        outcome=outcome,
+        citations=[Citation(program="DEMO01", start_line=start, end_line=end)],
+    )
+
+
+def _index(tmp_path):
+    (tmp_path / "cbl").mkdir()
+    (tmp_path / "cbl" / "DEMO01.cbl").write_text(BODY.lstrip("\n"), encoding="utf-8")
+    return Index.build(tmp_path)
+
+
+def _refine(tmp_path, *rules):
+    return refine(RuleSet(program="DEMO01", purpose="p", rules=list(rules)), _index(tmp_path))
+
+
+def test_blocks_end_at_end_if_or_at_the_period(tmp_path):
+    assert blocks(_index(tmp_path).program("DEMO01")) == [(5, 12), (13, 16), (18, 20)]
+
+
+def test_branches_of_one_block_become_one_rule_with_every_citation(tmp_path):
+    out, removed = _refine(
+        tmp_path,
+        _rule(6, 7, "ORD-ID = SPACES", "NEED ID"),
+        _rule(8, 9, "ORD-QTY = ZERO", "NEED QTY"),
+        _rule(13, 14, "ORD-AMT > CUST-LIMIT", "WS-REASON = 205"),
+        _rule(15, 16, None, "CUST-BAL = CUST-BAL + ORD-AMT", kind="calculation"),
+    )
+    assert [r.id for r in out.rules] == ["DEMO01-R1", "DEMO01-R2"]
+    first, second = out.rules
+    assert [(c.start_line, c.end_line) for c in first.citations] == [(6, 7), (8, 9)]
+    assert first.condition == "(1) ORD-ID = SPACES (2) ORD-QTY = ZERO"
+    assert first.outcome == "(1) NEED ID (2) NEED QTY"
+    assert second.condition == "(1) ORD-AMT > CUST-LIMIT (2) always"
+    assert removed["merged"] == 2
+
+
+def test_rules_without_a_business_decision_are_dropped(tmp_path):
+    out, removed = _refine(
+        tmp_path,
+        _rule(10, 11, "OTHER", "CONTINUE"),
+        _rule(17, 17, None, "WS-TEXT = 'IF THIS THEN'"),  # the IF is inside a string
+        _rule(18, 20, "ORDFILE-STATUS = '00'", "APPL-RESULT = 0"),
+        _rule(13, 14, "ORD-AMT > CUST-LIMIT AND ORDFILE-STATUS = '00'", "WS-REASON = 205"),
+    )
+    assert [r.citations[0].start_line for r in out.rules] == [13]
+    assert removed == {"does nothing": 1, "no decision": 1, "file status": 1, "merged": 0}
+
+
+def test_the_input_is_not_changed(tmp_path):
+    rules = RuleSet(program="DEMO01", purpose="p", rules=[_rule(6, 7, "ORD-ID = SPACES"), _rule(8, 9, "ORD-QTY = 0")])
+    before = rules.model_dump_json()
+    refine(rules, _index(tmp_path))
+    assert rules.model_dump_json() == before
