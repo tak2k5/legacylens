@@ -12,6 +12,7 @@ from .citations import verify
 from .docgen import CARDDEMO_LINK
 from .evaluate import load_rules, score, to_markdown
 from .index import Index
+from .refine import refine
 from .schema import RuleSet
 from .tools import Toolbox
 
@@ -46,6 +47,34 @@ def cmd_graph(args) -> None:
     print(f"wrote {out / 'graph.json'} and {out / name}")
 
 
+def _raw_folder(out: Path) -> Path:
+    """out/rules holds the refined rules; the rules as the model wrote them go next to it, in out/rules_goc."""
+    return out.with_name(f"{out.name}_goc")
+
+
+def _write_rules(rules: RuleSet, folder: Path, idx: Index) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    checks = [verify(r, idx) for r in rules.rules]
+    (folder / f"{rules.program}.json").write_text(rules.model_dump_json(indent=2), encoding="utf-8")
+    (folder / f"{rules.program}.check.json").write_text(json.dumps(checks, indent=2), encoding="utf-8")
+
+
+def cmd_refine(args) -> None:
+    """Refine rules extracted earlier, without the model."""
+    idx = _index(args)
+    files = [f for f in sorted(Path(args.raw).glob("*.json")) if not f.name.endswith(".check.json")]
+    if not files:
+        sys.exit(f"no rules in {args.raw}")
+    if Path(args.raw).resolve() == Path(args.out).resolve():
+        sys.exit("--raw and --out must be two folders, so the rules the model wrote are kept")
+    for f in files:
+        before = RuleSet.model_validate_json(f.read_text(encoding="utf-8"))
+        after, removed = refine(before, idx)
+        _write_rules(after, Path(args.out), idx)
+        why = ", ".join(f"{n} {k}" for k, n in removed.items() if n)
+        print(f"{after.program}: {len(before.rules)} -> {len(after.rules)} rules ({why or 'nothing removed'})")
+
+
 def cmd_extract(args) -> None:
     from .agent import Agent
 
@@ -66,22 +95,25 @@ def cmd_extract(args) -> None:
             failed.append(name)
             print(f"{name}: FAILED {type(exc).__name__}: {str(exc)[:300]}")
             continue
-        (out / f"{rules.program}.json").write_text(rules.model_dump_json(indent=2), encoding="utf-8")
-        (out / f"{rules.program}.check.json").write_text(json.dumps(checks, indent=2), encoding="utf-8")
+        raw = len(rules.rules)
         ok = sum(c["valid"] for c in checks)
+        _write_rules(rules, _raw_folder(out), idx)
+        rules, _ = refine(rules, idx)
+        _write_rules(rules, out, idx)
         row = {
             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "program": rules.program,
             "model": agent.model,
             "mode": args.mode,
-            "rules": len(rules.rules),
+            "rules": raw,
+            "rules_refined": len(rules.rules),
             "citations_ok": ok,
             **trace.as_dict(),
         }
         with log.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         print(
-            f"{rules.program}: {len(rules.rules)} rules, {ok} pass the citation check, "
+            f"{rules.program}: {raw} rules, {ok} pass the citation check, {len(rules.rules)} left after refining, "
             f"{trace.tool_calls} tool calls ({trace.blocked_repeats} repeats blocked), "
             f"{trace.prompt_tokens}+{trace.completion_tokens} tokens, {trace.seconds}s"
             + (f", {trace.dropped_rules} rules dropped (no summary or usable citation)" if trace.dropped_rules else "")
@@ -210,6 +242,24 @@ def cmd_readme(args) -> None:
     print("updated: " + (", ".join(changed) if changed else "nothing (no report found, run make eval first)"))
     left = text.count("[X]")
     print(f"{left} [X] left in README" if left else "no [X] left in README")
+
+
+def cmd_rule_report(args) -> None:
+    """Rules before and after refining, on the programs used to design that step and on the ones that were not."""
+    from .rulereport import build, to_table
+
+    idx = _index(args)
+    result = build(
+        {"dev": load_rules(args.gold), "new": load_rules(args.new_gold)},
+        load_rules(args.raw),
+        load_rules(args.pred),
+        idx,
+    )
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(to_table(result)) + "\n", encoding="utf-8")
+    out.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(out.read_text(encoding="utf-8"))
 
 
 def cmd_eval(args) -> None:
@@ -581,6 +631,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.set_defaults(fn=cmd_doc)
 
+    rf = sub.add_parser(
+        "refine", help="Drop rules that decide nothing and merge branches of one IF or EVALUATE (no LLM)"
+    )
+    rf.add_argument("--raw", default="out/rules_goc")
+    rf.add_argument("--out", default="out/rules")
+    rf.set_defaults(fn=cmd_refine)
     c = sub.add_parser("check-gold", help="Check that gold labels cite real lines")
     c.add_argument("--gold", default="gold/rules.jsonl")
     c.set_defaults(fn=cmd_check_gold)
@@ -649,6 +705,13 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--pred", default="out/rules")
     e.add_argument("--out", default="reports/eval.md")
     e.set_defaults(fn=cmd_eval)
+    rr = sub.add_parser("rule-report", help="Score the rules before and after refining, seen and unseen programs")
+    rr.add_argument("--gold", default="gold/rules.jsonl")
+    rr.add_argument("--new-gold", default="gold/rules_moi.jsonl")
+    rr.add_argument("--raw", default="out/rules_goc")
+    rr.add_argument("--pred", default="out/rules")
+    rr.add_argument("--out", default="reports/loc_gop.md")
+    rr.set_defaults(fn=cmd_rule_report)
     q = sub.add_parser("eval-qa", help="Ask the onboarding questions and score the answers (needs the LLM)")
     q.add_argument("--questions", default="onboarding/questions.jsonl")
     q.add_argument("--out", default="reports/eval_qa.md")

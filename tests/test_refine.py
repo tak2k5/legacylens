@@ -1,7 +1,14 @@
 """The step after extraction: drop rules that decide nothing, merge the branches of one IF or EVALUATE."""
 
+import json
+
+import pytest
+
+from legacylens.cli import main
 from legacylens.index import Index
+from legacylens.readme import fill
 from legacylens.refine import blocks, refine, status_fields
+from legacylens.rulereport import HEADING, build, to_table
 from legacylens.schema import BusinessRule, Citation, RuleSet
 
 BODY = """
@@ -114,3 +121,39 @@ def test_the_input_is_not_changed(tmp_path):
     before = rules.model_dump_json()
     refine(rules, _index(tmp_path))
     assert rules.model_dump_json() == before
+
+
+def test_report_puts_unseen_programs_first_and_refuses_a_missing_program(tmp_path):
+    idx = _index(tmp_path)
+    gold = [_rule(5, 12, "x")]
+    raw = [_rule(6, 7, "ORD-ID = SPACES"), _rule(8, 9, "ORD-QTY = ZERO"), _rule(17, 17, None)]
+    done, _ = refine(RuleSet(program="DEMO01", purpose="p", rules=raw), idx)
+    result = build({"dev": gold, "new": gold}, raw, done.rules, idx)
+    assert (result["new"]["raw"]["matched"], result["new"]["raw"]["predicted"]) == (0, 3)
+    assert result["new"]["refined"]["f1"] == 1.0
+    rows = to_table(result)
+    assert "Chưa dùng để chỉnh" in rows[2] and "Đã dùng để chỉnh" in rows[3]
+    with pytest.raises(RuntimeError, match="DEMO01"):
+        build({"dev": gold, "new": gold}, [], [], idx)
+
+
+def test_refine_command_keeps_the_raw_rules_and_readme_shows_the_table(tmp_path, capsys):
+    _index(tmp_path)
+    raw, out, reports = tmp_path / "rules_goc", tmp_path / "rules", tmp_path / "reports"
+    raw.mkdir()
+    rules = RuleSet(program="DEMO01", purpose="p", rules=[_rule(6, 7, "ORD-ID = SPACES"), _rule(8, 9, "ORD-QTY = 0")])
+    (raw / "DEMO01.json").write_text(rules.model_dump_json(), encoding="utf-8")
+    src = ["--src", str(tmp_path)]
+    main([*src, "refine", "--raw", str(raw), "--out", str(out)])
+    assert "2 -> 1 rules" in capsys.readouterr().out
+    assert len(json.loads((raw / "DEMO01.json").read_text())["rules"]) == 2
+    gold = tmp_path / "gold.jsonl"
+    gold.write_text(_rule(5, 12, "x").model_dump_json() + "\n", encoding="utf-8")
+    both = ["--gold", str(gold), "--pred", str(out)]
+    main([*src, "rule-report", *both, "--new-gold", str(gold), "--raw", str(raw), "--out", str(reports / "loc_gop.md")])
+    main([*src, "eval", *both, "--out", str(reports / "eval.md")])
+    page = "# T\n\n| Precision / Recall / F1 | x |\n| Trích dẫn qua kiểm tra | x |\n\n## Cách chấm\n"
+    text, _ = fill(page, reports)
+    assert "100.0% / 100.0% / 100.0% trên 1 chương trình chưa dùng để chỉnh" in text
+    again, _ = fill(text, reports)
+    assert again == text and text.count(HEADING) == 1

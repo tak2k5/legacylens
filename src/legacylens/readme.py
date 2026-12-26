@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 
+from . import rulereport
 from .compare import HEADING, table
 from .stress import summary_line
 from .trap import reviewed, score
@@ -63,6 +64,30 @@ def _set_row(lines: list[str], label: str, value: str) -> None:
     raise ValueError(f"README row not found: {label}")
 
 
+def _replace_section(lines: list[str], heading: str, body: list[str]) -> None:
+    """Drop the older text of this section, from its heading to the next one, and write it again."""
+    if heading in lines:
+        i = lines.index(heading)
+        j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("#")), len(lines))
+        del lines[i:j]
+    else:
+        i = next((k for k, ln in enumerate(lines) if ln.startswith("## Cách chấm")), len(lines))
+    lines[i:i] = [heading, "", *body, ""]
+
+
+def _headline(ev: dict, refined: Path) -> str:
+    """Once the refining step is measured, the programs it was not designed on come first."""
+    if not refined.exists():
+        return f"{_pct(ev['precision'])} / {_pct(ev['recall'])} / {_pct(ev['f1'])}"
+    cells = json.loads(refined.read_text(encoding="utf-8"))
+    new, dev = (cells[k]["refined"] for k in ("new", "dev"))
+    return (
+        f"{_pct(new['precision'])} / {_pct(new['recall'])} / {_pct(new['f1'])} trên {len(new['programs'])} chương trình chưa dùng "
+        f"để chỉnh; {_pct(dev['precision'])} / {_pct(dev['recall'])} / {_pct(dev['f1'])} trên {len(dev['programs'])} "
+        "chương trình đã dùng để chỉnh"
+    )
+
+
 def last_runs(runs_path: Path, programs: list[str] | None) -> list[dict]:
     """Latest extract run of each program (the one whose rules are in out/rules)."""
     latest: dict[str, dict] = {}
@@ -92,7 +117,7 @@ def fill(
     seconds = round(sum(r["seconds"] for r in runs) / len(runs), 1) if runs else None
     main = attempt is None and human is None and video is None and qa_attempt is None  # plain run: measured rows
     if ev and main:
-        _set_row(lines, "Precision / Recall / F1", f"{_pct(ev['precision'])} / {_pct(ev['recall'])} / {_pct(ev['f1'])}")
+        _set_row(lines, "Precision / Recall / F1", _headline(ev, reports / "loc_gop.json"))
         _set_row(lines, "Trích dẫn qua kiểm tra", _pct(ev.get("citation_validity")))
         changed += ["Precision / Recall / F1", "Trích dẫn qua kiểm tra"]
     if runs and main:
@@ -134,14 +159,13 @@ def fill(
                 "([reports/cau_bay.md](reports/cau_bay.md)) |",
             )
             changed.append("Câu hỏi bẫy")
+    refined = reports / "loc_gop.json"
+    if refined.exists() and main:
+        _replace_section(lines, rulereport.HEADING, rulereport.section(json.loads(refined.read_text(encoding="utf-8"))))
+        changed.append("Lọc và gộp rule")
     versus = table(reports) if main else []
     if versus:
-        if HEADING in lines:  # drop the older table: from its heading to the next one
-            i = lines.index(HEADING)
-            j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("#")), len(lines))
-            del lines[i:j]
-        i = next((k for k, ln in enumerate(lines) if ln.startswith("## Cách chấm")), len(lines))
-        lines[i:i] = [HEADING, "", *versus, ""]
+        _replace_section(lines, HEADING, versus)
         changed.append("Trước và sau khi sửa agent")
     if human:
         _set_row(

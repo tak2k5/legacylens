@@ -8,7 +8,7 @@ Q ?= Which program validates the user id and password at sign-on?
 # .env là tùy chọn: không có thì dùng biến môi trường (Codespaces secrets)
 LOADENV = if [ -f .env ]; then set -a; . ./.env; set +a; fi;
 
-.PHONY: help install data test lint stats graph check-gold review ask extract doc eval eval-qa warm stress trap trap-review grade grade-blind readme mcp ui
+.PHONY: help install data test lint stats graph check-gold review ask extract refine doc eval rule-report eval-qa warm stress trap trap-review grade grade-blind readme mcp ui
 
 help:          ## Liệt kê lệnh
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -36,6 +36,10 @@ doc:           ## Sinh tài liệu thiết kế tiếng Việt và tiếng Nhậ
 	$(LOADENV) $(CLI) doc $(PROGS) --lang vi $(ARGS) && $(CLI) doc $(PROGS) --lang ja $(ARGS)
 eval:          ## Chấm điểm rule trích ra so với nhãn tay -> reports/eval.md
 	$(CLI) eval --gold gold/rules.jsonl --pred out/rules --out reports/eval.md
+refine:        ## Lọc và gộp lại rule đã trích, không cần mô hình: out/rules_goc -> out/rules
+	$(CLI) refine
+rule-report:   ## So rule trước và sau khi lọc, trên chương trình cũ và mới -> reports/loc_gop.md
+	$(CLI) rule-report
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md
 	$(LOADENV) $(CLI) eval-qa $(ARGS)
 readme:        ## Chép số đo vào bảng Kết quả của README. Thêm NOTE="..." để ghi một lần thử, VIDEO=link để thêm video

@@ -221,6 +221,7 @@ src/legacylens/
   agent.py      vòng lặp tool calling, LoopGuard, đếm token, sửa JSON lỗi
   schema.py     BusinessRule, Citation, RuleSet, Answer
   citations.py  kiểm tra trích dẫn
+  refine.py     lọc rule thừa, gộp các nhánh cùng một IF hoặc EVALUATE (không dùng AI)
   evaluate.py   precision, recall, F1 so với nhãn tay
   qa.py         chấm câu trả lời onboarding
   answers.py    lưu câu trả lời của agent để hỏi lại thì có ngay
@@ -229,6 +230,7 @@ src/legacylens/
   stress.py     stress test: nhiều người hỏi cùng lúc
   trap.py       câu hỏi bẫy: agent có bịa hay bị lừa không
   compare.py    bảng trước và sau khi sửa agent
+  rulereport.py bảng trước và sau khi lọc rule, chương trình cũ và mới
   exam.py       bài kiểm tra bấm giờ, rút đề ngẫu nhiên
   grade.py      mô hình gợi ý chấm bài người làm
   blind.py      người chấm từng câu, trộn lẫn, không biết câu nào có LegacyLens
