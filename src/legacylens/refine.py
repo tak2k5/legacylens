@@ -3,7 +3,7 @@
 Reading a program piece by piece finds most rules but splits them: one EVALUATE with eleven WHEN branches becomes
 eleven rules, and every file status check becomes a rule too. This step works on the source lines a rule cites:
 
-1. drop a rule that only tests a file status or an I/O result flag, cites no decision, or does nothing (CONTINUE);
+1. drop a rule that only tests a file status (except 23, record not found), cites no decision, or does nothing;
 2. merge the rules that sit in the same innermost IF or EVALUATE block, keeping every citation.
 
 It never adds a rule or a line the model did not cite, and the rules before this step stay in out/rules.
@@ -21,8 +21,10 @@ from .schema import BusinessRule, RuleSet
 
 RE_DECISION = re.compile(r"\b(IF|EVALUATE|WHEN|COMPUTE|ADD|SUBTRACT|MULTIPLY|DIVIDE|XCTL|INVALID KEY|RETURN-CODE)\b")
 RE_FIELD = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
-# file status fields, and the flags CardDemo sets from them
-RE_IO_FIELD = re.compile(r"-STATUS$|^APPL-(AOK|EOF|RESULT)$")
+RE_FILE_STATUS = re.compile(r"\bSTATUS\s+(?:IS\s+)?([A-Z][A-Z0-9-]*)\s*\.?\s*$")
+RE_LEVEL = re.compile(r"^\s*(\d\d)\s+([A-Z0-9][A-Z0-9-]*)")
+RESULT_FIELDS = {"IO-STATUS", "APPL-RESULT"}  # where CardDemo's batch programs copy a file status to
+RE_NOT_FOUND = re.compile(r"(?<!NOT )(?<![!<>])=\s*'23'")  # status 23: no such record, a business case like INVALID KEY
 RE_BLOCK = re.compile(r"(?<![A-Z0-9-])(END-IF|END-EVALUATE|IF|EVALUATE)(?![A-Z0-9-])")
 SLACK = 1  # a model's range is often one line off the block it describes
 
@@ -45,14 +47,35 @@ def blocks(prog: Program) -> list[tuple[int, int]]:
     return sorted(done)
 
 
+def status_fields(prog: Program) -> set[str]:
+    """Fields that only say how a file operation went: every FILE STATUS field, and the 88-level names under it.
+
+    Taken from the declarations, not from the spelling: ACCT-ACTIVE-STATUS is business data.
+    """
+    lines = [_mask_strings(text).upper() for _, text in code_lines(Path(prog.path))]
+    names = RESULT_FIELDS | {m.group(1) for line in lines if (m := RE_FILE_STATUS.search(line))}
+    under = False
+    for line in lines:
+        m = RE_LEVEL.match(line)
+        if not m:
+            continue
+        level, name = m.groups()
+        if level != "88":
+            under = name in names
+        elif under:
+            names.add(name)
+    return names
+
+
 def _span(rule: BusinessRule) -> tuple[int, int]:
     return min(c.start_line for c in rule.citations), max(c.end_line for c in rule.citations)
 
 
-def why_drop(rule: BusinessRule, code: dict[int, str]) -> str | None:
+def why_drop(rule: BusinessRule, code: dict[int, str], status: set[str]) -> str | None:
     """The reason a rule is not a business decision, or None to keep it."""
-    fields = set(RE_FIELD.findall(_mask_strings((rule.condition or "").upper())))
-    if fields and all(RE_IO_FIELD.search(f) for f in fields):
+    condition = (rule.condition or "").upper()
+    fields = set(RE_FIELD.findall(_mask_strings(condition)))
+    if fields and fields <= status and not RE_NOT_FOUND.search(condition):
         return "file status"
     cited = [code.get(n, "") for c in rule.citations for n in range(c.start_line, c.end_line + 1)]
     if not any(RE_DECISION.search(line) for line in cited):
@@ -88,11 +111,11 @@ def refine(rules: RuleSet, index: Index) -> tuple[RuleSet, dict[str, int]]:
     """Return the shorter rule set and how many rules each step removed."""
     prog = index.program(rules.program)
     code = {n: _mask_strings(text).upper() for n, text in code_lines(Path(prog.path))}
-    ranges = blocks(prog)
+    ranges, status = blocks(prog), status_fields(prog)
     removed: Counter[str] = Counter()
     groups: dict[object, list[BusinessRule]] = {}
     for i, rule in enumerate(rules.rules):
-        reason = why_drop(rule, code)
+        reason = why_drop(rule, code, status)
         if reason:
             removed[reason] += 1
             continue

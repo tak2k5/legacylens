@@ -1,7 +1,7 @@
 """The step after extraction: drop rules that decide nothing, merge the branches of one IF or EVALUATE."""
 
 from legacylens.index import Index
-from legacylens.refine import blocks, refine
+from legacylens.refine import blocks, refine, status_fields
 from legacylens.schema import BusinessRule, Citation, RuleSet
 
 BODY = """
@@ -76,11 +76,37 @@ def test_rules_without_a_business_decision_are_dropped(tmp_path):
         tmp_path,
         _rule(10, 11, "OTHER", "CONTINUE"),
         _rule(17, 17, None, "WS-TEXT = 'IF THIS THEN'"),  # the IF is inside a string
-        _rule(18, 20, "ORDFILE-STATUS = '00'", "APPL-RESULT = 0"),
-        _rule(13, 14, "ORD-AMT > CUST-LIMIT AND ORDFILE-STATUS = '00'", "WS-REASON = 205"),
+        _rule(18, 20, "APPL-RESULT = 0", "APPL-RESULT = 0"),
+        _rule(13, 14, "ORD-AMT > CUST-LIMIT AND APPL-RESULT = 0", "WS-REASON = 205"),
     )
     assert [r.citations[0].start_line for r in out.rules] == [13]
     assert removed == {"does nothing": 1, "no decision": 1, "file status": 1, "merged": 0}
+
+
+def test_status_fields_come_from_the_declarations(tmp_path):
+    (tmp_path / "cbl").mkdir()
+    (tmp_path / "cbl" / "DEMO02.cbl").write_text(
+        """       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DEMO02.
+       ENVIRONMENT DIVISION.
+           SELECT ORDFILE ASSIGN TO ORDFILE
+                  FILE STATUS IS WS-ORD-ST.
+       WORKING-STORAGE SECTION.
+       01  WS-ORD-ST            PIC XX.
+           88  WS-ORD-OK        VALUE '00'.
+       01  ACCT-ACTIVE-STATUS   PIC X.
+           88  ACCT-IS-ACTIVE   VALUE 'Y'.
+""",
+        encoding="utf-8",
+    )
+    names = status_fields(Index.build(tmp_path).program("DEMO02"))
+    assert {"WS-ORD-ST", "WS-ORD-OK"} <= names
+    assert not {"ACCT-ACTIVE-STATUS", "ACCT-IS-ACTIVE"} & names
+
+
+def test_a_missing_record_is_a_business_case(tmp_path):
+    out, _ = _refine(tmp_path, _rule(18, 20, "IO-STATUS = '23'"), _rule(18, 20, "IO-STATUS NOT = '23'"))
+    assert [r.condition for r in out.rules] == ["IO-STATUS = '23'"]
 
 
 def test_the_input_is_not_changed(tmp_path):
