@@ -149,6 +149,7 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 | 1 | Agent tự tìm, chỉ có danh sách chương trình | qwen2.5:7b-instruct | 2/20 | 0.0% |
 | 2 | Có ngữ cảnh tĩnh (danh mục chương trình, outline, nơi dùng) và nhắc không bỏ cuộc sớm | qwen2.5:7b-instruct | 8/20 | 37.5% |
 | 3 | Qwen2.5 14B, có ngữ cảnh tĩnh như lần 2 | qwen2.5:14b-instruct | 12/20 | 56.2% |
+| 4 | Sửa agent sau câu hỏi bẫy: đọc khai báo dữ liệu, dặn không tin comment, giới hạn độ dài | qwen2.5:14b-instruct | 11/20 | 56.2% |
 
 ## Cách chấm
 

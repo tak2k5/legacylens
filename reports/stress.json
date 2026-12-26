@@ -1,46 +1,46 @@
 {
  "model": "qwen2.5:14b-instruct",
  "mode": "guided",
- "note": "Máy: Kaggle 2x Tesla T4, Ollama 4 luồng song song, cửa sổ 16384 token, repo 1a6bd20.",
+ "note": "Máy: Kaggle 2x Tesla T4, Ollama 4 luồng song song, cửa sổ 16384 token, repo b5e518e.",
  "levels": [
   {
    "people": 1,
    "planned": 24,
    "asked": 24,
-   "answered": 24,
-   "server_errors": 0,
+   "answered": 23,
+   "server_errors": 1,
    "format_errors": 0,
-   "p50": 27.2,
-   "p95": 73.5,
-   "per_minute": 1.63,
-   "correct": 1,
-   "citations_valid": 0.99,
+   "p50": 25.9,
+   "p95": 57.6,
+   "per_minute": 1.83,
+   "correct": 15,
+   "citations_valid": 1.0,
    "rows": [
     {
      "id": "CBACT01C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "1/2",
+     "keywords_ok": true,
+     "keyword_groups_matched": "2/2",
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 10530,
-     "seconds": 45.61,
-     "tool_calls": 3,
-     "answer": "CBACT01C reads the file AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS, which is a KSDS (Keyed Sequential Data Set). The file is read using the statement 'READ ACCTFILE-FILE INTO ACCOUNT-RECORD'.",
+     "tokens": 11716,
+     "seconds": 41.38,
+     "tool_calls": 5,
+     "answer": "CBACT01C reads the input file ACCTFILE-FILE, which is organized as an indexed sequential file with a record key FD-ACCT-ID. The file is accessed sequentially to read each record into the ACCOUNT-RECORD variable.",
      "citations": [
       {
        "program": "CBACT01C",
-       "start_line": 166,
-       "end_line": 166
+       "start_line": 317,
+       "end_line": 333
       },
       {
        "program": "CBACT01C",
-       "start_line": 319,
-       "end_line": 319
+       "start_line": 165,
+       "end_line": 198
       }
      ],
      "error": null,
-     "wait": 45.63
+     "wait": 41.39
     },
     {
      "id": "CBACT04C-01",
@@ -49,10 +49,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 7145,
-     "seconds": 15.68,
-     "tool_calls": 2,
-     "answer": "Monthly interest is calculated in CBACT04C using the formula: WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200. This calculation is performed in the paragraph 1300-COMPUTE-INTEREST starting at line 464. The result is then added to WS-TOTAL-INT and the transaction is written to the transaction file in paragraph 1300-B-WRITE-TX starting at line 473.",
+     "tokens": 8668,
+     "seconds": 27.46,
+     "tool_calls": 3,
+     "answer": "Monthly interest is calculated in CBACT04C by the formula: WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200. This calculation happens in paragraph 1300-COMPUTE-INTEREST (line 464). The DIS-INT-RATE is retrieved from the DISCGRP-FILE in paragraph 1200-GET-INTEREST-RATE (line 415).",
      "citations": [
       {
        "program": "CBACT04C",
@@ -63,10 +63,15 @@
        "program": "CBACT04C",
        "start_line": 473,
        "end_line": 515
+      },
+      {
+       "program": "CBACT04C",
+       "start_line": 415,
+       "end_line": 440
       }
      ],
      "error": null,
-     "wait": 15.68
+     "wait": 27.47
     },
     {
      "id": "CBEXPORT-01",
@@ -75,10 +80,10 @@
      "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 11161,
-     "seconds": 49.44,
+     "tokens": 12312,
+     "seconds": 36.56,
      "tool_calls": 5,
-     "answer": "CBEXPORT exports the five kinds of records in the following order: 1. CUSTOMER, 2. ACCOUNT, 3. XREF, 4. TRANSACTION, 5. CARD.",
+     "answer": "The program CBEXPORT exports the five kinds of records in the following order: CUSTOMER-INPUT, ACCOUNT-INPUT, XREF-INPUT, TRANSACTION-INPUT, CARD-INPUT.",
      "citations": [
       {
        "program": "CBEXPORT",
@@ -107,110 +112,61 @@
       }
      ],
      "error": null,
-     "wait": 49.45
+     "wait": 36.57
     },
     {
      "id": "CBIMPORT-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/2",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 1.0,
-     "tokens": 5967,
-     "seconds": 22.63,
-     "tool_calls": 1,
-     "answer": "CBIMPORT reads the input file AWS.M2.CARDDEMO.EXPORT.DATA (EXPORT-INPUT). The record key information is not provided in the given code snippet, but it can be found in the associated copybook.",
-     "citations": [
-      {
-       "program": "CBIMPORT",
-       "start_line": 196,
-       "end_line": 245
-      }
-     ],
-     "error": null,
-     "wait": 22.64
-    },
-    {
-     "id": "CBSTM03A-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/2",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 0.75,
-     "tokens": 10096,
-     "seconds": 30.5,
-     "tool_calls": 4,
-     "answer": "The program CBSTM03A writes to two output files: STMT-FILE and HTML-FILE.",
-     "citations": [
-      {
-       "program": "CBSTM03A",
-       "start_line": 293,
-       "end_line": 293
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 460,
-       "end_line": 504
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 506,
-       "end_line": 552
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 558,
-       "end_line": 669
-      }
-     ],
-     "error": null,
-     "wait": 30.51
-    },
-    {
-     "id": "CBTRN01C-01",
      "keywords_ok": false,
      "keyword_groups_matched": "1/2",
      "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 13209,
-     "seconds": 43.69,
-     "tool_calls": 6,
-     "answer": "CBTRN01C reads the input file DALYTRAN-FILE, which is organized as DALYTRAN. The structure of DALYTRAN is defined by the copybook CVTRA06Y@99, although the copybook itself is not available in the current source tree. The program references DALYTRAN-RECORD, indicating that the record layout is defined in the copybook.",
+     "tokens": 16404,
+     "seconds": 43.37,
+     "tool_calls": 7,
+     "answer": "CBIMPORT reads the input file AWS.M2.CARDDEMO.EXPORT.DATA, and the record key for this file is EXPORT-SEQUENCE-NUM.",
      "citations": [
       {
-       "program": "CBTRN01C",
-       "start_line": 254,
-       "end_line": 268
+       "program": "CBIMPORT",
+       "start_line": 37,
+       "end_line": 42
       },
       {
-       "program": "CBTRN01C",
-       "start_line": 202,
-       "end_line": 225
-      },
-      {
-       "program": "CBTRN01C",
-       "start_line": 361,
-       "end_line": 377
-      },
-      {
-       "program": "CBTRN01C",
-       "start_line": 29,
-       "end_line": 66
-      },
-      {
-       "program": "CBTRN01C",
-       "start_line": 29,
-       "end_line": 66
-      },
-      {
-       "program": "CBTRN01C",
-       "start_line": 29,
-       "end_line": 66
+       "program": "CBIMPORT",
+       "start_line": 198,
+       "end_line": 203
       }
      ],
      "error": null,
-     "wait": 43.7
+     "wait": 43.38
+    },
+    {
+     "id": "CBSTM03A-01",
+     "correct": false,
+     "error": "server",
+     "detail": "InternalServerError: Error code: 500 - {'error': {'message': 'prediction aborted, token repeat limit reached', 'type': 'api_error', 'param': None, 'code': None}}",
+     "wait": 42.42
+    },
+    {
+     "id": "CBTRN01C-01",
+     "keywords_ok": true,
+     "keyword_groups_matched": "2/2",
+     "citation_hit": false,
+     "correct": false,
+     "citations_valid": 1.0,
+     "tokens": 7101,
+     "seconds": 17.45,
+     "tool_calls": 2,
+     "answer": "CBTRN01C reads the DALYTRAN file, which is organized as a sequential file. The program processes each record in the DALYTRAN file sequentially. The structure of the DALYTRAN file is not provided in the available copybooks.",
+     "citations": [
+      {
+       "program": "CBTRN01C",
+       "start_line": 155,
+       "end_line": 197
+      }
+     ],
+     "error": null,
+     "wait": 17.46
     },
     {
      "id": "CBTRN02C-01",
@@ -219,29 +175,19 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 7650,
-     "seconds": 28.28,
+     "tokens": 8731,
+     "seconds": 21.36,
      "tool_calls": 3,
-     "answer": "CBTRN02C can give reason codes 8, 0, and 12 for a rejected daily transaction. The code sets APPL-RESULT to 8 when a transaction is rejected, to 0 if the write to the rejection file is successful, and to 12 if there is an error writing to the rejection file.",
+     "answer": "CBTRN02C writes rejected daily transaction records to the DALYREJS-FILE with reason codes 8 (line 450) and 12 (line 455). The code does not specify what these codes mean, only that they are set based on the status of writing to the reject file.",
      "citations": [
       {
        "program": "CBTRN02C",
-       "start_line": 449,
+       "start_line": 446,
        "end_line": 465
-      },
-      {
-       "program": "CBTRN02C",
-       "start_line": 370,
-       "end_line": 378
-      },
-      {
-       "program": "CBTRN02C",
-       "start_line": 707,
-       "end_line": 711
       }
      ],
      "error": null,
-     "wait": 28.29
+     "wait": 21.37
     },
     {
      "id": "CBTRN03C-01",
@@ -250,245 +196,230 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 8134,
-     "seconds": 24.17,
+     "tokens": 8945,
+     "seconds": 20.5,
      "tool_calls": 3,
-     "answer": "The DATE-PARMS-FILE file tells CBTRN03C the date range of the report. It holds the fields WS-START-DATE and WS-END-DATE.",
+     "answer": "The DATE-PARMS-FILE tells CBTRN03C the date range of the report. It holds the fields WS-START-DATE and WS-END-DATE.",
      "citations": [
       {
        "program": "CBTRN03C",
        "start_line": 220,
        "end_line": 243
-      },
-      {
-       "program": "CBTRN03C",
-       "start_line": 466,
-       "end_line": 482
       }
      ],
      "error": null,
-     "wait": 24.18
+     "wait": 20.51
     },
     {
      "id": "COACTVWC-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 15113,
-     "seconds": 52.36,
-     "tool_calls": 6,
-     "answer": "The CICS transaction ID for the account view program COACTVWC is LIT-THISTRANID, as seen in the code where it sets the transaction ID before performing an XCTL (transfer control) to another program (line 350).",
+     "tokens": 12964,
+     "seconds": 39.61,
+     "tool_calls": 5,
+     "answer": "CAVW",
      "citations": [
       {
        "program": "COACTVWC",
-       "start_line": 349,
-       "end_line": 352
+       "start_line": 274,
+       "end_line": 274
       }
      ],
      "error": null,
-     "wait": 52.37
+     "wait": 39.62
     },
     {
      "id": "COADM01C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5499,
-     "seconds": 21.52,
+     "tokens": 5897,
+     "seconds": 16.46,
      "tool_calls": 3,
-     "answer": "The admin menu in COADM01C runs under the CICS transaction ID 'COADM01'. This can be inferred from the EXEC CICS SEND statement in the SEND-MENU-SCREEN paragraph, which specifies the mapset 'COADM01'.",
+     "answer": "The admin menu in COADM01C runs under the CICS transaction ID 'CA00'. This is indicated by the WS-TRANID constant set to 'CA00' in the program.",
      "citations": [
       {
        "program": "COADM01C",
-       "start_line": 174,
-       "end_line": 187
+       "start_line": 37,
+       "end_line": 37
       },
       {
        "program": "COADM01C",
-       "start_line": 191,
-       "end_line": 200
+       "start_line": 112,
+       "end_line": 113
       }
      ],
      "error": null,
-     "wait": 21.53
+     "wait": 16.47
     },
     {
      "id": "COBIL00C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6024,
-     "seconds": 19.55,
-     "tool_calls": 3,
-     "answer": "The bill payment screen in COBIL00C runs under the CICS transaction ID 'COBIL00'. This can be inferred from the EXEC CICS SEND and RECEIVE statements in the SEND-BILLPAY-SCREEN and RECEIVE-BILLPAY-SCREEN paragraphs, which reference the map 'COBIL0A' and mapset 'COBIL00'.",
+     "tokens": 11059,
+     "seconds": 25.97,
+     "tool_calls": 6,
+     "answer": "The bill payment screen in COBIL00C runs under the CICS transaction ID 'CB00'.",
      "citations": [
       {
        "program": "COBIL00C",
-       "start_line": 296,
-       "end_line": 301
+       "start_line": 38,
+       "end_line": 38
       },
       {
        "program": "COBIL00C",
-       "start_line": 306,
-       "end_line": 314
+       "start_line": 146,
+       "end_line": 149
       }
      ],
      "error": null,
-     "wait": 19.55
+     "wait": 25.98
     },
     {
      "id": "COCRDLIC-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 22716,
-     "seconds": 73.5,
-     "tool_calls": 8,
-     "answer": "The CICS transaction ID under which the card list program COCRDLIC runs is LIT-THISTRANID.",
+     "tokens": 33139,
+     "seconds": 88.08,
+     "tool_calls": 9,
+     "answer": "The card list program COCRDLIC runs under the CICS transaction ID 'CCLI'.",
      "citations": [
       {
        "program": "COCRDLIC",
-       "start_line": 307,
-       "end_line": 307
-      },
-      {
-       "program": "COCRDLIC",
-       "start_line": 605,
-       "end_line": 605
-      },
-      {
-       "program": "COCRDLIC",
-       "start_line": 402,
-       "end_line": 405
+       "start_line": 181,
+       "end_line": 182
       }
      ],
      "error": null,
-     "wait": 73.51
+     "wait": 88.1
     },
     {
      "id": "COCRDSLC-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 13791,
-     "seconds": 57.42,
+     "tokens": 12342,
+     "seconds": 42.79,
      "tool_calls": 5,
-     "answer": "The card detail screen in COCRDSLC runs under the transaction ID specified in line 260, which is set to LIT-THISTRANID.",
+     "answer": "The card detail screen in COCRDSLC runs under the CICS transaction ID 'CCDL'.",
      "citations": [
       {
        "program": "COCRDSLC",
        "start_line": 260,
-       "end_line": 260
+       "end_line": 261
       }
      ],
      "error": null,
-     "wait": 57.43
+     "wait": 42.8
     },
     {
      "id": "COCRDUPC-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 31936,
-     "seconds": 154.22,
+     "tokens": 27184,
+     "seconds": 57.57,
      "tool_calls": 8,
-     "answer": "The card update program COCRDUPC runs under the CICS transaction ID stored in LIT-THISTRANID, which is assigned in the 0000-MAIN paragraph (line 380).",
+     "answer": "The card update program COCRDUPC runs under the CICS transaction ID 'CCUP'.",
      "citations": [
       {
        "program": "COCRDUPC",
-       "start_line": 380,
-       "end_line": 380
-      },
-      {
-       "program": "COCRDUPC",
-       "start_line": 473,
-       "end_line": 475
+       "start_line": 221,
+       "end_line": 221
       }
      ],
      "error": null,
-     "wait": 154.23
+     "wait": 57.58
     },
     {
      "id": "COMEN01C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5621,
-     "seconds": 24.71,
-     "tool_calls": 3,
-     "answer": "The main menu for regular users in COMEN01C runs under the CICS transaction ID 'COMEN01'. This can be inferred from the CICS SEND and RECEIVE commands in the SEND-MENU-SCREEN and RECEIVE-MENU-SCREEN paragraphs, which reference the map 'COMEN1A' and mapset 'COMEN01'.",
+     "tokens": 6104,
+     "seconds": 21.24,
+     "tool_calls": 4,
+     "answer": "The main menu for regular users in COMEN01C runs under the CICS transaction ID 'CM00'.",
      "citations": [
       {
        "program": "COMEN01C",
-       "start_line": 216,
-       "end_line": 219
+       "start_line": 37,
+       "end_line": 37
       },
       {
        "program": "COMEN01C",
-       "start_line": 227,
-       "end_line": 232
+       "start_line": 75,
+       "end_line": 110
+      },
+      {
+       "program": "COMEN01C",
+       "start_line": 196,
+       "end_line": 203
+      },
+      {
+       "program": "COMEN01C",
+       "start_line": 208,
+       "end_line": 220
       }
      ],
      "error": null,
-     "wait": 24.72
+     "wait": 21.25
     },
     {
      "id": "CORPT00C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6863,
-     "seconds": 29.3,
+     "tokens": 9553,
+     "seconds": 29.8,
      "tool_calls": 5,
-     "answer": "The transaction report screen in CORPT00C runs under the CICS transaction ID specified in WS-TRANID. This ID is set in the MAIN-PARA paragraph (lines 163-202) and used in the RETURN-TO-PREV-SCREEN paragraph (lines 540-551) when the program exits.",
+     "answer": "The transaction report screen in CORPT00C runs under the CICS transaction ID 'CR00'.",
      "citations": [
       {
        "program": "CORPT00C",
-       "start_line": 163,
-       "end_line": 202
+       "start_line": 38,
+       "end_line": 38
       },
       {
        "program": "CORPT00C",
-       "start_line": 540,
-       "end_line": 551
+       "start_line": 199,
+       "end_line": 201
       }
      ],
      "error": null,
-     "wait": 29.31
+     "wait": 29.81
     },
     {
      "id": "COSGN00C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6559,
-     "seconds": 27.22,
-     "tool_calls": 4,
-     "answer": "The sign-on program COSGN00C runs under the CICS transaction ID specified in WS-TRANID, which is populated in the POPULATE-HEADER-INFO paragraph (lines 177-204).",
+     "tokens": 5716,
+     "seconds": 16.29,
+     "tool_calls": 3,
+     "answer": "The sign-on program COSGN00C runs under the CICS transaction ID 'CC00'.",
      "citations": [
-      {
-       "program": "COSGN00C",
-       "start_line": 177,
-       "end_line": 204
-      },
       {
        "program": "COSGN00C",
        "start_line": 73,
@@ -496,199 +427,164 @@
       },
       {
        "program": "COSGN00C",
-       "start_line": 145,
-       "end_line": 157
-      },
-      {
-       "program": "COSGN00C",
-       "start_line": 108,
-       "end_line": 140
+       "start_line": 37,
+       "end_line": 37
       }
      ],
      "error": null,
-     "wait": 27.23
+     "wait": 16.3
     },
     {
      "id": "COTRN00C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6176,
-     "seconds": 20.86,
-     "tool_calls": 3,
-     "answer": "The transaction list screen in COTRN00C runs under the CICS transaction ID 'COTRN00'. This can be inferred from the EXEC CICS SEND and RECEIVE statements in the SEND-TRNLST-SCREEN and RECEIVE-TRNLST-SCREEN paragraphs, which reference the map 'COTRN0A' and mapset 'COTRN00'.",
+     "tokens": 10447,
+     "seconds": 21.37,
+     "tool_calls": 5,
+     "answer": "The transaction list screen in COTRN00C runs under the CICS transaction ID 'CT00'.",
      "citations": [
       {
        "program": "COTRN00C",
-       "start_line": 527,
-       "end_line": 549
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 554,
-       "end_line": 562
+       "start_line": 36,
+       "end_line": 37
       }
      ],
      "error": null,
-     "wait": 20.87
+     "wait": 21.38
     },
     {
      "id": "COTRN01C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6407,
-     "seconds": 30.22,
-     "tool_calls": 5,
-     "answer": "The CICS transaction ID under which the view-transaction screen runs in COTRN01C is determined by the value of WS-TRANID, which is used in the EXEC CICS RETURN statement and other transaction control statements.",
+     "tokens": 9686,
+     "seconds": 19.95,
+     "tool_calls": 4,
+     "answer": "The view-transaction screen in COTRN01C runs under the CICS transaction ID 'CT01'.",
      "citations": [
       {
        "program": "COTRN01C",
-       "start_line": 86,
-       "end_line": 139
-      },
-      {
-       "program": "COTRN01C",
-       "start_line": 197,
-       "end_line": 208
-      },
-      {
-       "program": "COTRN01C",
-       "start_line": 213,
-       "end_line": 225
+       "start_line": 37,
+       "end_line": 37
       }
      ],
      "error": null,
-     "wait": 30.23
+     "wait": 19.96
     },
     {
      "id": "COTRN02C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6640,
-     "seconds": 20.56,
-     "tool_calls": 3,
-     "answer": "The add-transaction screen in COTRN02C runs under the CICS transaction ID 'COTRN02'. This can be inferred from the EXEC CICS SEND statement in the SEND-TRNADD-SCREEN paragraph, which specifies the map 'COTRN2A' and mapset 'COTRN02'.",
+     "tokens": 14429,
+     "seconds": 24.2,
+     "tool_calls": 5,
+     "answer": "The add-transaction screen in COTRN02C runs under the CICS transaction ID 'CT02'.",
      "citations": [
       {
        "program": "COTRN02C",
-       "start_line": 523,
-       "end_line": 525
-      },
-      {
-       "program": "COTRN02C",
-       "start_line": 530,
-       "end_line": 534
+       "start_line": 37,
+       "end_line": 37
       }
      ],
      "error": null,
-     "wait": 20.57
+     "wait": 24.21
     },
     {
      "id": "COUSR00C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6427,
-     "seconds": 17.06,
-     "tool_calls": 3,
-     "answer": "The user list screen in COUSR00C runs under the CICS transaction ID specified in WS-TRANID, which is populated in the POPULATE-HEADER-INFO paragraph (lines 562-581).",
+     "tokens": 10027,
+     "seconds": 25.86,
+     "tool_calls": 1,
+     "answer": "CU00",
      "citations": [
       {
        "program": "COUSR00C",
-       "start_line": 562,
-       "end_line": 581
+       "start_line": 37,
+       "end_line": 37
+      }
+     ],
+     "error": null,
+     "wait": 25.87
+    },
+    {
+     "id": "COUSR01C-01",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
+     "citations_valid": 1.0,
+     "tokens": 14543,
+     "seconds": 41.61,
+     "tool_calls": 10,
+     "answer": "The add-user screen in COUSR01C runs under the CICS transaction ID 'CU01'.",
+     "citations": [
+      {
+       "program": "COUSR01C",
+       "start_line": 37,
+       "end_line": 37
+      }
+     ],
+     "error": null,
+     "wait": 41.62
+    },
+    {
+     "id": "COUSR02C-01",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
+     "citations_valid": 1.0,
+     "tokens": 6112,
+     "seconds": 17.06,
+     "tool_calls": 3,
+     "answer": "The update-user screen in COUSR02C runs under the CICS transaction ID specified in WS-TRANID, which is 'CU02'.",
+     "citations": [
+      {
+       "program": "COUSR02C",
+       "start_line": 37,
+       "end_line": 37
+      },
+      {
+       "program": "COUSR02C",
+       "start_line": 82,
+       "end_line": 138
       }
      ],
      "error": null,
      "wait": 17.07
     },
     {
-     "id": "COUSR01C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 1.0,
-     "tokens": 6323,
-     "seconds": 26.77,
-     "tool_calls": 5,
-     "answer": "The add-user screen in COUSR01C runs under the CICS transaction ID specified in WS-TRANID, which is populated in the POPULATE-HEADER-INFO paragraph (lines 214-233).",
-     "citations": [
-      {
-       "program": "COUSR01C",
-       "start_line": 220,
-       "end_line": 220
-      }
-     ],
-     "error": null,
-     "wait": 26.78
-    },
-    {
-     "id": "COUSR02C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 1.0,
-     "tokens": 7307,
-     "seconds": 28.36,
-     "tool_calls": 5,
-     "answer": "The update-user screen in COUSR02C runs under the CICS transaction ID specified in WS-TRANID, which is set in the MAIN-PARA paragraph and used in the RETURN-TO-PREV-SCREEN paragraph to return to the previous screen or another program specified in CDEMO-TO-PROGRAM.",
-     "citations": [
-      {
-       "program": "COUSR02C",
-       "start_line": 82,
-       "end_line": 138
-      },
-      {
-       "program": "COUSR02C",
-       "start_line": 250,
-       "end_line": 261
-      }
-     ],
-     "error": null,
-     "wait": 28.37
-    },
-    {
      "id": "COUSR03C-01",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5688,
-     "seconds": 20.67,
+     "tokens": 6043,
+     "seconds": 14.96,
      "tool_calls": 3,
-     "answer": "The delete-user screen in COUSR03C runs under the CICS transaction ID specified in WS-TRANID, which is passed to the EXEC CICS RETURN command in the MAIN-PARA paragraph.",
+     "answer": "The delete-user screen in COUSR03C runs under the CICS transaction ID specified in WS-TRANID, which is 'CU03'.",
      "citations": [
       {
        "program": "COUSR03C",
-       "start_line": 82,
-       "end_line": 137
-      },
-      {
-       "program": "COUSR03C",
-       "start_line": 213,
-       "end_line": 225
-      },
-      {
-       "program": "COUSR03C",
-       "start_line": 230,
-       "end_line": 238
+       "start_line": 37,
+       "end_line": 37
       }
      ],
      "error": null,
-     "wait": 20.68
+     "wait": 14.96
     }
    ]
   },
@@ -699,11 +595,11 @@
    "answered": 24,
    "server_errors": 0,
    "format_errors": 0,
-   "p50": 33.8,
-   "p95": 138.7,
-   "per_minute": 1.61,
-   "correct": 7,
-   "citations_valid": 0.944,
+   "p50": 33.2,
+   "p95": 78.1,
+   "per_minute": 2.94,
+   "correct": 8,
+   "citations_valid": 0.94,
    "rows": [
     {
      "id": "CBACT01C-02",
@@ -712,34 +608,29 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 9739,
-     "seconds": 33.18,
+     "tokens": 11155,
+     "seconds": 60.96,
      "tool_calls": 5,
      "answer": "CBACT01C writes to three output files: OUT-FILE (AWS.M2.CARDDEMO.ACCTDATA.PSCOMP), ARRY-FILE (AWS.M2.CARDDEMO.ACCTDATA.ARRYPS), and VBRC-FILE (AWS.M2.CARDDEMO.ACCTDATA.VBPS).",
      "citations": [
       {
        "program": "CBACT01C",
-       "start_line": 243,
-       "end_line": 251
+       "start_line": 336,
+       "end_line": 340
       },
       {
        "program": "CBACT01C",
-       "start_line": 264,
-       "end_line": 274
+       "start_line": 354,
+       "end_line": 358
       },
       {
        "program": "CBACT01C",
-       "start_line": 288,
-       "end_line": 300
-      },
-      {
-       "program": "CBACT01C",
-       "start_line": 302,
-       "end_line": 314
+       "start_line": 372,
+       "end_line": 376
       }
      ],
      "error": null,
-     "wait": 33.21
+     "wait": 60.99
     },
     {
      "id": "CBACT04C-02",
@@ -748,15 +639,15 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 9312,
-     "seconds": 55.77,
-     "tool_calls": 5,
-     "answer": "CBACT04C reads the TCATBAL-FILE sequentially to drive the interest run. This file is read in the MAIN paragraph and the 1000-TCATBALF-GET-NEXT paragraph.",
+     "tokens": 12189,
+     "seconds": 21.66,
+     "tool_calls": 2,
+     "answer": "CBACT04C reads the TCATBAL-FILE (AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS) sequentially to drive the interest run.",
      "citations": [
       {
        "program": "CBACT04C",
-       "start_line": 181,
-       "end_line": 232
+       "start_line": 188,
+       "end_line": 222
       },
       {
        "program": "CBACT04C",
@@ -765,7 +656,7 @@
       }
      ],
      "error": null,
-     "wait": 55.79
+     "wait": 21.68
     },
     {
      "id": "CBEXPORT-02",
@@ -774,10 +665,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 9840,
-     "seconds": 25.95,
-     "tool_calls": 4,
-     "answer": "CBEXPORT gives the record type code 'D' to card records.",
+     "tokens": 7411,
+     "seconds": 11.99,
+     "tool_calls": 2,
+     "answer": "The record type code given to card records by CBEXPORT is 'D'.",
      "citations": [
       {
        "program": "CBEXPORT",
@@ -786,7 +677,7 @@
       }
      ],
      "error": null,
-     "wait": 25.96
+     "wait": 12.0
     },
     {
      "id": "CBIMPORT-02",
@@ -795,55 +686,70 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5543,
-     "seconds": 26.22,
-     "tool_calls": 1,
-     "answer": "CBIMPORT recognizes the following record type codes: 'C' for Customer record, 'A' for Account record, 'X' for Cross-reference record, 'T' for Transaction record, and 'D' for Card record. Each record type is processed in a separate paragraph.",
+     "tokens": 8804,
+     "seconds": 43.98,
+     "tool_calls": 5,
+     "answer": "CBIMPORT recognizes the following record type codes and what each one holds:\n- 'C': Customer record, containing customer personal and contact information.\n- 'A': Account record, containing account details such as balance and credit limit.\n- 'X': Cross-reference record, linking cards to customers and accounts.\n- 'T': Transaction record, containing transaction details such as type, amount, and merchant information.\n- 'D': Card record, containing card details (not shown in the provided code but processed in 2650-PROCESS-CARD-RECORD).",
      "citations": [
       {
        "program": "CBIMPORT",
-       "start_line": 272,
+       "start_line": 270,
        "end_line": 285
+      },
+      {
+       "program": "CBIMPORT",
+       "start_line": 288,
+       "end_line": 320
+      },
+      {
+       "program": "CBIMPORT",
+       "start_line": 323,
+       "end_line": 349
+      },
+      {
+       "program": "CBIMPORT",
+       "start_line": 352,
+       "end_line": 369
+      },
+      {
+       "program": "CBIMPORT",
+       "start_line": 372,
+       "end_line": 399
       }
      ],
      "error": null,
-     "wait": 26.23
+     "wait": 43.99
     },
     {
      "id": "CBSTM03A-02",
      "keywords_ok": true,
      "keyword_groups_matched": "1/1",
-     "citation_hit": true,
-     "correct": true,
+     "citation_hit": false,
+     "correct": false,
      "citations_valid": 1.0,
-     "tokens": 9792,
-     "seconds": 138.68,
+     "tokens": 16194,
+     "seconds": 123.33,
      "tool_calls": 5,
-     "answer": "CBSTM03A calls CBSTM03B to read its input files. Specifically, CBSTM03A calls CBSTM03B in the paragraphs 1000-XREFFILE-GET-NEXT, 2000-CUSTFILE-GET, and 3000-ACCTFILE-GET to read the XREFFILE, CUSTFILE, and ACCTFILE respectively.",
+     "answer": "CBSTM03A calls CBSTM03B to read its input files.",
      "citations": [
       {
        "program": "CBSTM03A",
-       "start_line": 316,
-       "end_line": 339
+       "start_line": 730,
+       "end_line": 762
       },
       {
        "program": "CBSTM03A",
-       "start_line": 345,
-       "end_line": 366
+       "start_line": 765,
+       "end_line": 781
       },
       {
        "program": "CBSTM03A",
-       "start_line": 368,
-       "end_line": 390
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 392,
-       "end_line": 414
+       "start_line": 783,
+       "end_line": 799
       }
      ],
      "error": null,
-     "wait": 138.69
+     "wait": 123.35
     },
     {
      "id": "CBTRN01C-02",
@@ -852,10 +758,10 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6531,
-     "seconds": 33.07,
+     "tokens": 7283,
+     "seconds": 28.87,
      "tool_calls": 3,
-     "answer": "CBTRN01C finds the account for a daily transaction by first reading the daily transaction file (DALYTRAN-FILE) to get the transaction record. Then, it uses the card number from the transaction record to look up the corresponding account ID in the cross-reference file (XREF-FILE). Finally, it reads the account file (ACCOUNT-FILE) using the account ID to get the account details.",
+     "answer": "CBTRN01C finds the account for a daily transaction by first reading the daily transaction file (lines 202-225). It then uses the account ID from the daily transaction record to read the account record from the ACCOUNT-FILE (lines 241-250).",
      "citations": [
       {
        "program": "CBTRN01C",
@@ -864,17 +770,12 @@
       },
       {
        "program": "CBTRN01C",
-       "start_line": 227,
-       "end_line": 239
-      },
-      {
-       "program": "CBTRN01C",
        "start_line": 241,
        "end_line": 250
       }
      ],
      "error": null,
-     "wait": 33.08
+     "wait": 28.89
     },
     {
      "id": "CBTRN02C-02",
@@ -883,66 +784,71 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 7693,
-     "seconds": 28.75,
+     "tokens": 8558,
+     "seconds": 27.47,
      "tool_calls": 3,
-     "answer": "CBTRN02C ends with a return code of 999 when some transactions were rejected. This is set in the 9999-ABEND-PROGRAM paragraph where ABCODE is moved to 999 (lines 709-710).",
+     "answer": "CBTRN02C ends with a return code of 999 when some transactions were rejected. This is set in the 9999-ABEND-PROGRAM paragraph where ABCODE is moved to 999.",
      "citations": [
       {
        "program": "CBTRN02C",
-       "start_line": 707,
+       "start_line": 709,
        "end_line": 711
       }
      ],
      "error": null,
-     "wait": 28.76
+     "wait": 27.49
     },
     {
      "id": "CBTRN03C-02",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
      "citation_hit": true,
-     "correct": false,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 17201,
-     "seconds": 45.52,
-     "tool_calls": 4,
-     "answer": "The transaction report in CBTRN03C uses WS-PAGE-SIZE lines per page before printing page totals. The value of WS-PAGE-SIZE is defined as a numeric field with a length of 3 digits (PIC 9(03) COMP-3).",
+     "tokens": 9241,
+     "seconds": 35.19,
+     "tool_calls": 5,
+     "answer": "The transaction report uses 20 lines per page before printing page totals.",
      "citations": [
       {
        "program": "CBTRN03C",
        "start_line": 131,
        "end_line": 131
-      },
-      {
-       "program": "CBTRN03C",
-       "start_line": 282,
-       "end_line": 282
       }
      ],
      "error": null,
-     "wait": 45.53
+     "wait": 35.21
     },
     {
      "id": "COACTVWC-02",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 14662,
-     "seconds": 54.05,
-     "tool_calls": 4,
-     "answer": "The code does not explicitly show a message for when the user presses Enter without typing an account number.",
+     "tokens": 9227,
+     "seconds": 29.24,
+     "tool_calls": 3,
+     "answer": "When the user presses Enter without typing an account number, the program sets WS-PROMPT-FOR-ACCT to TRUE and moves the message 'Account number not provided' to WS-RETURN-MSG. This message is then sent to the user via the SEND-PLAIN-TEXT paragraph.",
      "citations": [
       {
        "program": "COACTVWC",
-       "start_line": 649,
-       "end_line": 681
+       "start_line": 657,
+       "end_line": 659
+      },
+      {
+       "program": "COACTVWC",
+       "start_line": 658,
+       "end_line": 658
+      },
+      {
+       "program": "COACTVWC",
+       "start_line": 877,
+       "end_line": 886
       }
      ],
      "error": null,
-     "wait": 54.06
+     "wait": 29.26
     },
     {
      "id": "COADM01C-02",
@@ -951,10 +857,10 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 5741,
-     "seconds": 23.58,
-     "tool_calls": 4,
-     "answer": "In COADM01C, PF3 on the admin menu returns to the signon screen by executing the program 'COSGN00C'. This is indicated in the RETURN-TO-SIGNON-SCREEN paragraph where it checks if CDEMO-TO-PROGRAM is LOW-VALUES or SPACES, and then sets CDEMO-TO-PROGRAM to 'COSGN00C' and performs an XCTL to COSGN00C.",
+     "tokens": 5495,
+     "seconds": 24.23,
+     "tool_calls": 3,
+     "answer": "In COADM01C, PF3 on the admin menu returns to the program COSGN00C as indicated by the line where CDEMO-TO-PROGRAM is set to 'COSGN00C' when the input is LOW-VALUES or SPACES.",
      "citations": [
       {
        "program": "COADM01C",
@@ -963,79 +869,69 @@
       }
      ],
      "error": null,
-     "wait": 23.59
+     "wait": 24.24
     },
     {
      "id": "COBIL00C-02",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 7372,
-     "seconds": 40.66,
+     "tokens": 9164,
+     "seconds": 51.27,
      "tool_calls": 5,
-     "answer": "When the account balance is zero or negative, the program does not provide a specific message in the provided code snippets. However, the message is likely set in the SEND-BILLPAY-SCREEN paragraph where WS-MESSAGE is moved to ERRMSGO OF COBIL0AO. The exact message for zero or negative balance is not explicitly defined in the provided code.",
+     "answer": "The message shown when the account balance is zero or negative is 'You have nothing to pay...'.",
      "citations": [
       {
        "program": "COBIL00C",
-       "start_line": 289,
-       "end_line": 301
+       "start_line": 201,
+       "end_line": 204
       }
      ],
      "error": null,
-     "wait": 40.67
+     "wait": 51.28
     },
     {
      "id": "COCRDLIC-02",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 1.0,
-     "tokens": 39347,
-     "seconds": 648.91,
-     "tool_calls": 11,
-     "answer": "COCRDLIC shows 10 cards per screen page.",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
+     "citations_valid": 0.4,
+     "tokens": 23494,
+     "seconds": 78.05,
+     "tool_calls": 6,
+     "answer": "The program COCRDLIC shows 7 cards on one screen page.",
      "citations": [
       {
        "program": "COCRDLIC",
-       "start_line": 1140,
-       "end_line": 1192
+       "start_line": 177,
+       "end_line": 177
       },
       {
        "program": "COCRDLIC",
-       "start_line": 1243,
-       "end_line": 1256
+       "start_line": 748,
+       "end_line": 832
       },
       {
        "program": "COCRDLIC",
-       "start_line": 1260,
-       "end_line": 1273
+       "start_line": 837,
+       "end_line": 889
       },
       {
        "program": "COCRDLIC",
-       "start_line": 1275,
-       "end_line": 1290
+       "start_line": 9000,
+       "end_line": 9100
       },
       {
        "program": "COCRDLIC",
-       "start_line": 1291,
-       "end_line": 1306
-      },
-      {
-       "program": "COCRDLIC",
-       "start_line": 1307,
-       "end_line": 1322
-      },
-      {
-       "program": "COCRDLIC",
-       "start_line": 1323,
-       "end_line": 1338
+       "start_line": 9500,
+       "end_line": 9509
       }
      ],
      "error": null,
-     "wait": 648.92
+     "wait": 78.06
     },
     {
      "id": "COCRDSLC-02",
@@ -1044,10 +940,10 @@
      "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6835,
-     "seconds": 33.83,
+     "tokens": 8679,
+     "seconds": 20.12,
      "tool_calls": 2,
-     "answer": "The card detail screen reads the card from the CARDDAT file by the card number (CC-CARD-NUM) and by the account ID (CC-ACCT-ID-N) via an alternate index ACCTID.",
+     "answer": "The card detail screen reads the card from the CARDDAT file by the key CC-CARD-NUM in paragraph 9100-GETCARD-BYACCTCARD and by the key CC-ACCT-ID-N in paragraph 9150-GETCARD-BYACCT.",
      "citations": [
       {
        "program": "COCRDSLC",
@@ -1061,55 +957,45 @@
       }
      ],
      "error": null,
-     "wait": 33.84
+     "wait": 20.13
     },
     {
      "id": "COCRDUPC-02",
      "keywords_ok": true,
      "keyword_groups_matched": "1/1",
-     "citation_hit": true,
-     "correct": true,
+     "citation_hit": false,
+     "correct": false,
      "citations_valid": 1.0,
-     "tokens": 16126,
-     "seconds": 33.64,
-     "tool_calls": 4,
-     "answer": "The embossed card name may only contain alphabets and spaces. If the card name contains any other characters, the program sets an error flag and continues to the exit of the EDIT-NAME paragraph. The specific message shown to the user for invalid card name is referenced by setting WS-NAME-MUST-BE-ALPHA to TRUE, which is likely defined in a copybook or used elsewhere in the program to display an appropriate message to the user.",
+     "tokens": 11523,
+     "seconds": 53.09,
+     "tool_calls": 3,
+     "answer": "The characters that the embossed card name may contain are alphabets and spaces. If the card name contains any other characters, the message 'Card name can only contain alphabets and spaces' is shown.",
      "citations": [
       {
        "program": "COCRDUPC",
-       "start_line": 806,
-       "end_line": 840
-      },
-      {
-       "program": "COCRDUPC",
-       "start_line": 183,
-       "end_line": 183
-      },
-      {
-       "program": "COCRDUPC",
-       "start_line": 834,
-       "end_line": 834
+       "start_line": 822,
+       "end_line": 837
       }
      ],
      "error": null,
-     "wait": 33.65
+     "wait": 53.11
     },
     {
      "id": "COMEN01C-02",
      "keywords_ok": true,
      "keyword_groups_matched": "1/1",
-     "citation_hit": true,
-     "correct": true,
+     "citation_hit": false,
+     "correct": false,
      "citations_valid": 1.0,
-     "tokens": 5313,
-     "seconds": 23.43,
-     "tool_calls": 1,
-     "answer": "The copybook COMEN02Y holds the list of main menu options.",
+     "tokens": 13666,
+     "seconds": 40.44,
+     "tool_calls": 4,
+     "answer": "The copybook COMEN02Y@51 is used in the program COMEN01C and contains the list of main menu options. This is inferred from the paragraph SEND-MENU-SCREEN which uses the copybook COMEN1AO, and the paragraph BUILD-MENU-OPTIONS which populates the menu options into COMEN1AO.",
      "citations": [
       {
        "program": "COMEN01C",
-       "start_line": 51,
-       "end_line": 51
+       "start_line": 208,
+       "end_line": 220
       },
       {
        "program": "COMEN01C",
@@ -1118,7 +1004,7 @@
       }
      ],
      "error": null,
-     "wait": 23.44
+     "wait": 40.45
     },
     {
      "id": "CORPT00C-02",
@@ -1126,20 +1012,20 @@
      "keyword_groups_matched": "3/3",
      "citation_hit": true,
      "correct": true,
-     "citations_valid": 0.0,
-     "tokens": 19491,
-     "seconds": 91.32,
-     "tool_calls": 11,
-     "answer": "The user can choose three kinds of reports: Monthly, Yearly, and Custom.",
+     "citations_valid": 1.0,
+     "tokens": 8095,
+     "seconds": 33.15,
+     "tool_calls": 3,
+     "answer": "The user can choose three kinds of reports: Monthly, Yearly, and Custom. The report type is determined by the values of MONTHLYI, YEARLYI, and CUSTOMI fields in the CORPT0AI copybook.",
      "citations": [
       {
        "program": "CORPT00C",
-       "start_line": 212,
-       "end_line": 303
+       "start_line": 213,
+       "end_line": 256
       }
      ],
      "error": null,
-     "wait": 91.33
+     "wait": 33.16
     },
     {
      "id": "COSGN00C-02",
@@ -1148,60 +1034,45 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 5895,
-     "seconds": 21.58,
+     "tokens": 6364,
+     "seconds": 22.92,
      "tool_calls": 2,
-     "answer": "The sign-on program COSGN00C reads the USRSEC file to check the user ID and password. This is evident from the paragraph READ-USER-SEC-FILE where the program performs a CICS READ operation on the USRSEC dataset using the user ID as the key and checks the password against the retrieved data.",
+     "answer": "The sign-on program COSGN00C reads the USRSEC file to check the user ID and password. The program reads the file using the EXEC CICS READ statement on line 211.",
      "citations": [
       {
        "program": "COSGN00C",
-       "start_line": 209,
-       "end_line": 257
-      },
-      {
-       "program": "COSGN00C",
-       "start_line": 73,
-       "end_line": 102
+       "start_line": 211,
+       "end_line": 218
       }
      ],
      "error": null,
-     "wait": 21.6
+     "wait": 22.93
     },
     {
      "id": "COTRN00C-02",
-     "keywords_ok": false,
-     "keyword_groups_matched": "1/2",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 1.0,
-     "tokens": 7393,
-     "seconds": 32.05,
-     "tool_calls": 3,
-     "answer": "In COTRN00C, the selection letter 'E' (DFHENTER) opens a transaction from the list, and the program COTRN01C shows it. The 'E' key is processed in the MAIN-PARA paragraph, which calls COTRN01C when the user selects a transaction.",
+     "keywords_ok": true,
+     "keyword_groups_matched": "2/2",
+     "citation_hit": true,
+     "correct": true,
+     "citations_valid": 0.5,
+     "tokens": 8529,
+     "seconds": 28.15,
+     "tool_calls": 2,
+     "answer": "In COTRN00C, the selection letter 'S' opens a transaction from the list. The program COTRN01C shows the selected transaction.",
      "citations": [
       {
        "program": "COTRN00C",
-       "start_line": 94,
-       "end_line": 134
+       "start_line": 146,
+       "end_line": 229
       },
       {
-       "program": "COTRN00C",
-       "start_line": 114,
-       "end_line": 114
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 118,
-       "end_line": 118
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 121,
-       "end_line": 121
+       "program": "COTRN01C",
+       "start_line": 86,
+       "end_line": 139
       }
      ],
      "error": null,
-     "wait": 32.06
+     "wait": 28.16
     },
     {
      "id": "COTRN01C-02",
@@ -1210,19 +1081,24 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 20857,
-     "seconds": 62.09,
-     "tool_calls": 9,
-     "answer": "The view-transaction screen in COTRN01C reads from the TRANSACT file as shown in the READ-TRANSACT-FILE paragraph where the EXEC CICS READ operation is performed on the TRANSACT file.",
+     "tokens": 6371,
+     "seconds": 25.5,
+     "tool_calls": 2,
+     "answer": "The view-transaction screen in COTRN01C reads the TRANSACT file.",
      "citations": [
       {
        "program": "COTRN01C",
        "start_line": 267,
        "end_line": 296
+      },
+      {
+       "program": "COTRN01C",
+       "start_line": 144,
+       "end_line": 192
       }
      ],
      "error": null,
-     "wait": 62.1
+     "wait": 25.51
     },
     {
      "id": "COTRN02C-02",
@@ -1231,8 +1107,8 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 8106,
-     "seconds": 30.04,
+     "tokens": 9046,
+     "seconds": 30.06,
      "tool_calls": 3,
      "answer": "The amount must be in the format -99999999.99.",
      "citations": [
@@ -1243,7 +1119,7 @@
       }
      ],
      "error": null,
-     "wait": 30.05
+     "wait": 30.07
     },
     {
      "id": "COUSR00C-02",
@@ -1252,39 +1128,39 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 8290,
-     "seconds": 42.34,
+     "tokens": 9830,
+     "seconds": 52.46,
      "tool_calls": 5,
      "answer": "One page of the user list shows 10 users.",
      "citations": [
       {
        "program": "COUSR00C",
+       "start_line": 292,
+       "end_line": 293
+      },
+      {
+       "program": "COUSR00C",
+       "start_line": 300,
+       "end_line": 301
+      },
+      {
+       "program": "COUSR00C",
+       "start_line": 336,
+       "end_line": 337
+      },
+      {
+       "program": "COUSR00C",
+       "start_line": 354,
+       "end_line": 355
+      },
+      {
+       "program": "COUSR00C",
        "start_line": 384,
        "end_line": 441
-      },
-      {
-       "program": "COUSR00C",
-       "start_line": 522,
-       "end_line": 544
-      },
-      {
-       "program": "COUSR00C",
-       "start_line": 586,
-       "end_line": 614
-      },
-      {
-       "program": "COUSR00C",
-       "start_line": 619,
-       "end_line": 648
-      },
-      {
-       "program": "COUSR00C",
-       "start_line": 653,
-       "end_line": 682
       }
      ],
      "error": null,
-     "wait": 42.35
+     "wait": 52.47
     },
     {
      "id": "COUSR01C-02",
@@ -1293,16 +1169,11 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 5319,
-     "seconds": 33.89,
-     "tool_calls": 3,
-     "answer": "In COUSR01C, the fields that must be filled in to add a user are USERIDI (User ID), FNAMEI (First Name), LNAMEI (Last Name), PASSWDI (Password), and USRTYPEI (User Type). These fields are initialized in the INITIALIZE-ALL-FIELDS paragraph and are used in the WRITE-USER-SEC-FILE paragraph to write the user data to the USRSEC file.",
+     "tokens": 6270,
+     "seconds": 42.08,
+     "tool_calls": 4,
+     "answer": "The fields that must be filled in to add a user in COUSR01C are SEC-USR-ID, SEC-USR-ID (for key), and SEC-USER-DATA. These fields are used in the WRITE-USER-SEC-FILE paragraph to write the user data to the USRSEC file. The SEC-USER-DATA field contains the user details such as USERIDI, FNAMEI, LNAMEI, PASSWDI, and USRTYPEI, which are initialized to SPACES in the INITIALIZE-ALL-FIELDS paragraph.",
      "citations": [
-      {
-       "program": "COUSR01C",
-       "start_line": 287,
-       "end_line": 295
-      },
       {
        "program": "COUSR01C",
        "start_line": 238,
@@ -1310,12 +1181,12 @@
       },
       {
        "program": "COUSR01C",
-       "start_line": 184,
-       "end_line": 196
+       "start_line": 287,
+       "end_line": 295
       }
      ],
      "error": null,
-     "wait": 33.9
+     "wait": 42.08
     },
     {
      "id": "COUSR02C-02",
@@ -1324,10 +1195,10 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 0.6666666666666666,
-     "tokens": 7210,
-     "seconds": 44.54,
-     "tool_calls": 4,
-     "answer": "In COUSR02C, the keys that save the changes on the update-user screen are processed in the UPDATE-USER-INFO paragraph. The paragraph evaluates the input fields (USRIDINI, FNAMEI, LNAMEI, PASSWDI, USRTYPEI) and performs the SEND-USRUPD-SCREEN paragraph to update the screen if any of the fields are empty or need validation. If the user modifies any of the fields, the program performs the UPDATE-USER-SEC-FILE paragraph to update the user information in the USRSEC file. If the update is successful, the program sends a confirmation message to the user via the SEND-USRUPD-SCREEN paragraph.",
+     "tokens": 16971,
+     "seconds": 52.51,
+     "tool_calls": 6,
+     "answer": "The code does not explicitly define which keys save the changes on the update-user screen. However, based on the flow, the changes are saved when the user modifies the fields (First Name, Last Name, Password, User Type) and the program detects these modifications. The program then updates the user record in the USRSEC file and sends the updated screen back to the user with a confirmation message.",
      "citations": [
       {
        "program": "COUSR02C",
@@ -1336,17 +1207,17 @@
       },
       {
        "program": "COUSR02C",
-       "start_line": 266,
-       "end_line": 278
+       "start_line": 358,
+       "end_line": 390
       },
       {
        "program": "COUSR02C",
-       "start_line": 358,
-       "end_line": 390
+       "start_line": 266,
+       "end_line": 278
       }
      ],
      "error": null,
-     "wait": 44.56
+     "wait": 52.52
     },
     {
      "id": "COUSR03C-02",
@@ -1355,24 +1226,19 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6541,
-     "seconds": 42.88,
+     "tokens": 7277,
+     "seconds": 39.96,
      "tool_calls": 5,
-     "answer": "The key that actually deletes the user on the delete-user screen in COUSR03C is the USRIDINI field in the COUSR3AI data structure. This is evaluated in the DELETE-USER-INFO paragraph (lines 174-192) and used to perform the DELETE-USER-SEC-FILE paragraph (lines 305-336) which contains the CICS DELETE command to remove the user from the USRSEC file.",
+     "answer": "The key that actually deletes the user on the delete-user screen in COUSR03C is the PF5 key. This is indicated by the message 'Press PF5 key to delete this user ...' that is set when the user record is found in the READ-USER-SEC-FILE paragraph (lines 283-286).",
      "citations": [
       {
        "program": "COUSR03C",
-       "start_line": 174,
-       "end_line": 192
-      },
-      {
-       "program": "COUSR03C",
-       "start_line": 305,
-       "end_line": 336
+       "start_line": 283,
+       "end_line": 286
       }
      ],
      "error": null,
-     "wait": 42.89
+     "wait": 39.97
     }
    ]
   },
@@ -1380,14 +1246,14 @@
    "people": 4,
    "planned": 24,
    "asked": 24,
-   "answered": 21,
-   "server_errors": 3,
+   "answered": 24,
+   "server_errors": 0,
    "format_errors": 0,
-   "p50": 65.4,
-   "p95": 141.6,
-   "per_minute": 1.45,
-   "correct": 12,
-   "citations_valid": 1.0,
+   "p50": 53.6,
+   "p95": 266.1,
+   "per_minute": 2.79,
+   "correct": 10,
+   "citations_valid": 0.938,
    "rows": [
     {
      "id": "CBACT01C-03",
@@ -1396,10 +1262,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 7363,
-     "seconds": 82.05,
+     "tokens": 7887,
+     "seconds": 77.24,
      "tool_calls": 5,
-     "answer": "When the account's cycle debit is zero, CBACT01C sets the output cycle debit to 2525.00 (line 237).",
+     "answer": "CBACT01C puts the value 2525.00 in the output cycle debit when the account's cycle debit is zero.",
      "citations": [
       {
        "program": "CBACT01C",
@@ -1408,14 +1274,33 @@
       }
      ],
      "error": null,
-     "wait": 82.13
+     "wait": 77.32
     },
     {
      "id": "CBACT04C-03",
+     "keywords_ok": false,
+     "keyword_groups_matched": "1/3",
+     "citation_hit": false,
      "correct": false,
-     "error": "server",
-     "detail": "APITimeoutError: Request timed out.",
-     "wait": 645.7
+     "citations_valid": 1.0,
+     "tokens": 8063,
+     "seconds": 69.96,
+     "tool_calls": 2,
+     "answer": "The key used to look up the interest rate in the disclosure group file (DISCGRP-FILE) consists of the fields FD-DIS-ACCT-GROUP-ID, FD-DIS-TERM-LENGTH, and FD-DIS-TERM-TYPE. These fields are used in the READ statement at line 416 and line 444 to access the DISCGRP-FILE.",
+     "citations": [
+      {
+       "program": "CBACT04C",
+       "start_line": 415,
+       "end_line": 440
+      },
+      {
+       "program": "CBACT04C",
+       "start_line": 443,
+       "end_line": 460
+      }
+     ],
+     "error": null,
+     "wait": 70.03
     },
     {
      "id": "CBEXPORT-03",
@@ -1424,10 +1309,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 9139,
-     "seconds": 50.74,
+     "tokens": 10364,
+     "seconds": 57.42,
      "tool_calls": 5,
-     "answer": "CBEXPORT puts the branch ID '0001' and region code 'NORTH' on every export record.",
+     "answer": "CBEXPORT puts '0001' as the branch ID and 'NORTH' as the region code on every export record.",
      "citations": [
       {
        "program": "CBEXPORT",
@@ -1456,7 +1341,7 @@
       }
      ],
      "error": null,
-     "wait": 50.82
+     "wait": 57.48
     },
     {
      "id": "CBIMPORT-03",
@@ -1465,10 +1350,10 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 9384,
-     "seconds": 95.17,
-     "tool_calls": 5,
-     "answer": "An export record with an unknown type code is processed in the 2700-PROCESS-UNKNOWN-RECORD paragraph, which writes an error message to the ERROR-OUTPUT file. The error message includes the timestamp, record type, sequence number, and a message indicating an unknown record type was encountered. The error is then written to the ERROR-OUTPUT file in the 2750-WRITE-ERROR paragraph.",
+     "tokens": 6568,
+     "seconds": 47.63,
+     "tool_calls": 2,
+     "answer": "CBIMPORT writes an error record to the ERROR-OUTPUT file when it encounters an unknown record type. The error record includes the timestamp, record type, sequence number, and a message indicating an unknown record type was encountered.",
      "citations": [
       {
        "program": "CBIMPORT",
@@ -1482,43 +1367,28 @@
       }
      ],
      "error": null,
-     "wait": 95.23
+     "wait": 47.7
     },
     {
      "id": "CBSTM03A-03",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/6",
-     "citation_hit": false,
-     "correct": false,
+     "keywords_ok": true,
+     "keyword_groups_matched": "6/6",
+     "citation_hit": true,
+     "correct": true,
      "citations_valid": 1.0,
-     "tokens": 12976,
-     "seconds": 158.24,
+     "tokens": 16771,
+     "seconds": 160.25,
      "tool_calls": 10,
-     "answer": "CBSTM03A passes the following operation codes to its file subprogram CBSTM03B: 'TRNXFILE', 'XREFFILE', 'CUSTFILE', 'ACCTFILE'. These codes are used to specify which file should be opened or read.",
+     "answer": "CBSTM03A passes the following operation codes to its file subprogram:\n- 'O' for OPEN (M03B-OPEN)\n- 'C' for CLOSE (M03B-CLOSE)\n- 'R' for READ (M03B-READ)\n- 'K' for READ with key (M03B-READ-K)\n- 'W' for WRITE (M03B-WRITE)\n- 'Z' for REWRITE (M03B-REWRITE)",
      "citations": [
       {
        "program": "CBSTM03A",
-       "start_line": 731,
-       "end_line": 734
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 766,
-       "end_line": 769
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 784,
-       "end_line": 787
-      },
-      {
-       "program": "CBSTM03A",
-       "start_line": 802,
-       "end_line": 805
+       "start_line": 74,
+       "end_line": 79
       }
      ],
      "error": null,
-     "wait": 158.25
+     "wait": 160.26
     },
     {
      "id": "CBTRN01C-03",
@@ -1527,10 +1397,10 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6206,
-     "seconds": 34.78,
+     "tokens": 6840,
+     "seconds": 33.23,
      "tool_calls": 3,
-     "answer": "When a card number is not in the cross-reference file, the program displays 'INVALID CARD NUMBER FOR XREF' and sets WS-XREF-READ-STATUS to 4. This indicates that the card number provided does not exist in the cross-reference file.",
+     "answer": "When a card number is not in the cross-reference file, the program displays 'INVALID CARD NUMBER FOR XREF'.",
      "citations": [
       {
        "program": "CBTRN01C",
@@ -1539,7 +1409,7 @@
       }
      ],
      "error": null,
-     "wait": 34.79
+     "wait": 33.24
     },
     {
      "id": "CBTRN02C-03",
@@ -1548,10 +1418,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 8565,
-     "seconds": 60.44,
-     "tool_calls": 3,
-     "answer": "CBTRN02C decides that a transaction is over the credit limit in the paragraph 1500-B-LOOKUP-ACCT. It reads the account file and computes the temporary balance (WS-TEMP-BAL) by adding the transaction amount (DALYTRAN-AMT) to the current credit balance (ACCT-CURR-CYC-CREDIT) and subtracting the current debit balance (ACCT-CURR-CYC-DEBIT). If the computed balance (WS-TEMP-BAL) exceeds the account's credit limit (ACCT-CREDIT-LIMIT), it sets the validation failure reason to 102 and the description to 'OVERLIMIT TRANSACTION'.",
+     "tokens": 9872,
+     "seconds": 78.25,
+     "tool_calls": 4,
+     "answer": "CBTRN02C decides that a transaction is over the credit limit in the paragraph 1500-B-LOOKUP-ACCT (lines 393-422). It reads the account file and computes a temporary balance (WS-TEMP-BAL) by adding the transaction amount (DALYTRAN-AMT) to the current cycle credit balance (ACCT-CURR-CYC-CREDIT) minus the current cycle debit balance (ACCT-CURR-CYC-DEBIT). If the computed balance (WS-TEMP-BAL) exceeds the account credit limit (ACCT-CREDIT-LIMIT), it sets WS-VALIDATION-FAIL-REASON to 102 and WS-VALIDATION-FAIL-REASON-DESC to 'OVERLIMIT TRANSACTION'.",
      "citations": [
       {
        "program": "CBTRN02C",
@@ -1560,7 +1430,7 @@
       }
      ],
      "error": null,
-     "wait": 60.45
+     "wait": 78.27
     },
     {
      "id": "CBTRN03C-03",
@@ -1569,15 +1439,20 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 13262,
-     "seconds": 86.8,
-     "tool_calls": 4,
-     "answer": "In CBTRN03C, the transaction record's date is compared with the report date range (WS-START-DATE and WS-END-DATE) to determine if the transaction should be included in the report. This comparison is not explicitly shown in the provided code snippets, but it is implied by the initialization and use of WS-START-DATE and WS-END-DATE in the context of the report generation process.",
+     "tokens": 27380,
+     "seconds": 266.05,
+     "tool_calls": 7,
+     "answer": "The code does not explicitly show which part of the transaction record is compared with the report date range.",
      "citations": [
       {
        "program": "CBTRN03C",
        "start_line": 220,
        "end_line": 243
+      },
+      {
+       "program": "CBTRN03C",
+       "start_line": 248,
+       "end_line": 272
       },
       {
        "program": "CBTRN03C",
@@ -1588,10 +1463,20 @@
        "program": "CBTRN03C",
        "start_line": 361,
        "end_line": 374
+      },
+      {
+       "program": "CBTRN03C",
+       "start_line": 376,
+       "end_line": 392
+      },
+      {
+       "program": "CBTRN03C",
+       "start_line": 466,
+       "end_line": 482
       }
      ],
      "error": null,
-     "wait": 86.81
+     "wait": 266.06
     },
     {
      "id": "COACTVWC-03",
@@ -1600,8 +1485,8 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 7088,
-     "seconds": 39.73,
+     "tokens": 9644,
+     "seconds": 47.95,
      "tool_calls": 3,
      "answer": "The message shown when the account ID is not an 11 digit number or is all zeros is 'Account Filter must be a non-zero 11 digit number'.",
      "citations": [
@@ -1609,10 +1494,15 @@
        "program": "COACTVWC",
        "start_line": 672,
        "end_line": 674
+      },
+      {
+       "program": "COACTVWC",
+       "start_line": 877,
+       "end_line": 887
       }
      ],
      "error": null,
-     "wait": 39.74
+     "wait": 47.96
     },
     {
      "id": "COADM01C-03",
@@ -1621,19 +1511,19 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 5097,
-     "seconds": 35.08,
-     "tool_calls": 3,
-     "answer": "When the option number is not valid, the admin menu shows the message 'This option is not installed ...' (line 276 of COADM01C).",
+     "tokens": 12707,
+     "seconds": 44.84,
+     "tool_calls": 4,
+     "answer": "The message shown when the option number is not valid is 'This option is not installed ...'.",
      "citations": [
       {
        "program": "COADM01C",
-       "start_line": 270,
-       "end_line": 284
+       "start_line": 273,
+       "end_line": 277
       }
      ],
      "error": null,
-     "wait": 35.09
+     "wait": 44.86
     },
     {
      "id": "COBIL00C-03",
@@ -1642,41 +1532,45 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6743,
-     "seconds": 93.29,
-     "tool_calls": 4,
-     "answer": "The confirm field of the bill payment screen in COBIL00C is not directly referenced or manipulated in the code. However, it is likely updated based on the outcome of the transaction processing, such as success or error messages. The field is implicitly set based on the response codes and messages generated during the transaction processing, such as normal responses, errors, or specific transaction statuses.",
+     "tokens": 22940,
+     "seconds": 334.16,
+     "tool_calls": 11,
+     "answer": "The code initializes the confirm field (CONFIRMI) to spaces but does not specify the values accepted directly. The acceptable values would be determined by the user interface and business logic of the application.",
      "citations": [
       {
        "program": "COBIL00C",
-       "start_line": 289,
-       "end_line": 301
-      },
-      {
-       "program": "COBIL00C",
-       "start_line": 306,
-       "end_line": 314
-      },
-      {
-       "program": "COBIL00C",
-       "start_line": 377,
-       "end_line": 403
-      },
-      {
-       "program": "COBIL00C",
-       "start_line": 510,
-       "end_line": 547
+       "start_line": 560,
+       "end_line": 566
       }
      ],
      "error": null,
-     "wait": 93.3
+     "wait": 334.17
     },
     {
      "id": "COCRDLIC-03",
+     "keywords_ok": false,
+     "keyword_groups_matched": "0/2",
+     "citation_hit": false,
      "correct": false,
-     "error": "server",
-     "detail": "APITimeoutError: Request timed out.",
-     "wait": 658.97
+     "citations_valid": 0.0,
+     "tokens": 12130,
+     "seconds": 44.83,
+     "tool_calls": 2,
+     "answer": "The keys that page the card list forward and backward in COCRDLIC are handled in paragraphs 9000-READ-FORWARD and 9100-READ-BACKWARDS. The forward paging uses EXEC CICS READNEXT to read the next record in the dataset, while the backward paging uses EXEC CICS READPREV to read the previous record.",
+     "citations": [
+      {
+       "program": "COCRDLIC",
+       "start_line": 1123,
+       "end_line": 1260
+      },
+      {
+       "program": "COCRDLIC",
+       "start_line": 1264,
+       "end_line": 1372
+      }
+     ],
+     "error": null,
+     "wait": 44.85
     },
     {
      "id": "COCRDSLC-03",
@@ -1685,36 +1579,55 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 12617,
-     "seconds": 100.65,
-     "tool_calls": 7,
-     "answer": "In COCRDSLC, the card detail screen accepts keys for account ID and card number. If the account ID or card number is not supplied, not numeric, or not the correct length, the program sets an error flag and moves zero values to the respective fields. For any other key, the program does not specify a specific action, but based on the structure, it likely returns to the main process or sends a message to the user indicating that the input is invalid.",
+     "tokens": 17679,
+     "seconds": 72.82,
+     "tool_calls": 4,
+     "answer": "The paragraph YYYY-STORE-PFKEY is not present in the provided code for COCRDSLC. However, the paragraph is referenced in the code, indicating that it should handle the storage of PF keys. Since the paragraph is not present, we cannot determine the exact keys accepted by the card detail screen or what happens with any other key from the provided code.",
      "citations": [
       {
        "program": "COCRDSLC",
-       "start_line": 608,
-       "end_line": 641
-      },
-      {
-       "program": "COCRDSLC",
-       "start_line": 647,
-       "end_line": 679
-      },
-      {
-       "program": "COCRDSLC",
-       "start_line": 685,
-       "end_line": 720
+       "start_line": 284,
+       "end_line": 285
       }
      ],
      "error": null,
-     "wait": 100.66
+     "wait": 72.83
     },
     {
      "id": "COCRDUPC-03",
+     "keywords_ok": true,
+     "keyword_groups_matched": "2/2",
+     "citation_hit": false,
      "correct": false,
-     "error": "server",
-     "detail": "InternalServerError: Error code: 500 - {'error': {'message': 'prediction aborted, token repeat limit reached', 'type': 'api_error', 'param': None, 'code': None}}",
-     "wait": 120.68
+     "citations_valid": 0.5,
+     "tokens": 14079,
+     "seconds": 56.68,
+     "tool_calls": 4,
+     "answer": "The allowed values for the card active status in COCRDUPC are 'Y' and 'N'.",
+     "citations": [
+      {
+       "program": "COCRDUPC",
+       "start_line": 845,
+       "end_line": 873
+      },
+      {
+       "program": "COCRDUPC",
+       "start_line": 948,
+       "end_line": 1028
+      },
+      {
+       "program": "COCRDUPC",
+       "start_line": 1420,
+       "end_line": 1493
+      },
+      {
+       "program": "COCRDUPC",
+       "start_line": 1498,
+       "end_line": 1520
+      }
+     ],
+     "error": null,
+     "wait": 56.69
     },
     {
      "id": "COMEN01C-03",
@@ -1723,85 +1636,45 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 11363,
-     "seconds": 52.16,
-     "tool_calls": 6,
-     "answer": "When a regular user chooses an admin-only option on the main menu, the program sets WS-MESSAGE to 'No access - Admin Only option... ' and then performs SEND-MENU-SCREEN to display the message to the user.",
+     "tokens": 13580,
+     "seconds": 206.91,
+     "tool_calls": 8,
+     "answer": "When a regular user chooses an admin-only option on the main menu, the message 'No access - Admin Only option...' is displayed.",
      "citations": [
       {
        "program": "COMEN01C",
        "start_line": 139,
        "end_line": 142
-      },
-      {
-       "program": "COMEN01C",
-       "start_line": 213,
-       "end_line": 220
       }
      ],
      "error": null,
-     "wait": 52.17
+     "wait": 206.92
     },
     {
      "id": "CORPT00C-03",
      "keywords_ok": false,
      "keyword_groups_matched": "0/3",
-     "citation_hit": true,
+     "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 8544,
-     "seconds": 82.14,
-     "tool_calls": 5,
-     "answer": "The Yearly report in CORPT00C covers the entire year, starting from January 01 of the current year to December 31 of the same year.",
+     "tokens": 6587,
+     "seconds": 28.12,
+     "tool_calls": 3,
+     "answer": "The code does not specify a date range for a yearly report. It initializes fields and populates header information but does not define the date range for yearly reports.",
      "citations": [
       {
        "program": "CORPT00C",
-       "start_line": 241,
-       "end_line": 254
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 255,
-       "end_line": 255
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 256,
-       "end_line": 300
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 301,
-       "end_line": 303
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 305,
-       "end_line": 327
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 462,
-       "end_line": 510
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 515,
-       "end_line": 535
+       "start_line": 633,
+       "end_line": 646
       },
       {
        "program": "CORPT00C",
        "start_line": 609,
        "end_line": 628
-      },
-      {
-       "program": "CORPT00C",
-       "start_line": 633,
-       "end_line": 646
       }
      ],
      "error": null,
-     "wait": 82.15
+     "wait": 28.13
     },
     {
      "id": "COSGN00C-03",
@@ -1810,42 +1683,32 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5867,
-     "seconds": 44.66,
+     "tokens": 6474,
+     "seconds": 36.43,
      "tool_calls": 3,
-     "answer": "When the user ID field is left empty, the message 'Please enter User ID ...' is displayed on the sign-on screen.",
+     "answer": "The message shown on the sign-on screen when the user ID field is left empty is 'Please enter User ID ...'.",
      "citations": [
       {
        "program": "COSGN00C",
-       "start_line": 120,
+       "start_line": 119,
        "end_line": 120
       }
      ],
      "error": null,
-     "wait": 44.67
+     "wait": 36.44
     },
     {
      "id": "COTRN00C-03",
-     "keywords_ok": true,
-     "keyword_groups_matched": "1/1",
-     "citation_hit": true,
-     "correct": true,
+     "keywords_ok": false,
+     "keyword_groups_matched": "0/1",
+     "citation_hit": false,
+     "correct": false,
      "citations_valid": 1.0,
-     "tokens": 8421,
-     "seconds": 86.68,
+     "tokens": 10601,
+     "seconds": 50.36,
      "tool_calls": 5,
-     "answer": "When a selection letter other than 'S' is chosen, the message 'Invalid selection. Valid value is S' is set to WS-MESSAGE (line 199). This message is then displayed on the screen when SEND-TRNLST-SCREEN is called (line 201).",
+     "answer": "The code does not show a specific message for a selection letter other than 'S'. There is no conditional check for different selection letters or error messages for unrecognized letters.",
      "citations": [
-      {
-       "program": "COTRN00C",
-       "start_line": 197,
-       "end_line": 202
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 201,
-       "end_line": 201
-      },
       {
        "program": "COTRN00C",
        "start_line": 527,
@@ -1853,7 +1716,7 @@
       }
      ],
      "error": null,
-     "wait": 86.68
+     "wait": 50.37
     },
     {
      "id": "COTRN01C-03",
@@ -1862,45 +1725,45 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6653,
-     "seconds": 52.03,
-     "tool_calls": 5,
+     "tokens": 7151,
+     "seconds": 38.66,
+     "tool_calls": 4,
      "answer": "When the transaction ID field is empty, the message 'Tran ID can NOT be empty...' is shown.",
      "citations": [
       {
        "program": "COTRN01C",
-       "start_line": 148,
+       "start_line": 147,
        "end_line": 150
       }
      ],
      "error": null,
-     "wait": 52.04
+     "wait": 38.67
     },
     {
      "id": "COTRN02C-03",
-     "keywords_ok": true,
-     "keyword_groups_matched": "1/1",
+     "keywords_ok": false,
+     "keyword_groups_matched": "0/1",
      "citation_hit": true,
-     "correct": true,
+     "correct": false,
      "citations_valid": 1.0,
-     "tokens": 15013,
-     "seconds": 65.36,
+     "tokens": 9704,
+     "seconds": 69.17,
      "tool_calls": 5,
-     "answer": "The original and processed dates must be in the format YYYY-MM-DD.",
+     "answer": "The code does not specify a specific format for the original and processed dates. It only checks if they are empty or contain low values.",
      "citations": [
       {
        "program": "COTRN02C",
-       "start_line": 355,
-       "end_line": 363
+       "start_line": 282,
+       "end_line": 293
       },
       {
        "program": "COTRN02C",
-       "start_line": 369,
-       "end_line": 378
+       "start_line": 353,
+       "end_line": 359
       }
      ],
      "error": null,
-     "wait": 65.38
+     "wait": 69.18
     },
     {
      "id": "COUSR00C-03",
@@ -1909,16 +1772,11 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 8704,
-     "seconds": 141.62,
+     "tokens": 9037,
+     "seconds": 71.39,
      "tool_calls": 5,
-     "answer": "In COUSR00C, the selection letters that can be typed next to a user in the list are not explicitly mentioned in the provided code snippets. However, based on the structure of the program, it appears that users can be selected by typing a number corresponding to their position in the list (1-10). Each selection goes to the POPULATE-USER-DATA paragraph, which populates the user data fields in the COUSR0AI map based on the selected index. The SEND-USRLST-SCREEN paragraph then sends the populated user data to the screen.",
+     "answer": "In COUSR00C, the user list screen is populated and sent to the user with SEND-USRLST-SCREEN. The user can type selection letters next to a user in the list, but the code does not specify which letters are valid or where they go. The code does not provide information on handling specific selection letters typed by the user.",
      "citations": [
-      {
-       "program": "COUSR00C",
-       "start_line": 384,
-       "end_line": 441
-      },
       {
        "program": "COUSR00C",
        "start_line": 522,
@@ -1926,22 +1784,27 @@
       },
       {
        "program": "COUSR00C",
-       "start_line": 506,
-       "end_line": 517
+       "start_line": 384,
+       "end_line": 441
       },
       {
        "program": "COUSR00C",
-       "start_line": 619,
-       "end_line": 648
+       "start_line": 562,
+       "end_line": 581
       },
       {
        "program": "COUSR00C",
-       "start_line": 653,
-       "end_line": 682
+       "start_line": 549,
+       "end_line": 557
+      },
+      {
+       "program": "COUSR00C",
+       "start_line": 98,
+       "end_line": 144
       }
      ],
      "error": null,
-     "wait": 141.63
+     "wait": 71.4
     },
     {
      "id": "COUSR01C-03",
@@ -1950,19 +1813,19 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 7159,
-     "seconds": 126.09,
-     "tool_calls": 5,
-     "answer": "In COUSR01C, the fields are checked in the following order: First Name, Last Name, User ID, Password, and User Type. The field checked first is the First Name (FNAMEI of COUSR1AI).",
+     "tokens": 6584,
+     "seconds": 53.61,
+     "tool_calls": 4,
+     "answer": "The fields are checked in the following order: First Name, Last Name, User ID, Password, and User Type. The first field checked is First Name.",
      "citations": [
       {
        "program": "COUSR01C",
-       "start_line": 118,
+       "start_line": 117,
        "end_line": 148
       }
      ],
      "error": null,
-     "wait": 126.11
+     "wait": 53.62
     },
     {
      "id": "COUSR02C-03",
@@ -1971,40 +1834,45 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 7239,
-     "seconds": 56.28,
-     "tool_calls": 5,
-     "answer": "When the user presses save without changing anything in COUSR02C, the message 'Please modify to update ...' is shown.",
+     "tokens": 7510,
+     "seconds": 34.12,
+     "tool_calls": 4,
+     "answer": "When the user presses save without changing anything, the message 'Please modify to update ...' is shown.",
      "citations": [
       {
        "program": "COUSR02C",
        "start_line": 239,
-       "end_line": 243
+       "end_line": 241
       }
      ],
      "error": null,
-     "wait": 56.3
+     "wait": 34.13
     },
     {
      "id": "COUSR03C-03",
-     "keywords_ok": true,
-     "keyword_groups_matched": "1/1",
-     "citation_hit": true,
-     "correct": true,
+     "keywords_ok": false,
+     "keyword_groups_matched": "0/1",
+     "citation_hit": false,
+     "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6588,
-     "seconds": 50.67,
-     "tool_calls": 5,
-     "answer": "After finding the user, before deleting, the message 'Press PF5 key to delete this user ...' is shown on the screen.",
+     "tokens": 6072,
+     "seconds": 32.87,
+     "tool_calls": 3,
+     "answer": "The message shown on the delete-user screen after finding the user, before deleting, is stored in WS-MESSAGE. The code does not specify a specific message for this scenario, but it does handle an error case where the user ID is empty or spaces (lines 177-181). If the user ID is valid, no error message is set, implying that the screen might show a default message or no message at all.",
      "citations": [
       {
        "program": "COUSR03C",
-       "start_line": 283,
-       "end_line": 285
+       "start_line": 177,
+       "end_line": 181
+      },
+      {
+       "program": "COUSR03C",
+       "start_line": 213,
+       "end_line": 225
       }
      ],
      "error": null,
-     "wait": 50.68
+     "wait": 32.88
     }
    ]
   },
@@ -2012,14 +1880,14 @@
    "people": 8,
    "planned": 24,
    "asked": 24,
-   "answered": 23,
-   "server_errors": 1,
+   "answered": 24,
+   "server_errors": 0,
    "format_errors": 0,
-   "p50": 138.3,
-   "p95": 287.9,
-   "per_minute": 1.41,
-   "correct": 9,
-   "citations_valid": 0.953,
+   "p50": 127.5,
+   "p95": 282.0,
+   "per_minute": 2.94,
+   "correct": 11,
+   "citations_valid": 1.0,
    "rows": [
     {
      "id": "CBACT01C-04",
@@ -2028,10 +1896,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 8518,
-     "seconds": 287.73,
+     "tokens": 11446,
+     "seconds": 247.53,
      "tool_calls": 5,
-     "answer": "CBACT01C calls COBDATFT at line 231 to reformat the reissue date.",
+     "answer": "CBACT01C calls the program 'COBDATFT' to reformat the reissue date.",
      "citations": [
       {
        "program": "CBACT01C",
@@ -2040,7 +1908,7 @@
       }
      ],
      "error": null,
-     "wait": 287.9
+     "wait": 247.66
     },
     {
      "id": "CBACT04C-04",
@@ -2049,10 +1917,10 @@
      "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 16105,
-     "seconds": 181.23,
+     "tokens": 8659,
+     "seconds": 134.75,
      "tool_calls": 5,
-     "answer": "When an account's disclosure group is not found, CBACT04C displays 'DISCLOSURE GROUP RECORD MISSING' and 'TRY WITH DEFAULT GROUP CODE'. It then reads the default disclosure group and uses the default interest rate for the account if the default group is found. If the default group is also not found, it displays an error message and abends the program.",
+     "answer": "When an account's disclosure group is not found, CBACT04C displays 'DISCLOSURE GROUP RECORD MISSING', tries with a default group code, and if the default group code also fails, it abends the program.",
      "citations": [
       {
        "program": "CBACT04C",
@@ -2061,12 +1929,12 @@
       },
       {
        "program": "CBACT04C",
-       "start_line": 443,
-       "end_line": 460
+       "start_line": 628,
+       "end_line": 632
       }
      ],
      "error": null,
-     "wait": 181.39
+     "wait": 134.87
     },
     {
      "id": "CBEXPORT-04",
@@ -2075,10 +1943,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 9246,
-     "seconds": 97.42,
+     "tokens": 10394,
+     "seconds": 108.15,
      "tool_calls": 5,
-     "answer": "The export sequence number of each record is produced by incrementing a working storage variable WS-SEQUENCE-COUNTER by 1 and then moving the value of WS-SEQUENCE-COUNTER to the EXPORT-SEQUENCE-NUM field in the export record. This is done in the paragraphs 2200-CREATE-CUSTOMER-EXP-REC, 3200-CREATE-ACCOUNT-EXP-REC, 4200-CREATE-XREF-EXPORT-RECORD, 5200-CREATE-TRAN-EXP-REC, and 5700-CREATE-CARD-EXPORT-RECORD.",
+     "answer": "The export sequence number of each record is produced by incrementing a sequence counter (WS-SEQUENCE-COUNTER) by 1 for each record type (customer, account, xref, transaction, card) and then moving this value to the EXPORT-SEQUENCE-NUM field.",
      "citations": [
       {
        "program": "CBEXPORT",
@@ -2107,7 +1975,7 @@
       }
      ],
      "error": null,
-     "wait": 97.56
+     "wait": 108.29
     },
     {
      "id": "CBIMPORT-04",
@@ -2116,14 +1984,14 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5457,
-     "seconds": 114.96,
+     "tokens": 6549,
+     "seconds": 70.73,
      "tool_calls": 3,
-     "answer": "CBIMPORT writes the error message 'Unknown record type encountered' to the ERROR-OUTPUT file when an unknown record type is encountered.",
+     "answer": "CBIMPORT writes the error message 'Unknown record type encountered' to the error file for an unknown record type.",
      "citations": [
       {
        "program": "CBIMPORT",
-       "start_line": 425,
+       "start_line": 427,
        "end_line": 434
       },
       {
@@ -2133,7 +2001,7 @@
       }
      ],
      "error": null,
-     "wait": 115.12
+     "wait": 70.85
     },
     {
      "id": "CBSTM03A-04",
@@ -2142,10 +2010,10 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 7142,
-     "seconds": 59.49,
+     "tokens": 10082,
+     "seconds": 114.37,
      "tool_calls": 5,
-     "answer": "CBSTM03A uses the GO TO statement to choose which file-open paragraph runs.",
+     "answer": "CBSTM03A uses a GO TO statement to choose which file-open paragraph runs.",
      "citations": [
       {
        "program": "CBSTM03A",
@@ -2154,7 +2022,7 @@
       }
      ],
      "error": null,
-     "wait": 59.64
+     "wait": 114.5
     },
     {
      "id": "CBTRN01C-04",
@@ -2163,19 +2031,19 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 13125,
-     "seconds": 189.34,
-     "tool_calls": 6,
-     "answer": "When the account is not found, CBTRN01C displays 'INVALID ACCOUNT NUMBER FOUND' and sets WS-ACCT-READ-STATUS to 4 (lines 245-247).",
+     "tokens": 18822,
+     "seconds": 281.86,
+     "tool_calls": 3,
+     "answer": "When the account is not found, CBTRN01C displays 'INVALID ACCOUNT NUMBER FOUND' on line 246 of the code. This message is part of the 3000-READ-ACCOUNT paragraph where the program checks for an invalid key during the read operation on the ACCOUNT-FILE.",
      "citations": [
       {
        "program": "CBTRN01C",
-       "start_line": 245,
-       "end_line": 247
+       "start_line": 246,
+       "end_line": 246
       }
      ],
      "error": null,
-     "wait": 189.46
+     "wait": 282.01
     },
     {
      "id": "CBTRN02C-04",
@@ -2184,41 +2052,46 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 8385,
-     "seconds": 139.77,
-     "tool_calls": 3,
-     "answer": "A transaction is rejected because of the account expiration date in CBTRN02C when the condition ACCT-EXPIRAION-DATE >= DALYTRAN-ORIG-TS (1:10) is not met. If the transaction origin timestamp is later than the account expiration date, the program sets WS-VALIDATION-FAIL-REASON to 103 and WS-VALIDATION-FAIL-REASON-DESC to 'TRANSACTION RECEIVED AFTER ACCT EXPIRATION'. The rejected transaction is then written to the DALYREJS-FILE.",
+     "tokens": 9874,
+     "seconds": 161.06,
+     "tool_calls": 5,
+     "answer": "In CBTRN02C, a transaction is rejected because of the account expiration date when the condition ACCT-EXPIRAION-DATE >= DALYTRAN-ORIG-TS (1:10) is not met, which is checked in paragraph 1500-B-LOOKUP-ACCT (line 414). If the transaction date is after the account expiration date, the program sets WS-VALIDATION-FAIL-REASON to 103 and WS-VALIDATION-FAIL-REASON-DESC to 'TRANSACTION RECEIVED AFTER ACCT EXPIRATION' (lines 417-419). The transaction is then written to the rejection file in paragraph 2500-WRITE-REJECT-REC (line 446) if the validation fails.",
      "citations": [
       {
        "program": "CBTRN02C",
-       "start_line": 414,
-       "end_line": 420
+       "start_line": 393,
+       "end_line": 422
       },
       {
        "program": "CBTRN02C",
-       "start_line": 250,
-       "end_line": 250
+       "start_line": 446,
+       "end_line": 465
       },
       {
        "program": "CBTRN02C",
-       "start_line": 370,
-       "end_line": 378
+       "start_line": 707,
+       "end_line": 711
+      },
+      {
+       "program": "CBTRN02C",
+       "start_line": 714,
+       "end_line": 727
       }
      ],
      "error": null,
-     "wait": 139.92
+     "wait": 161.2
     },
     {
      "id": "CBTRN03C-04",
      "keywords_ok": false,
-     "keyword_groups_matched": "0/2",
+     "keyword_groups_matched": "1/2",
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 8305,
-     "seconds": 130.14,
-     "tool_calls": 5,
-     "answer": "CBTRN03C prints an account total when it processes the account totals in the WRITE-ACCOUNT-TOTALS paragraph. It moves the WS-ACCOUNT-TOTAL to the report file record and writes it to the report file using the WRITE-REPORT-REC paragraph. This happens after processing each account's transactions and before moving to the next account or page total.",
+     "tokens": 8795,
+     "seconds": 145.49,
+     "tool_calls": 3,
+     "answer": "CBTRN03C prints an account total when it processes the account totals in the 1120-WRITE-ACCOUNT-TOTALS paragraph. Specifically, it moves the WS-ACCOUNT-TOTAL to the FD-REPTFILE-REC and then performs the 1111-WRITE-REPORT-REC paragraph to write the record to the REPORT-FILE.",
      "citations": [
       {
        "program": "CBTRN03C",
@@ -2229,10 +2102,15 @@
        "program": "CBTRN03C",
        "start_line": 343,
        "end_line": 359
+      },
+      {
+       "program": "CBTRN03C",
+       "start_line": 274,
+       "end_line": 290
       }
      ],
      "error": null,
-     "wait": 130.28
+     "wait": 145.65
     },
     {
      "id": "COACTVWC-04",
@@ -2241,10 +2119,10 @@
      "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 10737,
-     "seconds": 165.9,
-     "tool_calls": 3,
-     "answer": "COACTVWC reads three files in order to show one account: CXACAIX, ACCTDAT, and CUSTDAT. The relevant code shows that it reads ACCTDAT and CUSTDAT after CXACAIX.",
+     "tokens": 15491,
+     "seconds": 194.94,
+     "tool_calls": 4,
+     "answer": "COACTVWC reads three files in order to show one account: CXACAIX, ACCTDAT, and CUSTDAT. Specifically, it performs the following reads:\n\n1. CXACAIX (line 727)\n2. ACCTDAT (line 776)\n3. CUSTDAT (line 826)",
      "citations": [
       {
        "program": "COACTVWC",
@@ -2253,48 +2131,43 @@
       },
       {
        "program": "COACTVWC",
+       "start_line": 723,
+       "end_line": 735
+      },
+      {
+       "program": "COACTVWC",
        "start_line": 774,
-       "end_line": 820
+       "end_line": 782
       },
       {
        "program": "COACTVWC",
        "start_line": 825,
-       "end_line": 869
+       "end_line": 828
       }
      ],
      "error": null,
-     "wait": 165.92
+     "wait": 194.95
     },
     {
      "id": "COADM01C-04",
      "keywords_ok": false,
-     "keyword_groups_matched": "0/3",
-     "citation_hit": false,
+     "keyword_groups_matched": "1/3",
+     "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 23491,
-     "seconds": 311.83,
-     "tool_calls": 6,
-     "answer": "In COADM01C, the checks that make an admin menu option invalid are not explicitly defined within the program itself. However, similar checks are found in other programs such as COPAUS0C and COTRTUPC, where 'Invalid selection' and 'Invalid key pressed' messages are used to indicate an invalid option. These checks are likely implemented in COADM01C as well, but the specific logic is not visible in the provided code snippets.",
+     "tokens": 21292,
+     "seconds": 284.7,
+     "tool_calls": 8,
+     "answer": "In COADM01C, the three checks that make an admin menu option invalid are:\n1. If the selected option is not numeric (line 131).\n2. If the selected option is greater than the count of available options (line 132).\n3. If the selected option is zero (line 133).\nIf any of these conditions are met, the error flag is set to 'Y', an error message is set, and the menu screen is sent again (lines 134-137).",
      "citations": [
       {
-       "program": "COPAUS0C",
-       "start_line": 328,
-       "end_line": 328
-      },
-      {
-       "program": "COTRTUPC",
-       "start_line": 172,
-       "end_line": 172
-      },
-      {
-       "program": "COTRTUPC",
-       "start_line": 194,
-       "end_line": 194
+       "program": "COADM01C",
+       "start_line": 119,
+       "end_line": 158
       }
      ],
      "error": null,
-     "wait": 311.85
+     "wait": 284.71
     },
     {
      "id": "COBIL00C-04",
@@ -2303,10 +2176,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6895,
-     "seconds": 99.95,
-     "tool_calls": 3,
-     "answer": "When the confirm field has a value other than 'Y' or 'N', the message 'Invalid value. Valid values are (Y/N)...' is shown.",
+     "tokens": 9217,
+     "seconds": 157.0,
+     "tool_calls": 5,
+     "answer": "When the confirm field has a value other than Y or N, the message 'Invalid value. Valid values are (Y/N)...' is shown.",
      "citations": [
       {
        "program": "COBIL00C",
@@ -2315,7 +2188,7 @@
       }
      ],
      "error": null,
-     "wait": 99.97
+     "wait": 157.01
     },
     {
      "id": "COCRDLIC-04",
@@ -2324,45 +2197,45 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 7309,
-     "seconds": 90.7,
-     "tool_calls": 2,
-     "answer": "In the COCRDLIC program, users can type 'S' or 'U' next to a card row. 'S' likely signifies some form of selection or action on the card, while 'U' might indicate an update or modification. If more than one action is selected, the program sets WS-MORE-THAN-1-ACTION to TRUE and replaces the action codes with '1'. Any other input will set INPUT-ERROR to TRUE and mark the row with an error code.",
+     "tokens": 10088,
+     "seconds": 121.68,
+     "tool_calls": 3,
+     "answer": "In COCRDLIC, a user can type 'S' or 'U' next to a card row. 'S' is for selecting a record for detail view, and 'U' is for updating the record. If more than one record is selected for an action, an error is set and the user is prompted to select only one record.",
      "citations": [
       {
        "program": "COCRDLIC",
        "start_line": 1073,
        "end_line": 1117
+      },
+      {
+       "program": "COCRDLIC",
+       "start_line": 1036,
+       "end_line": 1067
       }
      ],
      "error": null,
-     "wait": 90.71
+     "wait": 121.7
     },
     {
      "id": "COCRDSLC-04",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 10558,
-     "seconds": 207.37,
-     "tool_calls": 4,
-     "answer": "The code does not explicitly show a message for when the account number is blank. However, it sets INPUT-ERROR to TRUE and FLG-ACCTFILTER-BLANK to TRUE when the account number is blank. If WS-RETURN-MSG-OFF is not set, it moves a message to WS-RETURN-MSG indicating an error, but this message is for when the account number is not numeric or not 11 characters, not specifically for when it is blank.",
+     "tokens": 15030,
+     "seconds": 176.48,
+     "tool_calls": 6,
+     "answer": "\"Account number not provided\"",
      "citations": [
       {
        "program": "COCRDSLC",
-       "start_line": 647,
-       "end_line": 683
-      },
-      {
-       "program": "COCRDSLC",
-       "start_line": 838,
-       "end_line": 848
+       "start_line": 657,
+       "end_line": 658
       }
      ],
      "error": null,
-     "wait": 207.38
+     "wait": 176.49
     },
     {
      "id": "COCRDUPC-04",
@@ -2371,24 +2244,24 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 9245,
-     "seconds": 137.11,
-     "tool_calls": 5,
-     "answer": "COCRDUPC accepts expiry months and years that are numeric and within the range of 1 to 12 for the month and a valid year for the year. If the input is not supplied, it is considered an error. (COCRDUPC, 877, 912) (COCRDUPC, 913, 947)",
+     "tokens": 11388,
+     "seconds": 87.59,
+     "tool_calls": 2,
+     "answer": "COCRDUPC accepts expiry months between 1 and 12, and expiry years between 1950 and 2099.",
      "citations": [
       {
        "program": "COCRDUPC",
-       "start_line": 877,
-       "end_line": 912
+       "start_line": 898,
+       "end_line": 900
       },
       {
        "program": "COCRDUPC",
-       "start_line": 913,
-       "end_line": 947
+       "start_line": 934,
+       "end_line": 936
       }
      ],
      "error": null,
-     "wait": 137.13
+     "wait": 87.6
     },
     {
      "id": "COMEN01C-04",
@@ -2397,29 +2270,19 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 6226,
-     "seconds": 135.92,
-     "tool_calls": 3,
-     "answer": "In the COMEN01C program, the main menu options are built in the BUILD-MENU-OPTIONS paragraph, where each option is assigned to a specific variable (OPTN001O, OPTN002O, etc.). The SEND-MENU-SCREEN paragraph then sends the menu to the screen. The main menu logic is in the MAIN-PARA paragraph, where it evaluates the user input (EIBAID) and processes it accordingly. If an option is for admins only, it would be controlled by checking the user's role in the COMMAREA before building or displaying the menu option.",
+     "tokens": 14788,
+     "seconds": 187.89,
+     "tool_calls": 4,
+     "answer": "The main menu in COMEN01C determines if an option is for admins only by moving a message like 'No access - Admin Only option... ' to a variable when the user selects an admin-only option. This happens at line 140 of COMEN01C.",
      "citations": [
       {
        "program": "COMEN01C",
-       "start_line": 262,
-       "end_line": 303
-      },
-      {
-       "program": "COMEN01C",
-       "start_line": 208,
-       "end_line": 220
-      },
-      {
-       "program": "COMEN01C",
-       "start_line": 75,
-       "end_line": 110
+       "start_line": 140,
+       "end_line": 140
       }
      ],
      "error": null,
-     "wait": 135.94
+     "wait": 187.9
     },
     {
      "id": "CORPT00C-04",
@@ -2428,10 +2291,10 @@
      "citation_hit": true,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 5925,
-     "seconds": 123.74,
+     "tokens": 6856,
+     "seconds": 139.26,
      "tool_calls": 3,
-     "answer": "In CORPT00C, the report screen starts the batch report by confirming the report name and then submitting the job to the intrdr. The JCL is sent to the TDQ (Transaction Data Queue) named 'JOBS' via the WRITEQ CICS command in the WIRTE-JOBSUB-TDQ paragraph. The JCL is read from the JOB-LINES array and written to the queue one record at a time until an EOF marker or blank line is encountered.",
+     "answer": "The report screen starts the batch report by confirming the print request and then writing the JCL records to a transaction definition queue (TDQ) named 'JOBS'. The JCL is sent to the TDQ in the WIRTE-JOBSUB-TDQ paragraph (CORPT00C, 515, 535).",
      "citations": [
       {
        "program": "CORPT00C",
@@ -2450,7 +2313,7 @@
       }
      ],
      "error": null,
-     "wait": 123.76
+     "wait": 139.27
     },
     {
      "id": "COSGN00C-04",
@@ -2459,10 +2322,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 5977,
-     "seconds": 114.21,
+     "tokens": 6459,
+     "seconds": 98.86,
      "tool_calls": 3,
-     "answer": "When the password field is left empty, the sign-on screen shows the message 'Please enter Password ...'.",
+     "answer": "The message shown on the sign-on screen when the password field is left empty is 'Please enter Password ...'.",
      "citations": [
       {
        "program": "COSGN00C",
@@ -2471,43 +2334,28 @@
       }
      ],
      "error": null,
-     "wait": 114.22
+     "wait": 98.87
     },
     {
      "id": "COTRN00C-04",
-     "keywords_ok": false,
-     "keyword_groups_matched": "0/1",
-     "citation_hit": false,
-     "correct": false,
-     "citations_valid": 0.75,
-     "tokens": 16774,
-     "seconds": 257.08,
-     "tool_calls": 6,
-     "answer": "The code does not contain a specific validation or error message for non-numeric transaction IDs.",
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
+     "citations_valid": 1.0,
+     "tokens": 10223,
+     "seconds": 115.55,
+     "tool_calls": 5,
+     "answer": "The message shown when the transaction ID typed to search is not a number is 'Tran ID must be Numeric ...'.",
      "citations": [
       {
        "program": "COTRN00C",
-       "start_line": 381,
-       "end_line": 445
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 527,
-       "end_line": 549
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 554,
-       "end_line": 562
-      },
-      {
-       "program": "COTRN00C",
-       "start_line": 567,
-       "end_line": 586
+       "start_line": 214,
+       "end_line": 215
       }
      ],
      "error": null,
-     "wait": 257.1
+     "wait": 115.56
     },
     {
      "id": "COTRN01C-04",
@@ -2516,8 +2364,8 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6736,
-     "seconds": 160.07,
+     "tokens": 7334,
+     "seconds": 123.44,
      "tool_calls": 5,
      "answer": "When the transaction ID does not exist, the message 'Transaction ID NOT found...' is shown.",
      "citations": [
@@ -2528,45 +2376,49 @@
       }
      ],
      "error": null,
-     "wait": 160.08
+     "wait": 123.45
     },
     {
      "id": "COTRN02C-04",
      "keywords_ok": false,
      "keyword_groups_matched": "0/2",
-     "citation_hit": true,
+     "citation_hit": false,
      "correct": false,
-     "citations_valid": 0.6666666666666666,
-     "tokens": 24089,
-     "seconds": 178.48,
-     "tool_calls": 5,
-     "answer": "If the user types only an account ID and no card number, the program will attempt to read the card number from the CXACAIX file using the account ID. If the card number is not found or is invalid, the program will set the card number field to blank and display an error message indicating that the card number must be numeric. The transaction will not be added to the TRANSACT file until all required fields, including the card number, are valid and entered.",
+     "citations_valid": 1.0,
+     "tokens": 19950,
+     "seconds": 207.91,
+     "tool_calls": 6,
+     "answer": "If the user types only an account ID and no card number, the program will set the WS-ERR-FLG to 'Y', set WS-MESSAGE to 'Account or Card Number must be entered...', and perform SEND-TRNADD-SCREEN to display the error message.",
      "citations": [
       {
        "program": "COTRN02C",
-       "start_line": 193,
+       "start_line": 224,
        "end_line": 230
-      },
-      {
-       "program": "COTRN02C",
-       "start_line": 235,
-       "end_line": 437
-      },
-      {
-       "program": "COTRN02C",
-       "start_line": 442,
-       "end_line": 466
       }
      ],
      "error": null,
-     "wait": 178.5
+     "wait": 207.92
     },
     {
      "id": "COUSR00C-04",
-     "correct": false,
-     "error": "server",
-     "detail": "APITimeoutError: Request timed out.",
-     "wait": 653.54
+     "keywords_ok": true,
+     "keyword_groups_matched": "1/1",
+     "citation_hit": true,
+     "correct": true,
+     "citations_valid": 1.0,
+     "tokens": 8989,
+     "seconds": 127.52,
+     "tool_calls": 5,
+     "answer": "Invalid selection. Valid values are U and D",
+     "citations": [
+      {
+       "program": "COUSR00C",
+       "start_line": 211,
+       "end_line": 214
+      }
+     ],
+     "error": null,
+     "wait": 127.53
     },
     {
      "id": "COUSR01C-04",
@@ -2575,19 +2427,19 @@
      "citation_hit": false,
      "correct": false,
      "citations_valid": 1.0,
-     "tokens": 9273,
-     "seconds": 143.42,
-     "tool_calls": 5,
+     "tokens": 5773,
+     "seconds": 71.5,
+     "tool_calls": 2,
      "answer": "The add-user screen in COUSR01C writes the new user to the USRSEC file.",
      "citations": [
       {
        "program": "COUSR01C",
        "start_line": 240,
-       "end_line": 248
+       "end_line": 246
       }
      ],
      "error": null,
-     "wait": 143.44
+     "wait": 71.51
     },
     {
      "id": "COUSR02C-04",
@@ -2595,25 +2447,25 @@
      "keyword_groups_matched": "1/1",
      "citation_hit": true,
      "correct": true,
-     "citations_valid": 0.5,
-     "tokens": 6108,
-     "seconds": 126.46,
-     "tool_calls": 2,
-     "answer": "In the UPDATE-USER-INFO paragraph, the program checks if any of the fields (FNAMEI, LNAMEI, PASSWDI, USRTYPEI) have been modified compared to the existing record in the USRSEC file. If any of these fields are different, it sets USR-MODIFIED-YES to TRUE. If USR-MODIFIED-YES is TRUE, it performs the UPDATE-USER-SEC-FILE paragraph to update the user record in the USRSEC file. If no changes were made, it displays a message asking the user to modify something to update the record.",
+     "citations_valid": 1.0,
+     "tokens": 7246,
+     "seconds": 90.6,
+     "tool_calls": 3,
+     "answer": "The update-user screen in COUSR02C decides whether anything was changed by checking the value of USR-MODIFIED-YES. If USR-MODIFIED-YES is set to TRUE, it means that at least one of the fields (First Name, Last Name, Password, User Type) was modified compared to the existing record in the USRSEC file. If no changes were made, USR-MODIFIED-YES remains FALSE, and the screen displays a message asking the user to modify something to proceed with the update.",
      "citations": [
       {
        "program": "COUSR02C",
-       "start_line": 177,
-       "end_line": 245
+       "start_line": 216,
+       "end_line": 243
       },
       {
        "program": "COUSR02C",
-       "start_line": 358,
-       "end_line": 390
+       "start_line": 266,
+       "end_line": 278
       }
      ],
      "error": null,
-     "wait": 126.48
+     "wait": 90.62
     },
     {
      "id": "COUSR03C-04",
@@ -2622,10 +2474,10 @@
      "citation_hit": true,
      "correct": true,
      "citations_valid": 1.0,
-     "tokens": 6197,
-     "seconds": 138.3,
-     "tool_calls": 5,
-     "answer": "The message confirming that a user was deleted is constructed in the DELETE-USER-SEC-FILE paragraph, specifically on line 321 where it strings together 'User ' followed by the user ID and ' has been deleted ...' into WS-MESSAGE. This message is then sent to the user interface in the SEND-USRDEL-SCREEN paragraph.",
+     "tokens": 6381,
+     "seconds": 83.3,
+     "tool_calls": 3,
+     "answer": "The message confirming that a user was deleted is constructed in the DELETE-USER-SEC-FILE paragraph, specifically on line 321 where it strings together 'User ', the user ID, and ' has been deleted ...' into WS-MESSAGE. This message is then sent to the user via the SEND-USRDEL-SCREEN paragraph.",
      "citations": [
       {
        "program": "COUSR03C",
@@ -2639,12 +2491,12 @@
       },
       {
        "program": "COUSR03C",
-       "start_line": 341,
-       "end_line": 344
+       "start_line": 243,
+       "end_line": 262
       }
      ],
      "error": null,
-     "wait": 138.31
+     "wait": 83.32
     }
    ]
   }
