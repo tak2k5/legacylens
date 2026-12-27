@@ -33,3 +33,5 @@ các mức. Độ đúng của hỏi đáp xem ở `eval_qa.md`.
 Cách đo: mỗi người ảo hỏi liên tục, xong câu này hỏi ngay câu khác. Mỗi mức dùng một câu của mỗi chương trình trong
 `onboarding/ngan_hang.jsonl`, và không câu nào lặp lại ở mức khác. Lần gọi lỗi không được thử lại. Mỗi mức chỉ có
 vài chục câu, nên p95 gần như là câu chậm nhất trong các câu trả lời được.
+
+Code của phép đo này nằm ở tag `ban-day-du`.

@@ -1,6 +1,7 @@
 # Kết quả chi tiết và cách chấm
 
-Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Lệnh `make readme` tự chép số từ `reports/` vào đây.
+Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Báo cáo gốc nằm trong `reports/`, các lần đo cũ ở `reports/cu/`.
+Stress test và bảng so sánh trước và sau được đo bằng code ở tag `ban-day-du`.
 
 ## Kết quả
 
@@ -25,7 +26,7 @@ Agent (chỉ điền số tự đo trên CardDemo, báo cáo gốc nằm trong `
 | Trích dẫn qua kiểm tra | 98.6% (291/295 rule gốc của mô hình, trước khi lọc và gộp) |
 | Token và thời gian mỗi chương trình | 18003 token, 356.5 giây (mô hình qwen2.5:14b-instruct) |
 | Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 11/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
-| Stress test (`make stress`) | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([reports/stress.md](../reports/stress.md)) |
+| Stress test | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([reports/stress.md](../reports/stress.md)) |
 | Câu hỏi bẫy (`make trap`) | Không bị lừa 34/40 câu, tôi đọc lại từng câu ([reports/cau_bay.md](../reports/cau_bay.md)) |
 
 ### Các lần thử
@@ -79,7 +80,8 @@ khách quan là dòng đầu: 4 chương trình chọn ngẫu nhiên, gán nhãn
 
 Đổi lại, recall trên chương trình mới giảm từ 79.3% xuống 62.1%, chủ yếu vì vài quyết định khác nhau trong cùng một khối
 bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng không, không xét câu chữ. Rule gốc của mô hình nằm trong
-`reports/rules_lan4/`; chạy lại bảng này không cần mô hình: `make refine rule-report RAW=reports/rules_lan4`.
+`reports/rules_lan4/`; chấm lại không cần mô hình: `make refine eval RAW=reports/rules_lan4`,
+hoặc `make eval PRED=reports/rules_lan4` để xem điểm trước khi lọc.
 Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qua bước lọc.
 
 ## Cách chấm

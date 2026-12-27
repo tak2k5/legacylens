@@ -47,7 +47,7 @@ flowchart LR
 1. **Vẽ bản đồ.** Một chương trình thông thường, không dùng AI, đọc toàn bộ code và ghi lại phần nào gọi phần nào, dùng dữ liệu gì.
 2. **AI đọc.** Nhờ bản đồ, AI chỉ mở những đoạn liên quan thay vì đọc hết 22.904 dòng.
 3. **Kiểm tra bằng chứng.** Dòng code AI chỉ ra phải có thật và có nhắc tới điều AI nói. Không đạt thì bị đánh dấu.
-4. **Trả kết quả.** Người dùng nhận câu trả lời, hoặc một bản tài liệu viết lại bằng tiếng Việt, Nhật hoặc Anh.
+4. **Trả kết quả.** Người dùng nhận câu trả lời, hoặc một bản tài liệu viết lại bằng tiếng Việt hoặc tiếng Anh.
 
 ## Kết quả
 
@@ -128,7 +128,7 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 ```bash
 make install    # thư viện
 make data       # tải CardDemo, ghim commit 59cc6c2; repo không chứa mã CardDemo
-make test       # 103 test offline, không gọi mô hình
+make test       # 94 test offline, không gọi mô hình
 make ui         # giao diện, cổng 8501
 make ask Q="Where is the password checked?"   # cần mô hình: notebooks/colab_llm.ipynb, rồi điền .env
 ```

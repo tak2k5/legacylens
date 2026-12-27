@@ -1,15 +1,17 @@
 # Chạy, cấu trúc và mở rộng
 
+Bản đầy đủ trước khi dọn gọn, gồm code stress test và tài liệu tiếng Nhật, nằm ở tag `ban-day-du`.
+
 ## Chạy
 
 Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct (hoặc Qwen3 8B) chạy
 bằng Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Phần chạy lâu có thể chạy trên Kaggle bằng
-Save & Run All (`notebooks/kaggle_tat_ca.ipynb`: stress test, câu hỏi bẫy, hỏi đáp; `notebooks/kaggle_trich_rule.ipynb`: trích rule). Code gọi qua API kiểu
+Save & Run All (`notebooks/kaggle_tat_ca.ipynb`: câu hỏi bẫy, hỏi đáp; `notebooks/kaggle_trich_rule.ipynb`: trích rule). Code gọi qua API kiểu
 OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phải sửa.
 
 ```bash
 make install            # thư viện
-make test               # 103 test offline, LLM giả lập, vài giây (4 test cần `make data`)
+make test               # 94 test offline, LLM giả lập, vài giây (4 test cần `make data`)
 make data               # tải CardDemo
 make stats graph        # thống kê + reports/graph.json, reports/graph.mmd
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
@@ -18,11 +20,10 @@ cp .env.example .env    # dán 4 dòng LLM_ mà notebook Colab in ra (hoặc đ�
 make ask Q="Where is the password checked?"  # thử nối mô hình
 make extract PROGS="CBTRN02C COSGN00C"   # agent trích rule -> out/rules/, chi phí -> reports/runs.jsonl
 make extract PROGS=CBTRN02C ARGS="--mode chunks"   # phân tích tĩnh chọn đoạn, mô hình giải thích từng đoạn
-make eval               # reports/eval.md
+make refine eval RAW=reports/rules_lan4   # lọc lại rule của lần 4 rồi chấm, không cần mô hình -> reports/eval.md, eval_moi.md
 make eval-qa            # agent trả lời 20 câu onboarding -> reports/eval_qa.md
-make doc PROGS="CBTRN02C" ARGS=--translate   # docs/generated/CBTRN02C.vi.md và .ja.md
+make doc PROGS="CBTRN02C" ARGS=--translate   # docs/generated/CBTRN02C.vi.md
 make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
-make stress             # 1, 2, 4, 8 người hỏi cùng lúc: thời gian chờ, câu mỗi phút, lỗi
 make trap               # 40 câu hỏi bẫy: agent có bịa hay bị lừa không (trap-review để người quyết định)
 make ui                 # giao diện, cổng 8501
 make mcp                # máy chủ MCP cho Claude Code, Copilot, Cursor
@@ -60,15 +61,11 @@ src/legacylens/
   evaluate.py   precision, recall, F1 so với nhãn tay
   qa.py         chấm câu trả lời onboarding
   answers.py    lưu câu trả lời của agent để hỏi lại thì có ngay
-  docgen.py     tài liệu thiết kế vi / ja / en
+  docgen.py     tài liệu thiết kế vi / en
   mcp_server.py các tool qua MCP cho trợ lý lập trình
-  stress.py     stress test: nhiều người hỏi cùng lúc
   trap.py       câu hỏi bẫy: agent có bịa hay bị lừa không
-  compare.py    bảng trước và sau khi sửa agent
-  rulereport.py bảng trước và sau khi lọc rule, chương trình cũ và mới
   exam.py       bài kiểm tra bấm giờ, rút đề ngẫu nhiên
   blind.py      người chấm từng câu, trộn lẫn, không biết câu nào có LegacyLens
-  readme.py     chép số đo vào README và docs/KET_QUA.md
   cli.py        lệnh dòng lệnh
 app.py          giao diện Streamlit
 gold/           nhãn tay
