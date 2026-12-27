@@ -1,0 +1,272 @@
+{
+  "program": "COSGN00C",
+  "purpose": "The program COSGN00C handles user sign-on processes by reading user security information and sending the appropriate sign-on screens or plain text responses to the user. It also transfers control to other programs based on user actions, ensuring secure and efficient user authentication and interaction.",
+  "rules": [
+    {
+      "id": "COSGN00C-R1",
+      "program": "COSGN00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "validation",
+      "summary": "If no input is received, initialize the COMMAREA and set USERIDL to -1.",
+      "condition": "EIBCALEN = 0",
+      "outcome": "MOVE LOW-VALUES TO COSGN0AO, MOVE -1 TO USERIDL OF COSGN0AI, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "EIBCALEN",
+        "COSGN0AO",
+        "USERIDL",
+        "SEND-SIGNON-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 80,
+          "end_line": 83
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R2",
+      "program": "COSGN00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the DFHENTER key is pressed, process the enter key.",
+      "condition": "EIBAID = DFHENTER",
+      "outcome": "PERFORM PROCESS-ENTER-KEY",
+      "fields": [
+        "EIBAID",
+        "PROCESS-ENTER-KEY"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 86,
+          "end_line": 87
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R3",
+      "program": "COSGN00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the DFHPF3 key is pressed, display a thank you message.",
+      "condition": "EIBAID = DFHPF3",
+      "outcome": "MOVE CCDA-MSG-THANK-YOU TO WS-MESSAGE, PERFORM SEND-PLAIN-TEXT",
+      "fields": [
+        "EIBAID",
+        "CCDA-MSG-THANK-YOU",
+        "WS-MESSAGE",
+        "SEND-PLAIN-TEXT"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 88,
+          "end_line": 90
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R4",
+      "program": "COSGN00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "validation",
+      "summary": "If an invalid key is pressed, set an error flag and display an invalid key message.",
+      "condition": "EIBAID NOT IN (DFHENTER, DFHPF3)",
+      "outcome": "MOVE 'Y' TO WS-ERR-FLG, MOVE CCDA-MSG-INVALID-KEY TO WS-MESSAGE, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "EIBAID",
+        "WS-ERR-FLG",
+        "CCDA-MSG-INVALID-KEY",
+        "WS-MESSAGE",
+        "SEND-SIGNON-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 91,
+          "end_line": 94
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R5",
+      "program": "COSGN00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "User ID must be entered.",
+      "condition": "USERIDI OF COSGN0AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Please enter User ID ...', USERIDL OF COSGN0AI = -1, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "USERIDI OF COSGN0AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "USERIDL OF COSGN0AI"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 118,
+          "end_line": 122
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R6",
+      "program": "COSGN00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Password must be entered.",
+      "condition": "PASSWDI OF COSGN0AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Please enter Password ...', PASSWDL OF COSGN0AI = -1, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "PASSWDI OF COSGN0AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "PASSWDL OF COSGN0AI"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 123,
+          "end_line": 127
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R7",
+      "program": "COSGN00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "If no errors, proceed to read user security file.",
+      "condition": "NOT ERR-FLG-ON",
+      "outcome": "PERFORM READ-USER-SEC-FILE",
+      "fields": [
+        "ERR-FLG-ON"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 138,
+          "end_line": 140
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R8",
+      "program": "COSGN00C",
+      "paragraph": "READ-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "A user's password must match the stored password.",
+      "condition": "WS-RESP-CD = 0 AND SEC-USR-PWD = WS-USER-PWD",
+      "outcome": "MOVE WS-TRANID TO CDEMO-FROM-TRANID, MOVE WS-PGMNAME TO CDEMO-FROM-PROGRAM, MOVE WS-USER-ID TO CDEMO-USER-ID, MOVE SEC-USR-TYPE TO CDEMO-USER-TYPE, MOVE ZEROS TO CDEMO-PGM-CONTEXT, IF CDEMO-USRTYP-ADMIN THEN XCTL TO COADM01C ELSE XCTL TO COMEN01C",
+      "fields": [
+        "WS-RESP-CD",
+        "SEC-USR-PWD",
+        "WS-USER-PWD",
+        "WS-TRANID",
+        "WS-PGMNAME",
+        "WS-USER-ID",
+        "SEC-USR-TYPE",
+        "CDEMO-FROM-TRANID",
+        "CDEMO-FROM-PROGRAM",
+        "CDEMO-USER-ID",
+        "CDEMO-USER-TYPE",
+        "CDEMO-PGM-CONTEXT",
+        "CDEMO-USRTYP-ADMIN",
+        "COADM01C",
+        "COMEN01C"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 221,
+          "end_line": 230
+        },
+        {
+          "program": "COSGN00C",
+          "start_line": 231,
+          "end_line": 234
+        },
+        {
+          "program": "COSGN00C",
+          "start_line": 236,
+          "end_line": 239
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R9",
+      "program": "COSGN00C",
+      "paragraph": "READ-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "An incorrect password triggers a sign-on screen.",
+      "condition": "WS-RESP-CD = 0 AND SEC-USR-PWD NOT = WS-USER-PWD",
+      "outcome": "MOVE 'Wrong Password. Try again ...' TO WS-MESSAGE, MOVE -1 TO PASSWDL OF COSGN0AI, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "SEC-USR-PWD",
+        "WS-USER-PWD",
+        "WS-MESSAGE",
+        "PASSWDL",
+        "COSGN0AI",
+        "SEND-SIGNON-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 241,
+          "end_line": 246
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R10",
+      "program": "COSGN00C",
+      "paragraph": "READ-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "A user not found triggers a sign-on screen.",
+      "condition": "WS-RESP-CD = 13",
+      "outcome": "MOVE 'Y' TO WS-ERR-FLG, MOVE 'User not found. Try again ...' TO WS-MESSAGE, MOVE -1 TO USERIDL OF COSGN0AI, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "USERIDL",
+        "COSGN0AI",
+        "SEND-SIGNON-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 247,
+          "end_line": 251
+        }
+      ]
+    },
+    {
+      "id": "COSGN00C-R11",
+      "program": "COSGN00C",
+      "paragraph": "READ-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "An unexpected response triggers a sign-on screen.",
+      "condition": "WS-RESP-CD NOT = 0 AND WS-RESP-CD NOT = 13",
+      "outcome": "MOVE 'Y' TO WS-ERR-FLG, MOVE 'Unable to verify the User ...' TO WS-MESSAGE, MOVE -1 TO USERIDL OF COSGN0AI, PERFORM SEND-SIGNON-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "USERIDL",
+        "COSGN0AI",
+        "SEND-SIGNON-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 252,
+          "end_line": 256
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "dev": {
+    "raw": {
+      "programs": [
+        "CBACT04C",
+        "CBTRN02C",
+        "COBIL00C",
+        "COSGN00C",
+        "COTRN02C"
+      ],
+      "gold": 50,
+      "predicted": 196,
+      "matched": 37,
+      "precision": 0.189,
+      "recall": 0.74,
+      "f1": 0.301,
+      "missed": [
+        "CBTRN02C-G7",
+        "COSGN00C-G5",
+        "COTRN02C-G3",
+        "COTRN02C-G4",
+        "COTRN02C-G8",
+        "COTRN02C-G9",
+        "COTRN02C-G13",
+        "COTRN02C-G15",
+        "CBACT04C-G2",
+        "CBACT04C-G7",
+        "CBACT04C-G8",
+        "COBIL00C-G6",
+        "COBIL00C-G7"
+      ],
+      "citation_validity": 0.9897959183673469
+    },
+    "refined": {
+      "programs": [
+        "CBACT04C",
+        "CBTRN02C",
+        "COBIL00C",
+        "COSGN00C",
+        "COTRN02C"
+      ],
+      "gold": 50,
+      "predicted": 69,
+      "matched": 37,
+      "precision": 0.536,
+      "recall": 0.74,
+      "f1": 0.622,
+      "missed": [
+        "COSGN00C-G1",
+        "COSGN00C-G4",
+        "COSGN00C-G5",
+        "COSGN00C-G8",
+        "COSGN00C-G9",
+        "COTRN02C-G3",
+        "COTRN02C-G13",
+        "COTRN02C-G15",
+        "CBACT04C-G2",
+        "CBACT04C-G7",
+        "CBACT04C-G8",
+        "COBIL00C-G6",
+        "COBIL00C-G7"
+      ],
+      "citation_validity": 1.0
+    }
+  },
+  "new": {
+    "raw": {
+      "programs": [
+        "CBACT01C",
+        "CBEXPORT",
+        "COUSR01C",
+        "COUSR03C"
+      ],
+      "gold": 29,
+      "predicted": 99,
+      "matched": 23,
+      "precision": 0.232,
+      "recall": 0.793,
+      "f1": 0.359,
+      "missed": [
+        "COUSR01C-G4",
+        "COUSR03C-G8",
+        "CBACT01C-G2",
+        "CBACT01C-G4",
+        "CBACT01C-G5",
+        "CBEXPORT-G4"
+      ],
+      "citation_validity": 0.9797979797979798
+    },
+    "refined": {
+      "programs": [
+        "CBACT01C",
+        "CBEXPORT",
+        "COUSR01C",
+        "COUSR03C"
+      ],
+      "gold": 29,
+      "predicted": 32,
+      "matched": 18,
+      "precision": 0.562,
+      "recall": 0.621,
+      "f1": 0.59,
+      "missed": [
+        "COUSR01C-G2",
+        "COUSR01C-G3",
+        "COUSR03C-G4",
+        "COUSR03C-G5",
+        "COUSR03C-G8",
+        "COUSR03C-G12",
+        "CBACT01C-G1",
+        "CBACT01C-G2",
+        "CBACT01C-G4",
+        "CBACT01C-G5",
+        "CBEXPORT-G4"
+      ],
+      "citation_validity": 1.0
+    }
+  }
+}

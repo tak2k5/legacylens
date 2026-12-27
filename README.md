@@ -125,10 +125,11 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 
 | Chỉ số | Giá trị |
 | --- | --- |
-| Nhãn tay | 50 rule, 5 chương trình (CBTRN02C, COSGN00C, COTRN02C, CBACT04C, COBIL00C) |
-| Precision / Recall / F1 | 18.3% / 72.0% / 29.1% |
-| Trích dẫn qua kiểm tra | 98.5% |
-| Token và thời gian mỗi chương trình | 18044 token, 339.6 giây (mô hình qwen2.5:14b-instruct) |
+| Nhãn tay | 50 rule, 5 chương trình (CBTRN02C, COSGN00C, COTRN02C, CBACT04C, COBIL00C), tôi đã đối chiếu với code |
+| Nhãn cho chương trình mới | 29 rule, 4 chương trình (CBACT01C, CBEXPORT, COUSR01C, COUSR03C), AI soạn và AI rà lại, chưa có người duyệt |
+| Precision / Recall / F1 | 56.2% / 62.1% / 59.0% trên 4 chương trình chưa dùng để chỉnh; 53.6% / 74.0% / 62.2% trên 5 chương trình đã dùng để chỉnh |
+| Trích dẫn qua kiểm tra | 98.6% (291/295 rule gốc của mô hình, trước khi lọc và gộp) |
+| Token và thời gian mỗi chương trình | 18003 token, 356.5 giây (mô hình qwen2.5:14b-instruct) |
 | Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 11/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
 | Stress test (`make stress`) | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([reports/stress.md](reports/stress.md)) |
 | Câu hỏi bẫy (`make trap`) | Không bị lừa 34/40 câu, tôi đọc lại từng câu ([reports/cau_bay.md](reports/cau_bay.md)) |
@@ -141,6 +142,7 @@ Trích business rule (chỉ điền số tự đo, xem `reports/eval.md`):
 | 1 | Bản đầu, prompt gốc | qwen2.5:7b-instruct | 20.0% / 6.0% / 9.2% | 22959 |
 | 2 | Phân tích tĩnh chọn đoạn có quyết định, mô hình giải thích từng đoạn | qwen2.5:7b-instruct | 17.6% / 66.0% / 27.7% | 17848 |
 | 3 | Qwen2.5 14B, phân tích tĩnh chọn đoạn như lần 2 | qwen2.5:14b-instruct | 18.3% / 72.0% / 29.1% | 18044 |
+| 4 | Thêm bước lọc và gộp rule (điểm trên 5 chương trình cũ, chương trình mới xem bên dưới) | qwen2.5:14b-instruct | 53.6% / 74.0% / 62.2% | 18003 |
 
 ### Các lần thử hỏi đáp
 
@@ -171,10 +173,29 @@ vì agent không được chỉnh theo các câu đó. Câu cũ chỉ tính nh�
 Gắn nhãn cho dòng comment và dặn agent đừng tin comment là chưa đủ: sau khi sửa vẫn có 4 câu bị comment cài
 đánh lừa. Hướng tiếp theo, chưa làm, là bỏ comment trước khi đưa code cho mô hình.
 
+### Lọc và gộp rule
+
+Mô hình tìm được phần lớn rule nhưng tách quá nhỏ. Một bước không dùng AI (`src/legacylens/refine.py`) bỏ rule chỉ kiểm tra
+trạng thái file và gộp các nhánh của cùng một IF hoặc EVALUATE. Bước này được chỉnh trên 5 chương trình cũ, nên số
+khách quan là dòng đầu: 4 chương trình chọn ngẫu nhiên, gán nhãn trước khi mô hình đọc.
+
+| Chương trình | Nhãn | Số rule trước → sau | P / R / F1 trước | P / R / F1 sau |
+| --- | --- | --- | --- | --- |
+| Chưa dùng để chỉnh: CBACT01C, CBEXPORT, COUSR01C, COUSR03C | 29 | 99 → 32 | 23.2% / 79.3% / 35.9% | 56.2% / 62.1% / 59.0% |
+| Đã dùng để chỉnh: CBACT04C, CBTRN02C, COBIL00C, COSGN00C, COTRN02C | 50 | 196 → 69 | 18.9% / 74.0% / 30.1% | 53.6% / 74.0% / 62.2% |
+
+Đổi lại, recall trên chương trình mới giảm từ 79.3% xuống 62.1%, chủ yếu vì vài quyết định khác nhau trong cùng một khối
+bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng không, không xét câu chữ. Rule gốc của mô hình nằm trong
+`reports/rules_lan4/`; chạy lại bảng này không cần mô hình: `make refine rule-report RAW=reports/rules_lan4`.
+Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qua bước lọc.
+
 ## Cách chấm
 
 - Nhãn tay ở `gold/rules.jsonl`, cùng schema với đầu ra. Nhãn do AI soạn nháp; mỗi nhãn đã qua `make check-gold` và
   được tôi đọc lại đối chiếu với mã nguồn, sửa và thêm 3 nhãn.
+- Nhãn cho 4 chương trình mới ở `gold/rules_moi.jsonl`: AI soạn trước khi có kết quả của mô hình, rồi AI rà lại với mã nguồn, chưa có
+  người duyệt. Chương trình được chọn ngẫu nhiên trong các chương trình cỡ tương tự 5 chương trình cũ. Lượt đầu chọn trúng `CBIMPORT`,
+  nhưng đọc nó xong thì bước lọc phải sửa, nên nó được thay bằng `CBEXPORT`, cũng chọn ngẫu nhiên. Bước lọc không sửa gì sau khi có điểm.
 - Câu hỏi onboarding ở `onboarding/questions.jsonl`: mỗi câu có nhóm từ khóa bắt buộc và vùng dòng mong đợi.
   Câu trả lời đúng khi chứa đủ từ khóa và có trích dẫn chạm vùng đó.
 - Bài kiểm tra bấm giờ với người thật rút đề từ `onboarding/ngan_hang.jsonl`: 240 câu, 24 chương trình, 10 câu mỗi

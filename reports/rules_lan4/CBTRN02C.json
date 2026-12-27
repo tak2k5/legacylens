@@ -1,0 +1,844 @@
+{
+  "program": "CBTRN02C",
+  "purpose": "Program CBTRN02C processes daily transaction records by validating and posting transactions to account files, updating balance records, and writing successful transactions to a file while logging rejected transactions separately. It ensures data integrity by reading from and writing to multiple files and handling errors through structured exception handling.",
+  "rules": [
+    {
+      "id": "CBTRN02C-R1",
+      "program": "CBTRN02C",
+      "paragraph": "MAIN",
+      "kind": "validation",
+      "summary": "A transaction is rejected if validation fails.",
+      "condition": "WS-VALIDATION-FAIL-REASON = 0",
+      "outcome": "WS-REJECT-COUNT = WS-REJECT-COUNT + 1, PERFORM 2500-WRITE-REJECT-REC",
+      "fields": [
+        "WS-VALIDATION-FAIL-REASON",
+        "WS-REJECT-COUNT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 211,
+          "end_line": 216
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R2",
+      "program": "CBTRN02C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "A non-zero reject count sets a return code.",
+      "condition": "WS-REJECT-COUNT > 0",
+      "outcome": "RETURN-CODE = 4",
+      "fields": [
+        "WS-REJECT-COUNT",
+        "RETURN-CODE"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 229,
+          "end_line": 231
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R3",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "data-access",
+      "summary": "Read the next record from DALYTRAN-FILE.",
+      "condition": "none",
+      "outcome": "READ DALYTRAN-FILE INTO DALYTRAN-RECORD",
+      "fields": [
+        "DALYTRAN-FILE",
+        "DALYTRAN-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 346,
+          "end_line": 346
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R4",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 0 if read is successful.",
+      "condition": "DALYTRAN-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "DALYTRAN-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 347,
+          "end_line": 348
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R5",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 16 if read status is '10'.",
+      "condition": "DALYTRAN-STATUS = '10'",
+      "outcome": "APPL-RESULT = 16",
+      "fields": [
+        "DALYTRAN-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 351,
+          "end_line": 352
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R6",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 12 if read status is not '00' or '10'.",
+      "condition": "DALYTRAN-STATUS != '00' AND DALYTRAN-STATUS != '10'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "DALYTRAN-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 353,
+          "end_line": 355
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R7",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "routing",
+      "summary": "Continue if APPL-AOK is true.",
+      "condition": "APPL-AOK",
+      "outcome": "CONTINUE",
+      "fields": [
+        "APPL-AOK"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 357,
+          "end_line": 358
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R8",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set END-OF-FILE to 'Y' if APPL-EOF is true.",
+      "condition": "APPL-EOF",
+      "outcome": "END-OF-FILE = 'Y'",
+      "fields": [
+        "APPL-EOF",
+        "END-OF-FILE"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 360,
+          "end_line": 361
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R9",
+      "program": "CBTRN02C",
+      "paragraph": "1000-DALYTRAN-GET-NEXT",
+      "kind": "error-handling",
+      "summary": "Display error message and ABEND if read fails.",
+      "condition": "APPL-AOK = false AND APPL-EOF = false",
+      "outcome": "DISPLAY 'ERROR READING DALYTRAN FILE', IO-STATUS = DALYTRAN-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "APPL-EOF",
+        "DALYTRAN-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 363,
+          "end_line": 367
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R10",
+      "program": "CBTRN02C",
+      "paragraph": "1500-VALIDATE-TRAN",
+      "kind": "routing",
+      "summary": "If validation fails, skip account lookup.",
+      "condition": "WS-VALIDATION-FAIL-REASON = 0",
+      "outcome": "PERFORM 1500-B-LOOKUP-ACCT",
+      "fields": [
+        "WS-VALIDATION-FAIL-REASON"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 372,
+          "end_line": 374
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R11",
+      "program": "CBTRN02C",
+      "paragraph": "1500-A-LOOKUP-XREF",
+      "kind": "validation",
+      "summary": "An invalid card number results in a validation failure.",
+      "condition": "INVALID KEY",
+      "outcome": "WS-VALIDATION-FAIL-REASON = 100, WS-VALIDATION-FAIL-REASON-DESC = 'INVALID CARD NUMBER FOUND'",
+      "fields": [
+        "FD-XREF-CARD-NUM",
+        "XREF-FILE",
+        "WS-VALIDATION-FAIL-REASON",
+        "WS-VALIDATION-FAIL-REASON-DESC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 384,
+          "end_line": 387
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R12",
+      "program": "CBTRN02C",
+      "paragraph": "1500-B-LOOKUP-ACCT",
+      "kind": "validation",
+      "summary": "An account record must exist for the account ID.",
+      "condition": "INVALID KEY",
+      "outcome": "WS-VALIDATION-FAIL-REASON = 101, WS-VALIDATION-FAIL-REASON-DESC = 'ACCOUNT RECORD NOT FOUND'",
+      "fields": [
+        "FD-ACCT-ID",
+        "ACCOUNT-FILE",
+        "ACCOUNT-RECORD",
+        "WS-VALIDATION-FAIL-REASON",
+        "WS-VALIDATION-FAIL-REASON-DESC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 396,
+          "end_line": 400
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R13",
+      "program": "CBTRN02C",
+      "paragraph": "1500-B-LOOKUP-ACCT",
+      "kind": "calculation",
+      "summary": "Compute the temporary balance for the account.",
+      "condition": "NOT INVALID KEY",
+      "outcome": "WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT - ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT",
+      "fields": [
+        "ACCT-CURR-CYC-CREDIT",
+        "ACCT-CURR-CYC-DEBIT",
+        "DALYTRAN-AMT",
+        "WS-TEMP-BAL"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 403,
+          "end_line": 405
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R14",
+      "program": "CBTRN02C",
+      "paragraph": "1500-B-LOOKUP-ACCT",
+      "kind": "validation",
+      "summary": "A transaction must not exceed the account's credit limit.",
+      "condition": "ACCT-CREDIT-LIMIT < WS-TEMP-BAL",
+      "outcome": "WS-VALIDATION-FAIL-REASON = 102, WS-VALIDATION-FAIL-REASON-DESC = 'OVERLIMIT TRANSACTION'",
+      "fields": [
+        "ACCT-CREDIT-LIMIT",
+        "WS-TEMP-BAL",
+        "WS-VALIDATION-FAIL-REASON",
+        "WS-VALIDATION-FAIL-REASON-DESC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 407,
+          "end_line": 413
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R15",
+      "program": "CBTRN02C",
+      "paragraph": "1500-B-LOOKUP-ACCT",
+      "kind": "validation",
+      "summary": "A transaction must be received before the account expiration date.",
+      "condition": "ACCT-EXPIRAION-DATE < DALYTRAN-ORIG-TS (1:10)",
+      "outcome": "WS-VALIDATION-FAIL-REASON = 103, WS-VALIDATION-FAIL-REASON-DESC = 'TRANSACTION RECEIVED AFTER ACCT EXPIRATION'",
+      "fields": [
+        "ACCT-EXPIRAION-DATE",
+        "DALYTRAN-ORIG-TS",
+        "WS-VALIDATION-FAIL-REASON",
+        "WS-VALIDATION-FAIL-REASON-DESC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 414,
+          "end_line": 420
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R16",
+      "program": "CBTRN02C",
+      "paragraph": "2500-WRITE-REJECT-REC",
+      "kind": "data-access",
+      "summary": "Move DALYTRAN-RECORD to REJECT-TRAN-DATA.",
+      "condition": "none",
+      "outcome": "REJECT-TRAN-DATA = DALYTRAN-RECORD",
+      "fields": [
+        "DALYTRAN-RECORD",
+        "REJECT-TRAN-DATA"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 447,
+          "end_line": 447
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R17",
+      "program": "CBTRN02C",
+      "paragraph": "2500-WRITE-REJECT-REC",
+      "kind": "data-access",
+      "summary": "Move WS-VALIDATION-TRAILER to VALIDATION-TRAILER.",
+      "condition": "none",
+      "outcome": "VALIDATION-TRAILER = WS-VALIDATION-TRAILER",
+      "fields": [
+        "WS-VALIDATION-TRAILER",
+        "VALIDATION-TRAILER"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 448,
+          "end_line": 448
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R18",
+      "program": "CBTRN02C",
+      "paragraph": "2500-WRITE-REJECT-REC",
+      "kind": "data-access",
+      "summary": "Write FD-REJS-RECORD from REJECT-RECORD.",
+      "condition": "none",
+      "outcome": "FD-REJS-RECORD = REJECT-RECORD",
+      "fields": [
+        "REJECT-RECORD",
+        "FD-REJS-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 451,
+          "end_line": 451
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R19",
+      "program": "CBTRN02C",
+      "paragraph": "2500-WRITE-REJECT-REC",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 0 if DALYREJS-STATUS is '00'.",
+      "condition": "DALYREJS-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "DALYREJS-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 452,
+          "end_line": 453
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R20",
+      "program": "CBTRN02C",
+      "paragraph": "2500-WRITE-REJECT-REC",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 12 if DALYREJS-STATUS is not '00'.",
+      "condition": "DALYREJS-STATUS != '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "DALYREJS-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 454,
+          "end_line": 456
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R21",
+      "program": "CBTRN02C",
+      "paragraph": "2500-WRITE-REJECT-REC",
+      "kind": "error-handling",
+      "summary": "Display error message and ABEND if APPL-AOK is false.",
+      "condition": "APPL-AOK = false",
+      "outcome": "DISPLAY 'ERROR WRITING TO REJECTS FILE', IO-STATUS = DALYREJS-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "DALYREJS-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 457,
+          "end_line": 463
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R22",
+      "program": "CBTRN02C",
+      "paragraph": "2700-UPDATE-TCATBAL",
+      "kind": "data-access",
+      "summary": "If the TCATBAL record does not exist, create a new record.",
+      "condition": "INVALID KEY",
+      "outcome": "WS-CREATE-TRANCAT-REC = 'Y', PERFORM 2700-A-CREATE-TCATBAL-REC",
+      "fields": [
+        "WS-CREATE-TRANCAT-REC",
+        "FD-TRAN-CAT-KEY"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 473,
+          "end_line": 479
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R23",
+      "program": "CBTRN02C",
+      "paragraph": "2700-UPDATE-TCATBAL",
+      "kind": "error-handling",
+      "summary": "If the TCATBAL file read status is not '00' or '23', set an error result.",
+      "condition": "TCATBALF-STATUS != '00' AND TCATBALF-STATUS != '23'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 481,
+          "end_line": 485
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R24",
+      "program": "CBTRN02C",
+      "paragraph": "2700-UPDATE-TCATBAL",
+      "kind": "error-handling",
+      "summary": "If the application is not OK, display an error message and ABEND.",
+      "condition": "NOT APPL-AOK",
+      "outcome": "DISPLAY 'ERROR READING TRANSACTION BALANCE FILE', IO-STATUS = TCATBALF-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "TCATBALF-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 486,
+          "end_line": 493
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R25",
+      "program": "CBTRN02C",
+      "paragraph": "2700-UPDATE-TCATBAL",
+      "kind": "routing",
+      "summary": "If WS-CREATE-TRANCAT-REC is 'Y', create a new TCATBAL record.",
+      "condition": "WS-CREATE-TRANCAT-REC = 'Y'",
+      "outcome": "PERFORM 2700-A-CREATE-TCATBAL-REC",
+      "fields": [
+        "WS-CREATE-TRANCAT-REC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 495,
+          "end_line": 496
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R26",
+      "program": "CBTRN02C",
+      "paragraph": "2700-UPDATE-TCATBAL",
+      "kind": "routing",
+      "summary": "If WS-CREATE-TRANCAT-REC is not 'Y', update the existing TCATBAL record.",
+      "condition": "WS-CREATE-TRANCAT-REC != 'Y'",
+      "outcome": "PERFORM 2700-B-UPDATE-TCATBAL-REC",
+      "fields": [
+        "WS-CREATE-TRANCAT-REC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 497,
+          "end_line": 499
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R27",
+      "program": "CBTRN02C",
+      "paragraph": "2700-A-CREATE-TCATBAL-REC",
+      "kind": "data-access",
+      "summary": "Initialize and populate the transaction category balance record.",
+      "condition": "None",
+      "outcome": "Initialize TRAN-CAT-BAL-RECORD, set TRANCAT-ACCT-ID, TRANCAT-TYPE-CD, TRANCAT-CD, add DALYTRAN-AMT to TRAN-CAT-BAL",
+      "fields": [
+        "TRAN-CAT-BAL-RECORD",
+        "TRANCAT-ACCT-ID",
+        "TRANCAT-TYPE-CD",
+        "TRANCAT-CD",
+        "TRAN-CAT-BAL",
+        "DALYTRAN-AMT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 504,
+          "end_line": 508
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R28",
+      "program": "CBTRN02C",
+      "paragraph": "2700-A-CREATE-TCATBAL-REC",
+      "kind": "data-access",
+      "summary": "Write the transaction category balance record to the file.",
+      "condition": "None",
+      "outcome": "WRITE FD-TRAN-CAT-BAL-RECORD FROM TRAN-CAT-BAL-RECORD",
+      "fields": [
+        "FD-TRAN-CAT-BAL-RECORD",
+        "TRAN-CAT-BAL-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 510,
+          "end_line": 511
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R29",
+      "program": "CBTRN02C",
+      "paragraph": "2700-A-CREATE-TCATBAL-REC",
+      "kind": "validation",
+      "summary": "Set application result based on file status.",
+      "condition": "TCATBALF-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 512,
+          "end_line": 514
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R30",
+      "program": "CBTRN02C",
+      "paragraph": "2700-A-CREATE-TCATBAL-REC",
+      "kind": "validation",
+      "summary": "Set application result based on file status.",
+      "condition": "TCATBALF-STATUS NOT = '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 512,
+          "end_line": 516
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R31",
+      "program": "CBTRN02C",
+      "paragraph": "2700-A-CREATE-TCATBAL-REC",
+      "kind": "error-handling",
+      "summary": "Display error message and perform ABEND if application is not OK.",
+      "condition": "APPL-AOK = False",
+      "outcome": "DISPLAY 'ERROR WRITING TRANSACTION BALANCE FILE', IO-STATUS = TCATBALF-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "TCATBALF-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 517,
+          "end_line": 524
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R32",
+      "program": "CBTRN02C",
+      "paragraph": "2700-B-UPDATE-TCATBAL-REC",
+      "kind": "validation",
+      "summary": "Set application result based on file status.",
+      "condition": "TCATBALF-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 530,
+          "end_line": 532
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R33",
+      "program": "CBTRN02C",
+      "paragraph": "2700-B-UPDATE-TCATBAL-REC",
+      "kind": "validation",
+      "summary": "Set application result to 12 if file status is not '00'.",
+      "condition": "TCATBALF-STATUS NOT = '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 533,
+          "end_line": 534
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R34",
+      "program": "CBTRN02C",
+      "paragraph": "2700-B-UPDATE-TCATBAL-REC",
+      "kind": "error-handling",
+      "summary": "Display error message and perform ABEND if application is not OK.",
+      "condition": "APPL-AOK = FALSE",
+      "outcome": "DISPLAY 'ERROR REWRITING TRANSACTION BALANCE FILE', IO-STATUS = TCATBALF-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "TCATBALF-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 535,
+          "end_line": 542
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R35",
+      "program": "CBTRN02C",
+      "paragraph": "2800-UPDATE-ACCOUNT-REC",
+      "kind": "calculation",
+      "summary": "Add daily transaction amount to current balance.",
+      "condition": "always",
+      "outcome": "ACCT-CURR-BAL = ACCT-CURR-BAL + DALYTRAN-AMT",
+      "fields": [
+        "DALYTRAN-AMT",
+        "ACCT-CURR-BAL"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 547,
+          "end_line": 547
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R36",
+      "program": "CBTRN02C",
+      "paragraph": "2800-UPDATE-ACCOUNT-REC",
+      "kind": "calculation",
+      "summary": "Add daily transaction amount to current cycle credit if positive.",
+      "condition": "DALYTRAN-AMT >= 0",
+      "outcome": "ACCT-CURR-CYC-CREDIT = ACCT-CURR-CYC-CREDIT + DALYTRAN-AMT",
+      "fields": [
+        "DALYTRAN-AMT",
+        "ACCT-CURR-CYC-CREDIT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 548,
+          "end_line": 549
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R37",
+      "program": "CBTRN02C",
+      "paragraph": "2800-UPDATE-ACCOUNT-REC",
+      "kind": "calculation",
+      "summary": "Add daily transaction amount to current cycle debit if negative.",
+      "condition": "DALYTRAN-AMT < 0",
+      "outcome": "ACCT-CURR-CYC-DEBIT = ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT",
+      "fields": [
+        "DALYTRAN-AMT",
+        "ACCT-CURR-CYC-DEBIT"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 550,
+          "end_line": 551
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R38",
+      "program": "CBTRN02C",
+      "paragraph": "2800-UPDATE-ACCOUNT-REC",
+      "kind": "validation",
+      "summary": "An invalid key during REWRITE sets a validation failure reason.",
+      "condition": "INVALID KEY",
+      "outcome": "WS-VALIDATION-FAIL-REASON = 109, WS-VALIDATION-FAIL-REASON-DESC = 'ACCOUNT RECORD NOT FOUND'",
+      "fields": [
+        "WS-VALIDATION-FAIL-REASON",
+        "WS-VALIDATION-FAIL-REASON-DESC"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 556,
+          "end_line": 558
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R39",
+      "program": "CBTRN02C",
+      "paragraph": "2900-WRITE-TRANSACTION-FILE",
+      "kind": "data-access",
+      "summary": "Write transaction record to file and update result code.",
+      "condition": "TRANFILE-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "APPL-RESULT",
+        "TRANFILE-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 566,
+          "end_line": 568
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R40",
+      "program": "CBTRN02C",
+      "paragraph": "2900-WRITE-TRANSACTION-FILE",
+      "kind": "data-access",
+      "summary": "Set result code to 12 if file write fails.",
+      "condition": "TRANFILE-STATUS <> '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "APPL-RESULT",
+        "TRANFILE-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 569,
+          "end_line": 570
+        }
+      ]
+    },
+    {
+      "id": "CBTRN02C-R41",
+      "program": "CBTRN02C",
+      "paragraph": "2900-WRITE-TRANSACTION-FILE",
+      "kind": "error-handling",
+      "summary": "Display error message and perform ABEND if APPL-AOK is false.",
+      "condition": "NOT APPL-AOK",
+      "outcome": "DISPLAY 'ERROR WRITING TO TRANSACTION FILE', IO-STATUS = TRANFILE-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "TRANFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 571,
+          "end_line": 578
+        }
+      ]
+    }
+  ]
+}

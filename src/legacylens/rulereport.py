@@ -51,10 +51,17 @@ def to_table(result: dict) -> list[str]:
 
 
 def section(result: dict) -> list[str]:
+    new = result["new"]
     return [
         "Mô hình tìm được phần lớn rule nhưng tách quá nhỏ. Một bước không dùng AI (`src/legacylens/refine.py`) bỏ rule chỉ kiểm tra",
-        "trạng thái file và gộp các nhánh của cùng một IF hoặc EVALUATE. Tôi chỉnh bước này trên 5 chương trình cũ, nên dòng đầu,",
-        "4 chương trình chọn ngẫu nhiên và gán nhãn trước khi mô hình đọc, mới là số khách quan.",
+        "trạng thái file và gộp các nhánh của cùng một IF hoặc EVALUATE. Bước này được chỉnh trên 5 chương trình cũ, nên số",
+        "khách quan là dòng đầu: 4 chương trình chọn ngẫu nhiên, gán nhãn trước khi mô hình đọc.",
         "",
         *to_table(result),
+        "",
+        f"Đổi lại, recall trên chương trình mới giảm từ {new['raw']['recall']:.1%} xuống {new['refined']['recall']:.1%}, "
+        "chủ yếu vì vài quyết định khác nhau trong cùng một khối",
+        "bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng không, không xét câu chữ. Rule gốc của mô hình nằm trong",
+        "`reports/rules_lan4/`; chạy lại bảng này không cần mô hình: `make refine rule-report RAW=reports/rules_lan4`.",
+        "Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qua bước lọc.",
     ]

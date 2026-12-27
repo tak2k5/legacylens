@@ -1,0 +1,1218 @@
+{
+  "program": "COTRN02C",
+  "purpose": "Program COTRN02C processes and validates transaction data entered by users, updating a transaction file and ensuring data integrity by reading reference files. It manages screen interactions, handling user inputs and displaying appropriate feedback or error messages to facilitate accurate data entry and processing.",
+  "rules": [
+    {
+      "id": "COTRN02C-R1",
+      "program": "COTRN02C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If no input is received, return to the previous screen.",
+      "condition": "EIBCALEN = 0",
+      "outcome": "CDEMO-TO-PROGRAM = 'COSGN00C', PERFORM RETURN-TO-PREV-SCREEN",
+      "fields": [
+        "EIBCALEN",
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 115,
+          "end_line": 117
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R2",
+      "program": "COTRN02C",
+      "paragraph": "MAIN-PARA",
+      "kind": "data-access",
+      "summary": "If the program is not re-entered, set the COMMAREA and perform actions.",
+      "condition": "NOT CDEMO-PGM-REENTER",
+      "outcome": "CDEMO-PGM-REENTER = TRUE, COTRN2AO = LOW-VALUES, ACTIDINL OF COTRN2AI = -1, PERFORM PROCESS-ENTER-KEY, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "CDEMO-PGM-REENTER",
+        "COTRN2AO",
+        "ACTIDINL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 120,
+          "end_line": 131
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R3",
+      "program": "COTRN02C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the program is re-entered, receive the transaction add screen and process based on EIBAID.",
+      "condition": "CDEMO-PGM-REENTER",
+      "outcome": "PERFORM RECEIVE-TRNADD-SCREEN, EVALUATE EIBAID",
+      "fields": [
+        "CDEMO-PGM-REENTER",
+        "EIBAID"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 132,
+          "end_line": 152
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R4",
+      "program": "COTRN02C",
+      "paragraph": "MAIN-PARA",
+      "kind": "validation",
+      "summary": "If an invalid key is pressed, set an error flag and message.",
+      "condition": "EIBAID NOT IN (DFHENTER, DFHPF3, DFHPF4, DFHPF5)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = CCDA-MSG-INVALID-KEY, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "EIBAID",
+        "WS-ERR-FLG",
+        "WS-MESSAGE"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 149,
+          "end_line": 152
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R5",
+      "program": "COTRN02C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "If the confirmation is 'Y' or 'y', proceed to add the transaction.",
+      "condition": "CONFIRMI OF COTRN2AI = 'Y' OR CONFIRMI OF COTRN2AI = 'y'",
+      "outcome": "PERFORM ADD-TRANSACTION",
+      "fields": [
+        "CONFIRMI",
+        "COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 170,
+          "end_line": 172
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R6",
+      "program": "COTRN02C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "If the confirmation is 'N', 'n', blank, or low values, set error flag and message.",
+      "condition": "CONFIRMI OF COTRN2AI = 'N' OR CONFIRMI OF COTRN2AI = 'n' OR CONFIRMI OF COTRN2AI = SPACES OR CONFIRMI OF COTRN2AI = LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Confirm to add this transaction...', CONFIRML OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "CONFIRMI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "CONFIRML",
+        "COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 175,
+          "end_line": 181
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R7",
+      "program": "COTRN02C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "If the confirmation is any other value, set error flag and message.",
+      "condition": "CONFIRMI OF COTRN2AI NOT IN ('Y', 'y', 'N', 'n', SPACES, LOW-VALUES)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Invalid value. Valid values are (Y/N)...', CONFIRML OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "CONFIRMI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "CONFIRML",
+        "COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 182,
+          "end_line": 187
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R8",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-KEY-FIELDS",
+      "kind": "validation",
+      "summary": "Account ID must be numeric.",
+      "condition": "ACTIDINI OF COTRN2AI NOT = SPACES AND LOW-VALUES AND ACTIDINI OF COTRN2AI IS NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Account ID must be Numeric...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "ACTIDINI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 196,
+          "end_line": 202
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R9",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-KEY-FIELDS",
+      "kind": "calculation",
+      "summary": "Convert and store numeric account ID.",
+      "condition": "ACTIDINI OF COTRN2AI NOT = SPACES AND LOW-VALUES AND ACTIDINI OF COTRN2AI IS NUMERIC",
+      "outcome": "WS-ACCT-ID-N = FUNCTION NUMVAL(ACTIDINI OF COTRN2AI), XREF-ACCT-ID = WS-ACCT-ID-N, ACTIDINI OF COTRN2AI = WS-ACCT-ID-N, PERFORM READ-CXACAIX-FILE",
+      "fields": [
+        "ACTIDINI OF COTRN2AI",
+        "WS-ACCT-ID-N",
+        "XREF-ACCT-ID"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 204,
+          "end_line": 208
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R10",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-KEY-FIELDS",
+      "kind": "validation",
+      "summary": "Card Number must be numeric.",
+      "condition": "CARDNINI OF COTRN2AI NOT = SPACES AND LOW-VALUES AND CARDNINI OF COTRN2AI IS NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Card Number must be Numeric...', CARDNINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "CARDNINI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "CARDNINL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 210,
+          "end_line": 216
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R11",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-KEY-FIELDS",
+      "kind": "calculation",
+      "summary": "Convert and store numeric card number.",
+      "condition": "CARDNINI OF COTRN2AI NOT = SPACES AND LOW-VALUES AND CARDNINI OF COTRN2AI IS NUMERIC",
+      "outcome": "WS-CARD-NUM-N = FUNCTION NUMVAL(CARDNINI OF COTRN2AI), XREF-CARD-NUM = WS-CARD-NUM-N, CARDNINI OF COTRN2AI = WS-CARD-NUM-N, PERFORM READ-CCXREF-FILE",
+      "fields": [
+        "CARDNINI OF COTRN2AI",
+        "WS-CARD-NUM-N",
+        "XREF-CARD-NUM"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 218,
+          "end_line": 222
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R12",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-KEY-FIELDS",
+      "kind": "validation",
+      "summary": "Account or Card Number must be entered.",
+      "condition": "OTHER",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Account or Card Number must be entered...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 224,
+          "end_line": 229
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R13",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Clear input fields if error flag is on.",
+      "condition": "ERR-FLG-ON",
+      "outcome": "TTYPCDI, TCATCDI, TRNSRCI, TRNAMTI, TDESCI, TORIGDTI, TPROCDTI, MIDI, MNAMEI, MCITYI, MZIPI of COTRN2AI set to SPACES",
+      "fields": [
+        "ERR-FLG-ON",
+        "TTYPCDI",
+        "TCATCDI",
+        "TRNSRCI",
+        "TRNAMTI",
+        "TDESCI",
+        "TORIGDTI",
+        "TPROCDTI",
+        "MIDI",
+        "MNAMEI",
+        "MCITYI",
+        "MZIPI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 237,
+          "end_line": 249
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R14",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Type code cannot be empty.",
+      "condition": "TTYPCDI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Type CD can NOT be empty...', TTYPCDL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TTYPCDI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TTYPCDL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 252,
+          "end_line": 258
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R15",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Category code cannot be empty.",
+      "condition": "TCATCDI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Category CD can NOT be empty...', TCATCDL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TCATCDI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TCATCDL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 259,
+          "end_line": 263
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R16",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Source cannot be empty.",
+      "condition": "TRNSRCI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Source can NOT be empty...', TRNSRCL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TRNSRCI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TRNSRCL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 264,
+          "end_line": 269
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R17",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Description cannot be empty.",
+      "condition": "TDESCI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Description can NOT be empty...', TDESCL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TDESCI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TDESCL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 270,
+          "end_line": 275
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R18",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Amount cannot be empty.",
+      "condition": "TRNAMTI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Amount can NOT be empty...', TRNAMTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TRNAMTI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TRNAMTL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 276,
+          "end_line": 281
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R19",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Original date cannot be empty.",
+      "condition": "TORIGDTI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Orig Date can NOT be empty...', TORIGDTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TORIGDTI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TORIGDTL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 282,
+          "end_line": 287
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R20",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Processing date cannot be empty.",
+      "condition": "TPROCDTI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Proc Date can NOT be empty...', TPROCDTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TPROCDTI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TPROCDTL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 288,
+          "end_line": 293
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R21",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Merchant ID cannot be empty.",
+      "condition": "MIDI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Merchant ID can NOT be empty...', MIDL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "MIDI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "MIDL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 294,
+          "end_line": 299
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R22",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Merchant Name cannot be empty.",
+      "condition": "MNAMEI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Merchant Name can NOT be empty...', MNAMEL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "MNAMEI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "MNAMEL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 300,
+          "end_line": 305
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R23",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Merchant City cannot be empty.",
+      "condition": "MCITYI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Merchant City can NOT be empty...', MCITYL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "MCITYI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "MCITYL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 306,
+          "end_line": 311
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R24",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Merchant Zip cannot be empty.",
+      "condition": "MZIPI OF COTRN2AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Merchant Zip can NOT be empty...', MZIPL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "MZIPI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "MZIPL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 312,
+          "end_line": 317
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R25",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Type CD must be numeric.",
+      "condition": "TTYPDCDI OF COTRN2AI NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Type CD must be Numeric...', TTYPCDL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TTYPDCDI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TTYPCDL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 323,
+          "end_line": 328
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R26",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Category CD must be numeric.",
+      "condition": "TCATCDI OF COTRN2AI NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Category CD must be Numeric...', TCATCDL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TCATCDI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TCATCDL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 329,
+          "end_line": 334
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R27",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "Transaction amount must be in the format -99999999.99.",
+      "condition": "TRNAMTI OF COTRN2AI(1:1) NOT EQUAL '-' AND '+', TRNAMTI OF COTRN2AI(2:8) NOT NUMERIC, TRNAMTI OF COTRN2AI(10:1) NOT = '.', TRNAMTI OF COTRN2AI(11:2) IS NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Amount should be in format -99999999.99', TRNAMTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TRNAMTI OF COTRN2AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TRNAMTL OF COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 340,
+          "end_line": 348
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R28",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "The original date should be in the format YYYY-MM-DD.",
+      "condition": "TORIGDTI OF COTRN2AI(1:4) IS NOT NUMERIC OR TORIGDTI OF COTRN2AI(5:1) NOT EQUAL '-' OR TORIGDTI OF COTRN2AI(6:2) NOT NUMERIC OR TORIGDTI OF COTRN2AI(8:1) NOT EQUAL '-' OR TORIGDTI OF COTRN2AI(9:2) NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Orig Date should be in format YYYY-MM-DD', TORIGDTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TORIGDTI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TORIGDTL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 354,
+          "end_line": 363
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R29",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "The processing date should be in the format YYYY-MM-DD.",
+      "condition": "TPROCDTI OF COTRN2AI(1:4) IS NOT NUMERIC OR TPROCDTI OF COTRN2AI(5:1) NOT EQUAL '-' OR TPROCDTI OF COTRN2AI(6:2) NOT NUMERIC OR TPROCDTI OF COTRN2AI(8:1) NOT EQUAL '-' OR TPROCDTI OF COTRN2AI(9:2) NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Proc Date should be in format YYYY-MM-DD', TPROCDTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "TPROCDTI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TPROCDTL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 369,
+          "end_line": 378
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R30",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "The original date must be a valid date.",
+      "condition": "CSUTLDTC-RESULT-SEV-CD NOT = '0000' AND CSUTLDTC-RESULT-MSG-NUM NOT = '2513'",
+      "outcome": "WS-MESSAGE = 'Orig Date - Not a valid date...', WS-ERR-FLG = 'Y', TORIGDTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "CSUTLDTC-RESULT-SEV-CD",
+        "CSUTLDTC-RESULT-MSG-NUM",
+        "WS-MESSAGE",
+        "WS-ERR-FLG",
+        "TORIGDTL",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 399,
+          "end_line": 405
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R31",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "If the date is not valid, set an error message and flag.",
+      "condition": "CSUTLDTC-RESULT-SEV-CD NOT = '0000' AND CSUTLDTC-RESULT-MSG-NUM NOT = '2513'",
+      "outcome": "WS-MESSAGE = 'Proc Date - Not a valid date...', WS-ERR-FLG = 'Y', TPROCDTL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "CSUTLDTC-RESULT-SEV-CD",
+        "CSUTLDTC-RESULT-MSG-NUM",
+        "WS-MESSAGE",
+        "WS-ERR-FLG",
+        "TPROCDTL",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 417,
+          "end_line": 426
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R32",
+      "program": "COTRN02C",
+      "paragraph": "VALIDATE-INPUT-DATA-FIELDS",
+      "kind": "validation",
+      "summary": "If the merchant ID is not numeric, set an error message and flag.",
+      "condition": "MIDI OF COTRN2AI IS NOT NUMERIC",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Merchant ID must be Numeric...', MIDL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "MIDI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "MIDL",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 430,
+          "end_line": 436
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R33",
+      "program": "COTRN02C",
+      "paragraph": "COPY-LAST-TRAN-DATA",
+      "kind": "data-access",
+      "summary": "Copy transaction data to working storage if no error flag is set.",
+      "condition": "NOT ERR-FLG-ON",
+      "outcome": "MOVE various fields from TRAN- to WS- and COTRN2AI fields",
+      "fields": [
+        "ERR-FLG-ON",
+        "TRAN-AMT",
+        "TRAN-TYPE-CD",
+        "TRAN-CAT-CD",
+        "TRAN-SOURCE",
+        "WS-TRAN-AMT-E",
+        "TTYPCDI",
+        "TCATCDI",
+        "TRNSRCI",
+        "TRNAMTI",
+        "TDESCI",
+        "TORIGDTI",
+        "TPROCDTI",
+        "MIDI",
+        "MNAMEI",
+        "MCITYI",
+        "MZIPI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 480,
+          "end_line": 491
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R34",
+      "program": "COTRN02C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "routing",
+      "summary": "If CDEMO-TO-PROGRAM is not set, default to 'COSGN00C'.",
+      "condition": "CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES",
+      "outcome": "CDEMO-TO-PROGRAM = 'COSGN00C'",
+      "fields": [
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 502,
+          "end_line": 504
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R35",
+      "program": "COTRN02C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Move WS-TRANID to CDEMO-FROM-TRANID.",
+      "condition": "always",
+      "outcome": "CDEMO-FROM-TRANID = WS-TRANID",
+      "fields": [
+        "WS-TRANID",
+        "CDEMO-FROM-TRANID"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 505,
+          "end_line": 505
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R36",
+      "program": "COTRN02C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Move WS-PGMNAME to CDEMO-FROM-PROGRAM.",
+      "condition": "always",
+      "outcome": "CDEMO-FROM-PROGRAM = WS-PGMNAME",
+      "fields": [
+        "WS-PGMNAME",
+        "CDEMO-FROM-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 506,
+          "end_line": 506
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R37",
+      "program": "COTRN02C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Set CDEMO-PGM-CONTEXT to zero.",
+      "condition": "always",
+      "outcome": "CDEMO-PGM-CONTEXT = ZEROS",
+      "fields": [
+        "CDEMO-PGM-CONTEXT"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 507,
+          "end_line": 507
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R38",
+      "program": "COTRN02C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "routing",
+      "summary": "Execute CICS XCTL to the program specified in CDEMO-TO-PROGRAM.",
+      "condition": "always",
+      "outcome": "EXEC CICS XCTL PROGRAM(CDEMO-TO-PROGRAM)",
+      "fields": [
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 508,
+          "end_line": 511
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R39",
+      "program": "COTRN02C",
+      "paragraph": "READ-CXACAIX-FILE",
+      "kind": "data-access",
+      "summary": "Read CXACAIX file for account ID.",
+      "condition": "EXEC CICS READ",
+      "outcome": "READ CXACAIX FILE INTO CARD-XREF-RECORD",
+      "fields": [
+        "WS-CXACAIX-FILE",
+        "CARD-XREF-RECORD",
+        "XREF-ACCT-ID",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 578,
+          "end_line": 584
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R40",
+      "program": "COTRN02C",
+      "paragraph": "READ-CXACAIX-FILE",
+      "kind": "validation",
+      "summary": "Account ID not found in CXACAIX file.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Account ID NOT found...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 591,
+          "end_line": 596
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R41",
+      "program": "COTRN02C",
+      "paragraph": "READ-CXACAIX-FILE",
+      "kind": "error-handling",
+      "summary": "Handle unexpected response from CXACAIX file read.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(NOTFND)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to lookup Acct in XREF AIX file...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 598,
+          "end_line": 603
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R42",
+      "program": "COTRN02C",
+      "paragraph": "READ-CCXREF-FILE",
+      "kind": "data-access",
+      "summary": "Read card number reference from file.",
+      "condition": "EXEC CICS READ",
+      "outcome": "READ-CCXREF-FILE",
+      "fields": [
+        "WS-CCXREF-FILE",
+        "CARD-XREF-RECORD",
+        "XREF-CARD-NUM",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 611,
+          "end_line": 618
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R43",
+      "program": "COTRN02C",
+      "paragraph": "READ-CCXREF-FILE",
+      "kind": "validation",
+      "summary": "Card number not found in reference file.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Card Number NOT found...', CARDNINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "CARDNINL",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 624,
+          "end_line": 629
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R44",
+      "program": "COTRN02C",
+      "paragraph": "READ-CCXREF-FILE",
+      "kind": "error-handling",
+      "summary": "Handle unexpected response from file read.",
+      "condition": "WS-RESP-CD NOT DFHRESP(NORMAL) AND NOT DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to lookup Card # in XREF file...', CARDNINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "CARDNINL",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 631,
+          "end_line": 636
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R45",
+      "program": "COTRN02C",
+      "paragraph": "STARTBR-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Transaction ID found is processed normally.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "CONTINUE",
+      "fields": [
+        "WS-RESP-CD"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 652,
+          "end_line": 653
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R46",
+      "program": "COTRN02C",
+      "paragraph": "STARTBR-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Transaction ID not found sets error flag and message.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Transaction ID NOT found...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 654,
+          "end_line": 660
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R47",
+      "program": "COTRN02C",
+      "paragraph": "STARTBR-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Unexpected response sets error flag and message.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(NOTFND)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to lookup Transaction...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "ACTIDINL",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 661,
+          "end_line": 667
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R48",
+      "program": "COTRN02C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "data-access",
+      "summary": "Read previous transaction record from file.",
+      "condition": "EXEC CICS READPREV",
+      "outcome": "DATASET (WS-TRANSACT-FILE) INTO (TRAN-RECORD)",
+      "fields": [
+        "WS-TRANSACT-FILE",
+        "TRAN-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 675,
+          "end_line": 681
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R49",
+      "program": "COTRN02C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "error-handling",
+      "summary": "Continue if normal response from CICS.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "CONTINUE",
+      "fields": [
+        "WS-RESP-CD"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 686,
+          "end_line": 686
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R50",
+      "program": "COTRN02C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "data-access",
+      "summary": "Set transaction ID to zeros if end of file.",
+      "condition": "WS-RESP-CD = DFHRESP(ENDFILE)",
+      "outcome": "MOVE ZEROS TO TRAN-ID",
+      "fields": [
+        "WS-RESP-CD",
+        "TRAN-ID"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 688,
+          "end_line": 689
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R51",
+      "program": "COTRN02C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "error-handling",
+      "summary": "Display error message and set error flag if other response.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(ENDFILE)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, MOVE 'Y' TO WS-ERR-FLG, MOVE 'Unable to lookup Transaction...' TO WS-MESSAGE, MOVE -1 TO ACTIDINL OF COTRN2AI, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COTRN2AI"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 690,
+          "end_line": 696
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R52",
+      "program": "COTRN02C",
+      "paragraph": "WRITE-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Transaction is successfully written to file.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "WS-ERR-FLG = 'N', WS-MESSAGE = 'Transaction added successfully. Your Tran ID is [TRAN-ID].', PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "TRAN-ID",
+        "COTRN2AO",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 723,
+          "end_line": 735
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R53",
+      "program": "COTRN02C",
+      "paragraph": "WRITE-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Duplicate transaction ID is rejected.",
+      "condition": "WS-RESP-CD = DFHRESP(DUPKEY) OR WS-RESP-CD = DFHRESP(DUPREC)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Tran ID already exist...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 735,
+          "end_line": 741
+        }
+      ]
+    },
+    {
+      "id": "COTRN02C-R54",
+      "program": "COTRN02C",
+      "paragraph": "WRITE-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Other errors are handled.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(DUPKEY) AND WS-RESP-CD != DFHRESP(DUPREC)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to Add Transaction...', ACTIDINL OF COTRN2AI = -1, PERFORM SEND-TRNADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "COTRN2AI",
+        "SEND-TRNADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 743,
+          "end_line": 749
+        }
+      ]
+    }
+  ]
+}

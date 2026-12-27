@@ -1,0 +1,935 @@
+{
+  "program": "CBACT04C",
+  "purpose": "This COBOL program processes batch transactions to update account data, including calculating interest and fees, by reading from and writing to several files. It reads transaction balances, cross-reference data, discount groups, and account data, then writes transaction records, updating account information accordingly.",
+  "rules": [
+    {
+      "id": "CBACT04C-R1",
+      "program": "CBACT04C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "If the current account ID is different from the last processed account ID, update the account and reset the total interest.",
+      "condition": "TRANCAT-ACCT-ID NOT= WS-LAST-ACCT-NUM",
+      "outcome": "PERFORM 1050-UPDATE-ACCOUNT, MOVE 'N' TO WS-FIRST-TIME, MOVE 0 TO WS-TOTAL-INT, MOVE TRANCAT-ACCT-ID TO WS-LAST-ACCT-NUM, PERFORM 1100-GET-ACCT-DATA, PERFORM 1110-GET-XREF-DATA",
+      "fields": [
+        "TRANCAT-ACCT-ID",
+        "WS-LAST-ACCT-NUM",
+        "WS-FIRST-TIME",
+        "WS-TOTAL-INT",
+        "FD-ACCT-ID",
+        "FD-XREF-ACCT-ID"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 194,
+          "end_line": 206
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R2",
+      "program": "CBACT04C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "If the interest rate is not zero, compute interest and fees.",
+      "condition": "DIS-INT-RATE NOT = 0",
+      "outcome": "PERFORM 1300-COMPUTE-INTEREST, PERFORM 1400-COMPUTE-FEES",
+      "fields": [
+        "DIS-INT-RATE"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 214,
+          "end_line": 217
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R3",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "data-access",
+      "summary": "Read the transaction category balance file.",
+      "condition": "none",
+      "outcome": "READ TCATBAL-FILE INTO TRAN-CAT-BAL-RECORD",
+      "fields": [
+        "TCATBAL-FILE",
+        "TRAN-CAT-BAL-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 326,
+          "end_line": 326
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R4",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set application result to 0 for successful read.",
+      "condition": "TCATBALF-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 327,
+          "end_line": 328
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R5",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set application result to 16 for end of file.",
+      "condition": "TCATBALF-STATUS = '10'",
+      "outcome": "APPL-RESULT = 16",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 330,
+          "end_line": 331
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R6",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set application result to 12 for other file status.",
+      "condition": "TCATBALF-STATUS NOT '00' OR '10'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "TCATBALF-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 332,
+          "end_line": 333
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R7",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "routing",
+      "summary": "Continue if application is okay.",
+      "condition": "APPL-AOK",
+      "outcome": "CONTINUE",
+      "fields": [
+        "APPL-AOK"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 336,
+          "end_line": 337
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R8",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "validation",
+      "summary": "Set end of file flag if application end of file.",
+      "condition": "APPL-EOF",
+      "outcome": "END-OF-FILE = 'Y'",
+      "fields": [
+        "APPL-EOF",
+        "END-OF-FILE"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 339,
+          "end_line": 340
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R9",
+      "program": "CBACT04C",
+      "paragraph": "1000-TCATBALF-GET-NEXT",
+      "kind": "error-handling",
+      "summary": "Display error message and status for file read failure.",
+      "condition": "APPL-AOK NOT TRUE AND NOT APPL-EOF",
+      "outcome": "DISPLAY 'ERROR READING TRANSACTION CATEGORY FILE', IO-STATUS = TCATBALF-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "TCATBALF-STATUS",
+        "IO-STATUS",
+        "APPL-AOK",
+        "APPL-EOF"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 341,
+          "end_line": 345
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R10",
+      "program": "CBACT04C",
+      "paragraph": "1050-UPDATE-ACCOUNT",
+      "kind": "calculation",
+      "summary": "Add total interest to the current balance of the account record.",
+      "condition": "none",
+      "outcome": "ACCT-CURR-BAL = ACCT-CURR-BAL + WS-TOTAL-INT",
+      "fields": [
+        "ACCT-CURR-BAL",
+        "WS-TOTAL-INT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 352,
+          "end_line": 352
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R11",
+      "program": "CBACT04C",
+      "paragraph": "1050-UPDATE-ACCOUNT",
+      "kind": "data-access",
+      "summary": "Reset the current cycle credit and debit fields to zero.",
+      "condition": "none",
+      "outcome": "ACCT-CURR-CYC-CREDIT = 0, ACCT-CURR-CYC-DEBIT = 0",
+      "fields": [
+        "ACCT-CURR-CYC-CREDIT",
+        "ACCT-CURR-CYC-DEBIT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 353,
+          "end_line": 354
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R12",
+      "program": "CBACT04C",
+      "paragraph": "1050-UPDATE-ACCOUNT",
+      "kind": "data-access",
+      "summary": "Update the account record in the file.",
+      "condition": "none",
+      "outcome": "REWRITE FD-ACCTFILE-REC FROM ACCOUNT-RECORD",
+      "fields": [
+        "FD-ACCTFILE-REC",
+        "ACCOUNT-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 356,
+          "end_line": 356
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R13",
+      "program": "CBACT04C",
+      "paragraph": "1050-UPDATE-ACCOUNT",
+      "kind": "validation",
+      "summary": "Set application result to 0 if file status is '00'.",
+      "condition": "ACCTFILE-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 357,
+          "end_line": 358
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R14",
+      "program": "CBACT04C",
+      "paragraph": "1050-UPDATE-ACCOUNT",
+      "kind": "validation",
+      "summary": "Set application result to 12 if file status is not '00'.",
+      "condition": "ACCTFILE-STATUS <> '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 359,
+          "end_line": 361
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R15",
+      "program": "CBACT04C",
+      "paragraph": "1050-UPDATE-ACCOUNT",
+      "kind": "error-handling",
+      "summary": "Display an error message and perform ABEND if application is not OK.",
+      "condition": "APPL-AOK = FALSE",
+      "outcome": "DISPLAY 'ERROR RE-WRITING ACCOUNT FILE', IO-STATUS = ACCTFILE-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "ACCTFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 362,
+          "end_line": 369
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R16",
+      "program": "CBACT04C",
+      "paragraph": "1100-GET-ACCT-DATA",
+      "kind": "validation",
+      "summary": "Display an error message if the account is not found.",
+      "condition": "INVALID KEY",
+      "outcome": "DISPLAY 'ACCOUNT NOT FOUND: ' FD-ACCT-ID",
+      "fields": [
+        "FD-ACCT-ID"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 374,
+          "end_line": 376
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R17",
+      "program": "CBACT04C",
+      "paragraph": "1100-GET-ACCT-DATA",
+      "kind": "validation",
+      "summary": "Set application result to 0 if file read is successful.",
+      "condition": "ACCTFILE-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 378,
+          "end_line": 380
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R18",
+      "program": "CBACT04C",
+      "paragraph": "1100-GET-ACCT-DATA",
+      "kind": "validation",
+      "summary": "Set application result to 12 if file read is not successful.",
+      "condition": "ACCTFILE-STATUS NOT = '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 381,
+          "end_line": 382
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R19",
+      "program": "CBACT04C",
+      "paragraph": "1100-GET-ACCT-DATA",
+      "kind": "error-handling",
+      "summary": "Display an error message and perform ABEND if application is not OK.",
+      "condition": "APPL-AOK = FALSE",
+      "outcome": "DISPLAY 'ERROR READING ACCOUNT FILE', IO-STATUS = ACCTFILE-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "ACCTFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 386,
+          "end_line": 390
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R20",
+      "program": "CBACT04C",
+      "paragraph": "1110-GET-XREF-DATA",
+      "kind": "validation",
+      "summary": "Display an error message if the account is not found.",
+      "condition": "XREFFILE-STATUS = 'INVALID KEY'",
+      "outcome": "DISPLAY 'ACCOUNT NOT FOUND: ' FD-XREF-ACCT-ID",
+      "fields": [
+        "XREFFILE-STATUS",
+        "FD-XREF-ACCT-ID"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 396,
+          "end_line": 398
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R21",
+      "program": "CBACT04C",
+      "paragraph": "1110-GET-XREF-DATA",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 0 if the read is successful.",
+      "condition": "XREFFILE-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "XREFFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 400,
+          "end_line": 401
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R22",
+      "program": "CBACT04C",
+      "paragraph": "1110-GET-XREF-DATA",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 12 if the read is not successful.",
+      "condition": "XREFFILE-STATUS NOT = '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "XREFFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 402,
+          "end_line": 404
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R23",
+      "program": "CBACT04C",
+      "paragraph": "1110-GET-XREF-DATA",
+      "kind": "validation",
+      "summary": "Display an error message and perform ABEND if APPL-AOK is false.",
+      "condition": "NOT APPL-AOK",
+      "outcome": "DISPLAY 'ERROR READING XREF FILE', IO-STATUS = XREFFILE-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "XREFFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 408,
+          "end_line": 412
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R24",
+      "program": "CBACT04C",
+      "paragraph": "1200-GET-INTEREST-RATE",
+      "kind": "validation",
+      "summary": "Display error if DISCLOSURE GROUP RECORD is missing.",
+      "condition": "INVALID KEY",
+      "outcome": "DISPLAY 'DISCLOSURE GROUP RECORD MISSING', DISPLAY 'TRY WITH DEFAULT GROUP CODE'",
+      "fields": [
+        "DIS-GROUP-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 417,
+          "end_line": 419
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R25",
+      "program": "CBACT04C",
+      "paragraph": "1200-GET-INTEREST-RATE",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 0 if DISCGRP-STATUS is '00' or '23'.",
+      "condition": "DISCGRP-STATUS = '00' OR '23'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "DISCGRP-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 422,
+          "end_line": 424
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R26",
+      "program": "CBACT04C",
+      "paragraph": "1200-GET-INTEREST-RATE",
+      "kind": "validation",
+      "summary": "Set APPL-RESULT to 12 if DISCGRP-STATUS is not '00' or '23'.",
+      "condition": "DISCGRP-STATUS NOT IN ('00', '23')",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "DISCGRP-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 425,
+          "end_line": 426
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R27",
+      "program": "CBACT04C",
+      "paragraph": "1200-GET-INTEREST-RATE",
+      "kind": "validation",
+      "summary": "Display error and ABEND if APPL-AOK is false.",
+      "condition": "NOT APPL-AOK",
+      "outcome": "DISPLAY 'ERROR READING DISCLOSURE GROUP FILE', IO-STATUS = DISCGRP-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "DISCGRP-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 428,
+          "end_line": 434
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R28",
+      "program": "CBACT04C",
+      "paragraph": "1200-GET-INTEREST-RATE",
+      "kind": "routing",
+      "summary": "Set FD-DIS-ACCT-GROUP-ID to 'DEFAULT' and perform 1200-A-GET-DEFAULT-INT-RATE if DISCGRP-STATUS is '23'.",
+      "condition": "DISCGRP-STATUS = '23'",
+      "outcome": "FD-DIS-ACCT-GROUP-ID = 'DEFAULT', PERFORM 1200-A-GET-DEFAULT-INT-RATE",
+      "fields": [
+        "DISCGRP-STATUS",
+        "FD-DIS-ACCT-GROUP-ID"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 436,
+          "end_line": 438
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R29",
+      "program": "CBACT04C",
+      "paragraph": "1200-A-GET-DEFAULT-INT-RATE",
+      "kind": "validation",
+      "summary": "Set result code based on file read status.",
+      "condition": "DISCGRP-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "DISCGRP-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 446,
+          "end_line": 447
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R30",
+      "program": "CBACT04C",
+      "paragraph": "1200-A-GET-DEFAULT-INT-RATE",
+      "kind": "validation",
+      "summary": "Set result code for file read error.",
+      "condition": "DISCGRP-STATUS NOT = '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "DISCGRP-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 449,
+          "end_line": 450
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R31",
+      "program": "CBACT04C",
+      "paragraph": "1200-A-GET-DEFAULT-INT-RATE",
+      "kind": "error-handling",
+      "summary": "Display error message and abend on read failure.",
+      "condition": "NOT APPL-AOK",
+      "outcome": "DISPLAY 'ERROR READING DEFAULT DISCLOSURE GROUP', IO-STATUS = DISCGRP-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "DISCGRP-STATUS",
+        "APPL-AOK",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 452,
+          "end_line": 459
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R32",
+      "program": "CBACT04C",
+      "paragraph": "1300-COMPUTE-INTEREST",
+      "kind": "calculation",
+      "summary": "Compute monthly interest based on transaction category balance and discount interest rate.",
+      "condition": "None",
+      "outcome": "WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200, WS-TOTAL-INT = WS-TOTAL-INT + WS-MONTHLY-INT, PERFORM 1300-B-WRITE-TX",
+      "fields": [
+        "WS-MONTHLY-INT",
+        "WS-TOTAL-INT",
+        "TRAN-CAT-BAL",
+        "DIS-INT-RATE"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 464,
+          "end_line": 468
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R33",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Generate a transaction ID by concatenating date and suffix.",
+      "condition": "none",
+      "outcome": "TRAN-ID = PARM-DATE + WS-TRANID-SUFFIX",
+      "fields": [
+        "PARM-DATE",
+        "WS-TRANID-SUFFIX",
+        "TRAN-ID"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 474,
+          "end_line": 480
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R34",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction type code to '01'.",
+      "condition": "none",
+      "outcome": "TRAN-TYPE-CD = '01'",
+      "fields": [
+        "TRAN-TYPE-CD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 482,
+          "end_line": 482
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R35",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction category code to '05'.",
+      "condition": "none",
+      "outcome": "TRAN-CAT-CD = '05'",
+      "fields": [
+        "TRAN-CAT-CD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 483,
+          "end_line": 483
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R36",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction source to 'System'.",
+      "condition": "none",
+      "outcome": "TRAN-SOURCE = 'System'",
+      "fields": [
+        "TRAN-SOURCE"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 484,
+          "end_line": 484
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R37",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction description to 'Int. for a/c ' + ACCT-ID.",
+      "condition": "none",
+      "outcome": "TRAN-DESC = 'Int. for a/c ' + ACCT-ID",
+      "fields": [
+        "ACCT-ID",
+        "TRAN-DESC"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 485,
+          "end_line": 488
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R38",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction amount to WS-MONTHLY-INT.",
+      "condition": "none",
+      "outcome": "TRAN-AMT = WS-MONTHLY-INT",
+      "fields": [
+        "WS-MONTHLY-INT",
+        "TRAN-AMT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 490,
+          "end_line": 490
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R39",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction merchant ID to 0.",
+      "condition": "none",
+      "outcome": "TRAN-MERCHANT-ID = 0",
+      "fields": [
+        "TRAN-MERCHANT-ID"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 491,
+          "end_line": 491
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R40",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction merchant name, city, and zip to spaces.",
+      "condition": "none",
+      "outcome": "TRAN-MERCHANT-NAME = SPACES, TRAN-MERCHANT-CITY = SPACES, TRAN-MERCHANT-ZIP = SPACES",
+      "fields": [
+        "TRAN-MERCHANT-NAME",
+        "TRAN-MERCHANT-CITY",
+        "TRAN-MERCHANT-ZIP"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 492,
+          "end_line": 494
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R41",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction card number to XREF-CARD-NUM.",
+      "condition": "none",
+      "outcome": "TRAN-CARD-NUM = XREF-CARD-NUM",
+      "fields": [
+        "XREF-CARD-NUM",
+        "TRAN-CARD-NUM"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 495,
+          "end_line": 495
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R42",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Set transaction timestamps using DB2 format.",
+      "condition": "none",
+      "outcome": "TRAN-ORIG-TS = DB2-FORMAT-TS, TRAN-PROC-TS = DB2-FORMAT-TS",
+      "fields": [
+        "DB2-FORMAT-TS",
+        "TRAN-ORIG-TS",
+        "TRAN-PROC-TS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 496,
+          "end_line": 498
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R43",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "data-access",
+      "summary": "Write transaction record to file.",
+      "condition": "none",
+      "outcome": "FD-TRANFILE-REC = TRAN-RECORD",
+      "fields": [
+        "FD-TRANFILE-REC",
+        "TRAN-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 500,
+          "end_line": 500
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R44",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "validation",
+      "summary": "Set application result based on transaction file status.",
+      "condition": "TRANFILE-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0",
+      "fields": [
+        "TRANFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 501,
+          "end_line": 503
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R45",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "validation",
+      "summary": "Set application result to 12 if transaction file status is not '00'.",
+      "condition": "TRANFILE-STATUS != '00'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "TRANFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 504,
+          "end_line": 505
+        }
+      ]
+    },
+    {
+      "id": "CBACT04C-R46",
+      "program": "CBACT04C",
+      "paragraph": "1300-B-WRITE-TX",
+      "kind": "error-handling",
+      "summary": "Display error message and perform ABEND if application is not OK.",
+      "condition": "APPL-AOK = false",
+      "outcome": "DISPLAY 'ERROR WRITING TRANSACTION RECORD', IO-STATUS = TRANFILE-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-AOK",
+        "TRANFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 507,
+          "end_line": 513
+        }
+      ]
+    }
+  ]
+}

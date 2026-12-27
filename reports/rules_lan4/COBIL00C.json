@@ -1,0 +1,952 @@
+{
+  "program": "COBIL00C",
+  "purpose": "This COBOL program processes bill payment transactions for a business by reading and updating account and transaction data. It handles user interactions, updates account details, and logs transactions in files, ensuring that each payment is recorded accurately and the account balance is updated accordingly.",
+  "rules": [
+    {
+      "id": "COBIL00C-R1",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If no input is received, return to the previous screen.",
+      "condition": "EIBCALEN = 0",
+      "outcome": "CDEMO-TO-PROGRAM = 'COSGN00C', PERFORM RETURN-TO-PREV-SCREEN",
+      "fields": [
+        "EIBCALEN",
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 107,
+          "end_line": 109
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R2",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "data-access",
+      "summary": "Copy input data to COMMAREA if input is received.",
+      "condition": "EIBCALEN > 0",
+      "outcome": "MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA",
+      "fields": [
+        "EIBCALEN",
+        "DFHCOMMAREA",
+        "CARDDEMO-COMMAREA"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 111,
+          "end_line": 111
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R3",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "validation",
+      "summary": "Set reentry flag and clear data if not reentering.",
+      "condition": "NOT CDEMO-PGM-REENTER",
+      "outcome": "CDEMO-PGM-REENTER = TRUE, MOVE LOW-VALUES TO COBIL0AO, ACTIDINL OF COBIL0AI = -1",
+      "fields": [
+        "CDEMO-PGM-REENTER",
+        "COBIL0AO",
+        "ACTIDINL"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 112,
+          "end_line": 116
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R4",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "Process enter key if transaction selected.",
+      "condition": "CDEMO-CB00-TRN-SELECTED NOT = SPACES AND LOW-VALUES",
+      "outcome": "MOVE CDEMO-CB00-TRN-SELECTED TO ACTIDINI OF COBIL0AI, PERFORM PROCESS-ENTER-KEY",
+      "fields": [
+        "CDEMO-CB00-TRN-SELECTED",
+        "ACTIDINI",
+        "COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 116,
+          "end_line": 120
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R5",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "Send billpay screen if not reentering.",
+      "condition": "NOT CDEMO-PGM-REENTER",
+      "outcome": "PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "CDEMO-PGM-REENTER"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 122,
+          "end_line": 122
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R6",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "Receive billpay screen if reentering.",
+      "condition": "CDEMO-PGM-REENTER",
+      "outcome": "PERFORM RECEIVE-BILLPAY-SCREEN",
+      "fields": [
+        "CDEMO-PGM-REENTER"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 124,
+          "end_line": 124
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R7",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "Process enter key if enter key pressed.",
+      "condition": "EIBAID = DFHENTER",
+      "outcome": "PERFORM PROCESS-ENTER-KEY",
+      "fields": [
+        "EIBAID"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 126,
+          "end_line": 127
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R8",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "Return to previous screen if PF3 pressed.",
+      "condition": "EIBAID = DFHPF3",
+      "outcome": "MOVE CDEMO-FROM-PROGRAM TO CDEMO-TO-PROGRAM, PERFORM RETURN-TO-PREV-SCREEN",
+      "fields": [
+        "EIBAID",
+        "CDEMO-FROM-PROGRAM",
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 128,
+          "end_line": 135
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R9",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "Clear current screen if PF4 pressed.",
+      "condition": "EIBAID = DFHPF4",
+      "outcome": "PERFORM CLEAR-CURRENT-SCREEN",
+      "fields": [
+        "EIBAID"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 137,
+          "end_line": 137
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R10",
+      "program": "COBIL00C",
+      "paragraph": "MAIN-PARA",
+      "kind": "validation",
+      "summary": "Set error flag and message if invalid key pressed.",
+      "condition": "EIBAID NOT IN (DFHENTER, DFHPF3, DFHPF4)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = CCDA-MSG-INVALID-KEY, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "EIBAID",
+        "WS-ERR-FLG",
+        "WS-MESSAGE"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 139,
+          "end_line": 141
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R11",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Account ID cannot be empty.",
+      "condition": "ACTIDINI OF COBIL0AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Acct ID can NOT be empty...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "ACTIDINI OF COBIL0AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 159,
+          "end_line": 164
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R12",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "Continue if account ID is valid.",
+      "condition": "NOT (ACTIDINI OF COBIL0AI = SPACES OR LOW-VALUES)",
+      "outcome": "CONTINUE",
+      "fields": [
+        "ACTIDINI OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 165,
+          "end_line": 166
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R13",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Set confirmation flag if confirmation is 'Y' or 'y'.",
+      "condition": "CONFIRMI OF COBIL0AI = 'Y' OR 'y'",
+      "outcome": "CONF-PAY-YES = TRUE, PERFORM READ-ACCTDAT-FILE",
+      "fields": [
+        "CONFIRMI OF COBIL0AI",
+        "CONF-PAY-YES"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 173,
+          "end_line": 176
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R14",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "Clear current screen if confirmation is 'N' or 'n'.",
+      "condition": "CONFIRMI OF COBIL0AI = 'N' OR 'n'",
+      "outcome": "PERFORM CLEAR-CURRENT-SCREEN",
+      "fields": [
+        "CONFIRMI OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 178,
+          "end_line": 180
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R15",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Set error flag if confirmation is invalid.",
+      "condition": "CONFIRMI OF COBIL0AI = SPACES OR LOW-VALUES OR OTHER",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Invalid value. Valid values are (Y/N)...', CONFIRML OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "CONFIRMI OF COBIL0AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "CONFIRML OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 182,
+          "end_line": 190
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R16",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "data-access",
+      "summary": "Move current account balance to screen field.",
+      "condition": "NOT WS-ERR-FLG",
+      "outcome": "WS-CURR-BAL = ACCT-CURR-BAL, CURBALI OF COBIL0AI = WS-CURR-BAL",
+      "fields": [
+        "ACCT-CURR-BAL",
+        "WS-CURR-BAL",
+        "CURBALI OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 193,
+          "end_line": 195
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R17",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Set error flag if account balance is zero.",
+      "condition": "ACCT-CURR-BAL <= ZEROS AND ACTIDINI OF COBIL0AI NOT = SPACES AND LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'You have nothing to pay...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "ACCT-CURR-BAL",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 198,
+          "end_line": 204
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R18",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "If no error flag is set, proceed with bill payment confirmation.",
+      "condition": "NOT ERR-FLG-ON",
+      "outcome": "PERFORM READ-CXACAIX-FILE, STARTBR-TRANSACT-FILE, READPREV-TRANSACT-FILE, ENDBR-TRANSACT-FILE, WRITE-TRANSACT-FILE, UPDATE-ACCTDAT-FILE, SEND-BILLPAY-SCREEN",
+      "fields": [
+        "ERR-FLG-ON",
+        "CONF-PAY-YES",
+        "TRAN-ID",
+        "WS-TRAN-ID-NUM",
+        "TRAN-RECORD",
+        "TRAN-TYPE-CD",
+        "TRAN-CAT-CD",
+        "TRAN-SOURCE",
+        "TRAN-DESC",
+        "TRAN-AMT",
+        "TRAN-CARD-NUM",
+        "TRAN-MERCHANT-ID",
+        "TRAN-MERCHANT-NAME",
+        "TRAN-MERCHANT-CITY",
+        "TRAN-MERCHANT-ZIP",
+        "WS-TIMESTAMP",
+        "ACCT-CURR-BAL",
+        "CONFIRML",
+        "WS-MESSAGE"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 208,
+          "end_line": 244
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R19",
+      "program": "COBIL00C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "If bill payment confirmation is not set, display a message and set confirmation flag.",
+      "condition": "NOT CONF-PAY-YES",
+      "outcome": "MOVE 'Confirm to make a bill payment...' TO WS-MESSAGE, MOVE -1 TO CONFIRML OF COBIL0AI",
+      "fields": [
+        "CONF-PAY-YES",
+        "WS-MESSAGE",
+        "CONFIRML"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 237,
+          "end_line": 240
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R20",
+      "program": "COBIL00C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "routing",
+      "summary": "Set default program if current program is not set.",
+      "condition": "CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES",
+      "outcome": "CDEMO-TO-PROGRAM = 'COSGN00C'",
+      "fields": [
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 275,
+          "end_line": 277
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R21",
+      "program": "COBIL00C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Move transaction ID to communication area.",
+      "condition": "always",
+      "outcome": "CDEMO-FROM-TRANID = WS-TRANID",
+      "fields": [
+        "WS-TRANID",
+        "CDEMO-FROM-TRANID"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 278,
+          "end_line": 278
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R22",
+      "program": "COBIL00C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Move program name to communication area.",
+      "condition": "always",
+      "outcome": "CDEMO-FROM-PROGRAM = WS-PGMNAME",
+      "fields": [
+        "WS-PGMNAME",
+        "CDEMO-FROM-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 279,
+          "end_line": 279
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R23",
+      "program": "COBIL00C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Set program context to zero.",
+      "condition": "always",
+      "outcome": "CDEMO-PGM-CONTEXT = ZEROS",
+      "fields": [
+        "CDEMO-PGM-CONTEXT"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 280,
+          "end_line": 280
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R24",
+      "program": "COBIL00C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "routing",
+      "summary": "Execute CICS XCTL to return to previous screen.",
+      "condition": "always",
+      "outcome": "EXEC CICS XCTL PROGRAM(CDEMO-TO-PROGRAM) COMMAREA(CARDDEMO-COMMAREA)",
+      "fields": [
+        "CDEMO-TO-PROGRAM",
+        "CARDDEMO-COMMAREA"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 281,
+          "end_line": 284
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R25",
+      "program": "COBIL00C",
+      "paragraph": "READ-ACCTDAT-FILE",
+      "kind": "data-access",
+      "summary": "Read account data from file.",
+      "condition": "EXEC CICS READ",
+      "outcome": "READ-ACCTDAT-FILE",
+      "fields": [
+        "WS-ACCTDAT-FILE",
+        "ACCOUNT-RECORD",
+        "ACCT-ID",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 345,
+          "end_line": 352
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R26",
+      "program": "COBIL00C",
+      "paragraph": "READ-ACCTDAT-FILE",
+      "kind": "validation",
+      "summary": "Account ID not found.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Account ID NOT found...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 359,
+          "end_line": 364
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R27",
+      "program": "COBIL00C",
+      "paragraph": "READ-ACCTDAT-FILE",
+      "kind": "error-handling",
+      "summary": "Handle unexpected response codes.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(NOTFND)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to lookup Account...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 365,
+          "end_line": 371
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R28",
+      "program": "COBIL00C",
+      "paragraph": "UPDATE-ACCTDAT-FILE",
+      "kind": "data-access",
+      "summary": "Update account data record in file.",
+      "condition": "EXEC CICS REWRITE",
+      "outcome": "WS-RESP-CD, WS-REAS-CD set",
+      "fields": [
+        "WS-ACCTDAT-FILE",
+        "ACCOUNT-RECORD",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 379,
+          "end_line": 385
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R29",
+      "program": "COBIL00C",
+      "paragraph": "UPDATE-ACCTDAT-FILE",
+      "kind": "validation",
+      "summary": "Normal response to update account data.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "CONTINUE",
+      "fields": [
+        "WS-RESP-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 387,
+          "end_line": 389
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R30",
+      "program": "COBIL00C",
+      "paragraph": "UPDATE-ACCTDAT-FILE",
+      "kind": "validation",
+      "summary": "Account ID not found during update.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Account ID NOT found...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI",
+        "SEND-BILLPAY-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 390,
+          "end_line": 396
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R31",
+      "program": "COBIL00C",
+      "paragraph": "UPDATE-ACCTDAT-FILE",
+      "kind": "validation",
+      "summary": "Other response to update account data.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(NOTFND)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to Update Account...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI",
+        "SEND-BILLPAY-SCREEN",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 397,
+          "end_line": 403
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R32",
+      "program": "COBIL00C",
+      "paragraph": "READ-CXACAIX-FILE",
+      "kind": "data-access",
+      "summary": "Read CXACAIX file for a given account ID.",
+      "condition": "EXEC CICS READ",
+      "outcome": "WS-RESP-CD, WS-REAS-CD, CARD-XREF-RECORD",
+      "fields": [
+        "WS-CXACAIX-FILE",
+        "CARD-XREF-RECORD",
+        "XREF-ACCT-ID",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 410,
+          "end_line": 418
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R33",
+      "program": "COBIL00C",
+      "paragraph": "READ-CXACAIX-FILE",
+      "kind": "validation",
+      "summary": "Set error flag and message if account ID not found.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Account ID NOT found...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI",
+        "SEND-BILLPAY-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R34",
+      "program": "COBIL00C",
+      "paragraph": "READ-CXACAIX-FILE",
+      "kind": "validation",
+      "summary": "Set error flag and message for unexpected response codes.",
+      "condition": "WS-RESP-CD NOT IN (DFHRESP(NORMAL), DFHRESP(NOTFND))",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to lookup XREF AIX file...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL OF COBIL0AI",
+        "SEND-BILLPAY-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 430,
+          "end_line": 435
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R35",
+      "program": "COBIL00C",
+      "paragraph": "STARTBR-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Transaction ID lookup returns normal response.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "CONTINUE",
+      "fields": [
+        "WS-RESP-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 451,
+          "end_line": 453
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R36",
+      "program": "COBIL00C",
+      "paragraph": "STARTBR-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Transaction ID lookup returns not found response.",
+      "condition": "WS-RESP-CD = DFHRESP(NOTFND)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Transaction ID NOT found...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 454,
+          "end_line": 459
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R37",
+      "program": "COBIL00C",
+      "paragraph": "STARTBR-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "Transaction ID lookup returns other response.",
+      "condition": "WS-RESP-CD = OTHER",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to lookup Transaction...', ACTIDINL OF COBIL0AI = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 460,
+          "end_line": 466
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R38",
+      "program": "COBIL00C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "data-access",
+      "summary": "Read previous transaction record.",
+      "condition": "EXEC CICS READPREV",
+      "outcome": "DATASET (WS-TRANSACT-FILE) INTO (TRAN-RECORD)",
+      "fields": [
+        "WS-TRANSACT-FILE",
+        "TRAN-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 474,
+          "end_line": 480
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R39",
+      "program": "COBIL00C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "error-handling",
+      "summary": "Handle normal response from CICS read.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "CONTINUE",
+      "fields": [
+        "WS-RESP-CD"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 484,
+          "end_line": 486
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R40",
+      "program": "COBIL00C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "data-access",
+      "summary": "Handle end of file response from CICS read.",
+      "condition": "WS-RESP-CD = DFHRESP(ENDFILE)",
+      "outcome": "MOVE ZEROS TO TRAN-ID",
+      "fields": [
+        "WS-RESP-CD",
+        "TRAN-ID"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 487,
+          "end_line": 488
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R41",
+      "program": "COBIL00C",
+      "paragraph": "READPREV-TRANSACT-FILE",
+      "kind": "error-handling",
+      "summary": "Handle other responses from CICS read.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(ENDFILE)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, MOVE 'Y' TO WS-ERR-FLG, MOVE 'Unable to lookup Transaction...' TO WS-MESSAGE, MOVE -1 TO ACTIDINL OF COBIL0AI, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COBIL0AI"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 489,
+          "end_line": 495
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R42",
+      "program": "COBIL00C",
+      "paragraph": "WRITE-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "A normal response after writing a transaction record.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "PERFORM INITIALIZE-ALL-FIELDS, WS-MESSAGE = 'Payment successful. Your Transaction ID is <TRAN-ID>.', ERRMSGC = DFHGREEN, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-MESSAGE",
+        "ERRMSGC",
+        "TRAN-ID",
+        "COBIL0AO",
+        "COBIL0AI",
+        "WS-ERR-FLG"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 522,
+          "end_line": 533
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R43",
+      "program": "COBIL00C",
+      "paragraph": "WRITE-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "A duplicate key or record response sets an error message.",
+      "condition": "WS-RESP-CD = DFHRESP(DUPKEY) OR WS-RESP-CD = DFHRESP(DUPREC)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Tran ID already exist...', ACTIDINL = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COBIL0AI",
+        "COBIL0AO"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 533,
+          "end_line": 539
+        }
+      ]
+    },
+    {
+      "id": "COBIL00C-R44",
+      "program": "COBIL00C",
+      "paragraph": "WRITE-TRANSACT-FILE",
+      "kind": "validation",
+      "summary": "An unexpected response sets an error message.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(DUPKEY) AND WS-RESP-CD != DFHRESP(DUPREC)",
+      "outcome": "DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD, WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to Add Bill pay Transaction...', ACTIDINL = -1, PERFORM SEND-BILLPAY-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-REAS-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "ACTIDINL",
+        "COBIL0AI",
+        "COBIL0AO"
+      ],
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 540,
+          "end_line": 546
+        }
+      ]
+    }
+  ]
+}

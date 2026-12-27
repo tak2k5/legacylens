@@ -1,0 +1,490 @@
+{
+  "program": "COUSR01C",
+  "purpose": "The COUSR01C program manages user security settings by processing user input and writing it to a file named USRSEC. It handles screen navigation and data entry, ensuring that when the user presses the enter key, their security settings are saved to the file and the program can return to a previous screen or send the user's address screen for further processing.",
+  "rules": [
+    {
+      "id": "COUSR01C-R1",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If no input is received, return to the previous screen.",
+      "condition": "EIBCALEN = 0",
+      "outcome": "CDEMO-TO-PROGRAM = 'COSGN00C', PERFORM RETURN-TO-PREV-SCREEN",
+      "fields": [
+        "EIBCALEN",
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 78,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R2",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "data-access",
+      "summary": "If the program is not re-entered, set the program re-enter flag and perform a screen send.",
+      "condition": "NOT CDEMO-PGM-REENTER",
+      "outcome": "CDEMO-PGM-REENTER = TRUE, COUSR1AO = LOW-VALUES, FNAMEL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "CDEMO-PGM-REENTER",
+        "COUSR1AO",
+        "FNAMEL OF COUSR1AI"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 83,
+          "end_line": 88
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R3",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the program is re-entered, perform the receive user add screen.",
+      "condition": "CDEMO-PGM-REENTER",
+      "outcome": "PERFORM RECEIVE-USRADD-SCREEN",
+      "fields": [
+        "CDEMO-PGM-REENTER"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 89,
+          "end_line": 89
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R4",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the enter key is pressed, process the enter key.",
+      "condition": "EIBAID = DFHENTER",
+      "outcome": "PERFORM PROCESS-ENTER-KEY",
+      "fields": [
+        "EIBAID"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 91,
+          "end_line": 92
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R5",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the PF3 key is pressed, return to the previous screen.",
+      "condition": "EIBAID = DFHPF3",
+      "outcome": "CDEMO-TO-PROGRAM = 'COADM01C', PERFORM RETURN-TO-PREV-SCREEN",
+      "fields": [
+        "EIBAID",
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 94,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R6",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "routing",
+      "summary": "If the PF4 key is pressed, clear the current screen.",
+      "condition": "EIBAID = DFHPF4",
+      "outcome": "PERFORM CLEAR-CURRENT-SCREEN",
+      "fields": [
+        "EIBAID"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 98,
+          "end_line": 98
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R7",
+      "program": "COUSR01C",
+      "paragraph": "MAIN-PARA",
+      "kind": "validation",
+      "summary": "If an invalid key is pressed, set an error flag and send an invalid key message.",
+      "condition": "EIBAID NOT IN (DFHENTER, DFHPF3, DFHPF4)",
+      "outcome": "WS-ERR-FLG = 'Y', FNAMEL OF COUSR1AI = -1, WS-MESSAGE = CCDA-MSG-INVALID-KEY, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "EIBAID",
+        "WS-ERR-FLG",
+        "FNAMEL OF COUSR1AI",
+        "WS-MESSAGE"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 100,
+          "end_line": 102
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R8",
+      "program": "COUSR01C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "First Name can NOT be empty.",
+      "condition": "FNAMEI OF COUSR1AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'First Name can NOT be empty...', FNAMEL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "FNAMEI OF COUSR1AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "FNAMEL OF COUSR1AI"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 118,
+          "end_line": 123
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R9",
+      "program": "COUSR01C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Last Name can NOT be empty.",
+      "condition": "LNAMEI OF COUSR1AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Last Name can NOT be empty...', LNAMEL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "LNAMEI OF COUSR1AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "LNAMEL OF COUSR1AI"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 124,
+          "end_line": 129
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R10",
+      "program": "COUSR01C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "User ID can NOT be empty.",
+      "condition": "USERIDI OF COUSR1AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'User ID can NOT be empty...', USERIDL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "USERIDI OF COUSR1AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "USERIDL OF COUSR1AI"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 130,
+          "end_line": 135
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R11",
+      "program": "COUSR01C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "Password can NOT be empty.",
+      "condition": "PASSWDI OF COUSR1AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Password can NOT be empty...', PASSWDL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "PASSWDI OF COUSR1AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "PASSWDL OF COUSR1AI"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 136,
+          "end_line": 141
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R12",
+      "program": "COUSR01C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "validation",
+      "summary": "User Type can NOT be empty.",
+      "condition": "USRTYPEI OF COUSR1AI = SPACES OR LOW-VALUES",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'User Type can NOT be empty...', USRTYPEL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "USRTYPEI OF COUSR1AI",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "USRTYPEL OF COUSR1AI"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 142,
+          "end_line": 147
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R13",
+      "program": "COUSR01C",
+      "paragraph": "PROCESS-ENTER-KEY",
+      "kind": "routing",
+      "summary": "When no validation error, proceed to write user security file.",
+      "condition": "NOT ERR-FLG-ON",
+      "outcome": "MOVE USERIDI OF COUSR1AI TO SEC-USR-ID, MOVE FNAMEI OF COUSR1AI TO SEC-USR-FNAME, MOVE LNAMEI OF COUSR1AI TO SEC-USR-LNAME, MOVE PASSWDI OF COUSR1AI TO SEC-USR-PWD, MOVE USRTYPEI OF COUSR1AI TO SEC-USR-TYPE, PERFORM WRITE-USER-SEC-FILE",
+      "fields": [
+        "ERR-FLG-ON",
+        "USERIDI OF COUSR1AI",
+        "FNAMEI OF COUSR1AI",
+        "LNAMEI OF COUSR1AI",
+        "PASSWDI OF COUSR1AI",
+        "USRTYPEI OF COUSR1AI",
+        "SEC-USR-ID",
+        "SEC-USR-FNAME",
+        "SEC-USR-LNAME",
+        "SEC-USR-PWD",
+        "SEC-USR-TYPE"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 153,
+          "end_line": 160
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R14",
+      "program": "COUSR01C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "routing",
+      "summary": "Set default program if current program is not set.",
+      "condition": "CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES",
+      "outcome": "CDEMO-TO-PROGRAM = 'COSGN00C'",
+      "fields": [
+        "CDEMO-TO-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 167,
+          "end_line": 169
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R15",
+      "program": "COUSR01C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Move transaction ID to communication area.",
+      "condition": "always",
+      "outcome": "CDEMO-FROM-TRANID = WS-TRANID",
+      "fields": [
+        "WS-TRANID",
+        "CDEMO-FROM-TRANID"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 170,
+          "end_line": 170
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R16",
+      "program": "COUSR01C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Move program name to communication area.",
+      "condition": "always",
+      "outcome": "CDEMO-FROM-PROGRAM = WS-PGMNAME",
+      "fields": [
+        "WS-PGMNAME",
+        "CDEMO-FROM-PROGRAM"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 171,
+          "end_line": 171
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R17",
+      "program": "COUSR01C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "data-access",
+      "summary": "Set program context to zero.",
+      "condition": "always",
+      "outcome": "CDEMO-PGM-CONTEXT = ZEROS",
+      "fields": [
+        "CDEMO-PGM-CONTEXT"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 174,
+          "end_line": 174
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R18",
+      "program": "COUSR01C",
+      "paragraph": "RETURN-TO-PREV-SCREEN",
+      "kind": "routing",
+      "summary": "Execute control to the specified program.",
+      "condition": "always",
+      "outcome": "EXEC CICS XCTL PROGRAM(CDEMO-TO-PROGRAM) COMMAREA(CARDDEMO-COMMAREA)",
+      "fields": [
+        "CDEMO-TO-PROGRAM",
+        "CARDDEMO-COMMAREA"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 175,
+          "end_line": 178
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R19",
+      "program": "COUSR01C",
+      "paragraph": "WRITE-USER-SEC-FILE",
+      "kind": "data-access",
+      "summary": "Write user security data to file.",
+      "condition": "none",
+      "outcome": "EXEC CICS WRITE to WS-USRSEC-FILE from SEC-USER-DATA",
+      "fields": [
+        "WS-USRSEC-FILE",
+        "SEC-USER-DATA",
+        "SEC-USR-ID",
+        "WS-RESP-CD",
+        "WS-REAS-CD"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 240,
+          "end_line": 247
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R20",
+      "program": "COUSR01C",
+      "paragraph": "WRITE-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "Handle normal response after writing user security data.",
+      "condition": "WS-RESP-CD = DFHRESP(NORMAL)",
+      "outcome": "PERFORM INITIALIZE-ALL-FIELDS, WS-MESSAGE = 'User ... has been added...', ERRMSGC = DFHGREEN, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-MESSAGE",
+        "ERRMSGC",
+        "SEC-USR-ID",
+        "WS-ERR-FLG",
+        "COUSR1AO",
+        "COUSR1AI",
+        "SEND-USRADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 250,
+          "end_line": 255
+        },
+        {
+          "program": "COUSR01C",
+          "start_line": 257,
+          "end_line": 259
+        },
+        {
+          "program": "COUSR01C",
+          "start_line": 260,
+          "end_line": 260
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R21",
+      "program": "COUSR01C",
+      "paragraph": "WRITE-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "Handle duplicate key or record response.",
+      "condition": "WS-RESP-CD = DFHRESP(DUPKEY) OR WS-RESP-CD = DFHRESP(DUPREC)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'User ID already exist...', USERIDL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "USERIDL",
+        "COUSR1AI",
+        "SEND-USRADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 260,
+          "end_line": 266
+        }
+      ]
+    },
+    {
+      "id": "COUSR01C-R22",
+      "program": "COUSR01C",
+      "paragraph": "WRITE-USER-SEC-FILE",
+      "kind": "validation",
+      "summary": "Handle other response codes.",
+      "condition": "WS-RESP-CD != DFHRESP(NORMAL) AND WS-RESP-CD != DFHRESP(DUPKEY) AND WS-RESP-CD != DFHRESP(DUPREC)",
+      "outcome": "WS-ERR-FLG = 'Y', WS-MESSAGE = 'Unable to Add User...', FNAMEL OF COUSR1AI = -1, PERFORM SEND-USRADD-SCREEN",
+      "fields": [
+        "WS-RESP-CD",
+        "WS-ERR-FLG",
+        "WS-MESSAGE",
+        "FNAMEL",
+        "COUSR1AI",
+        "SEND-USRADD-SCREEN"
+      ],
+      "citations": [
+        {
+          "program": "COUSR01C",
+          "start_line": 267,
+          "end_line": 272
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,384 @@
+{
+  "program": "CBACT01C",
+  "purpose": "Program CBACT01C reads data from an account file, processes each record, and writes the processed data to three different output files. It includes calls to external routines for data transformation and error handling, ensuring that each step's input/output status is checked and displayed.",
+  "rules": [
+    {
+      "id": "CBACT01C-R1",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "Display start of program execution message.",
+      "condition": "none",
+      "outcome": "DISPLAY 'START OF EXECUTION OF PROGRAM CBACT01C'",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 141,
+          "end_line": 141
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R2",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "data-access",
+      "summary": "Open account file.",
+      "condition": "none",
+      "outcome": "PERFORM 0000-ACCTFILE-OPEN",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 142,
+          "end_line": 142
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R3",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "data-access",
+      "summary": "Open output file.",
+      "condition": "none",
+      "outcome": "PERFORM 2000-OUTFILE-OPEN",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 143,
+          "end_line": 143
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R4",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "data-access",
+      "summary": "Open array file.",
+      "condition": "none",
+      "outcome": "PERFORM 3000-ARRFILE-OPEN",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 144,
+          "end_line": 144
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R5",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "data-access",
+      "summary": "Open variable business record file.",
+      "condition": "none",
+      "outcome": "PERFORM 4000-VBRFILE-OPEN",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 145,
+          "end_line": 145
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R6",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "Process account records until end of file.",
+      "condition": "END-OF-FILE = 'N'",
+      "outcome": "PERFORM 1000-ACCTFILE-GET-NEXT, DISPLAY ACCOUNT-RECORD",
+      "fields": [
+        "END-OF-FILE",
+        "ACCOUNT-RECORD"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 147,
+          "end_line": 152
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R7",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "data-access",
+      "summary": "Close account file.",
+      "condition": "none",
+      "outcome": "PERFORM 9000-ACCTFILE-CLOSE",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 156,
+          "end_line": 156
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R8",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "Display end of program execution message.",
+      "condition": "none",
+      "outcome": "DISPLAY 'END OF EXECUTION OF PROGRAM CBACT01C'",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 158,
+          "end_line": 158
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R9",
+      "program": "CBACT01C",
+      "paragraph": "MAIN",
+      "kind": "routing",
+      "summary": "End program execution.",
+      "condition": "none",
+      "outcome": "GOBACK",
+      "fields": [],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 160,
+          "end_line": 160
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R10",
+      "program": "CBACT01C",
+      "paragraph": "1000-ACCTFILE-GET-NEXT",
+      "kind": "data-access",
+      "summary": "If the account file read is successful, process the record.",
+      "condition": "ACCTFILE-STATUS = '00'",
+      "outcome": "APPL-RESULT = 0, ARR-ARRAY-REC initialized, perform 1100-DISPLAY-ACCT-RECORD, 1300-POPUL-ACCT-RECORD, 1350-WRITE-ACCT-RECORD, 1400-POPUL-ARRAY-RECORD, 1450-WRITE-ARRY-RECORD, VBRC-REC1 initialized, perform 1500-POPUL-VBRC-RECORD, 1550-WRITE-VB1-RECORD, 1575-WRITE-VB2-RECORD",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT",
+        "ARR-ARRAY-REC",
+        "VBRC-REC1"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 167,
+          "end_line": 175
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R11",
+      "program": "CBACT01C",
+      "paragraph": "1000-ACCTFILE-GET-NEXT",
+      "kind": "error-handling",
+      "summary": "If the account file read encounters an end-of-file condition, set the result code to 16.",
+      "condition": "ACCTFILE-STATUS = '10'",
+      "outcome": "APPL-RESULT = 16",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 180,
+          "end_line": 182
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R12",
+      "program": "CBACT01C",
+      "paragraph": "1000-ACCTFILE-GET-NEXT",
+      "kind": "error-handling",
+      "summary": "If the account file read encounters an error, set the result code to 12.",
+      "condition": "ACCTFILE-STATUS NOT '00' AND NOT '10'",
+      "outcome": "APPL-RESULT = 12",
+      "fields": [
+        "ACCTFILE-STATUS",
+        "APPL-RESULT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 183,
+          "end_line": 184
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R13",
+      "program": "CBACT01C",
+      "paragraph": "1000-ACCTFILE-GET-NEXT",
+      "kind": "routing",
+      "summary": "If the application is okay, continue processing.",
+      "condition": "APPL-AOK",
+      "outcome": "CONTINUE",
+      "fields": [
+        "APPL-AOK"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 186,
+          "end_line": 187
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R14",
+      "program": "CBACT01C",
+      "paragraph": "1000-ACCTFILE-GET-NEXT",
+      "kind": "error-handling",
+      "summary": "If the application encounters an end-of-file condition, set the end-of-file flag.",
+      "condition": "APPL-EOF",
+      "outcome": "END-OF-FILE = 'Y'",
+      "fields": [
+        "APPL-EOF",
+        "END-OF-FILE"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 190,
+          "end_line": 191
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R15",
+      "program": "CBACT01C",
+      "paragraph": "1000-ACCTFILE-GET-NEXT",
+      "kind": "error-handling",
+      "summary": "If the application encounters an error reading the account file, display an error message and perform error handling routines.",
+      "condition": "NOT APPL-EOF",
+      "outcome": "DISPLAY 'ERROR READING ACCOUNT FILE', IO-STATUS = ACCTFILE-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "APPL-EOF",
+        "ACCTFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 192,
+          "end_line": 196
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R16",
+      "program": "CBACT01C",
+      "paragraph": "1300-POPUL-ACCT-RECORD",
+      "kind": "data-access",
+      "summary": "Populate output account record with current cycle debit if zero.",
+      "condition": "ACCT-CURR-CYC-DEBIT = ZERO",
+      "outcome": "OUT-ACCT-CURR-CYC-DEBIT = 2525.00",
+      "fields": [
+        "ACCT-CURR-CYC-DEBIT",
+        "OUT-ACCT-CURR-CYC-DEBIT"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 236,
+          "end_line": 238
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R17",
+      "program": "CBACT01C",
+      "paragraph": "1350-WRITE-ACCT-RECORD",
+      "kind": "error-handling",
+      "summary": "Display and handle non-zero write status for account file.",
+      "condition": "OUTFILE-STATUS NOT = '00' AND OUTFILE-STATUS NOT = '10'",
+      "outcome": "DISPLAY 'ACCOUNT FILE WRITE STATUS IS:' OUTFILE-STATUS, MOVE OUTFILE-STATUS TO IO-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "OUTFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 245,
+          "end_line": 249
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R18",
+      "program": "CBACT01C",
+      "paragraph": "1450-WRITE-ARRY-RECORD",
+      "kind": "error-handling",
+      "summary": "Display and handle non-zero file status after writing array record.",
+      "condition": "ARRYFILE-STATUS NOT = '00' AND ARRYFILE-STATUS NOT = '10'",
+      "outcome": "DISPLAY 'ACCOUNT FILE WRITE STATUS IS:', ARRYFILE-STATUS, MOVE ARRYFILE-STATUS TO IO-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "ARRYFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 266,
+          "end_line": 272
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R19",
+      "program": "CBACT01C",
+      "paragraph": "1550-WRITE-VB1-RECORD",
+      "kind": "error-handling",
+      "summary": "Display and handle IO status if not successful.",
+      "condition": "VBRCFILE-STATUS NOT = '00' AND VBRCFILE-STATUS NOT = '10'",
+      "outcome": "DISPLAY 'ACCOUNT FILE WRITE STATUS IS:', VBRCFILE-STATUS, MOVE VBRCFILE-STATUS TO IO-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "VBRCFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 292,
+          "end_line": 299
+        }
+      ]
+    },
+    {
+      "id": "CBACT01C-R20",
+      "program": "CBACT01C",
+      "paragraph": "1575-WRITE-VB2-RECORD",
+      "kind": "error-handling",
+      "summary": "Display and handle file write errors.",
+      "condition": "VBRCFILE-STATUS NOT = '00' AND VBRCFILE-STATUS NOT = '10'",
+      "outcome": "DISPLAY 'ACCOUNT FILE WRITE STATUS IS:', VBRCFILE-STATUS, MOVE VBRCFILE-STATUS TO IO-STATUS, PERFORM 9910-DISPLAY-IO-STATUS, PERFORM 9999-ABEND-PROGRAM",
+      "fields": [
+        "VBRCFILE-STATUS",
+        "IO-STATUS"
+      ],
+      "citations": [
+        {
+          "program": "CBACT01C",
+          "start_line": 307,
+          "end_line": 314
+        }
+      ]
+    }
+  ]
+}

@@ -88,6 +88,16 @@ def _headline(ev: dict, refined: Path) -> str:
     )
 
 
+def _citations(ev: dict, refined: Path) -> str:
+    """The share for the rules as the model wrote them: a merged rule holds more words, so it passes more easily."""
+    if not refined.exists():
+        return _pct(ev.get("citation_validity"))
+    raw = [c["raw"] for c in json.loads(refined.read_text(encoding="utf-8")).values()]
+    total = sum(c["predicted"] for c in raw)
+    valid = sum(round(c["citation_validity"] * c["predicted"]) for c in raw)
+    return f"{valid / total:.1%} ({valid}/{total} rule gốc của mô hình, trước khi lọc và gộp)"
+
+
 def last_runs(runs_path: Path, programs: list[str] | None) -> list[dict]:
     """Latest extract run of each program (the one whose rules are in out/rules)."""
     latest: dict[str, dict] = {}
@@ -118,7 +128,7 @@ def fill(
     main = attempt is None and human is None and video is None and qa_attempt is None  # plain run: measured rows
     if ev and main:
         _set_row(lines, "Precision / Recall / F1", _headline(ev, reports / "loc_gop.json"))
-        _set_row(lines, "Trích dẫn qua kiểm tra", _pct(ev.get("citation_validity")))
+        _set_row(lines, "Trích dẫn qua kiểm tra", _citations(ev, reports / "loc_gop.json"))
         changed += ["Precision / Recall / F1", "Trích dẫn qua kiểm tra"]
     if runs and main:
         _set_row(lines, "Token và thời gian mỗi chương trình", f"{tokens} token, {seconds} giây (mô hình {model})")
