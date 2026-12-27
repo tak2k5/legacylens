@@ -13,7 +13,7 @@ Phân tích tĩnh trên CardDemo @ `59cc6c2` (đo bằng `make stats`):
 | Copybook | 62 |
 | Bước JCL | 119 |
 | Dòng code (không tính comment, dòng trống) | 22.904 |
-| Paragraph | 870 |
+| Paragraph | 883 |
 | Đồ thị | 225 nút, 710 cạnh |
 
 Agent (chỉ điền số tự đo trên CardDemo, báo cáo gốc nằm trong `reports/`):
