@@ -358,9 +358,9 @@ with tab_doc:
         head.caption("Đổi chương trình ở ô **Chương trình** bên trái.")
         lang = opt_lang.radio(
             "Ngôn ngữ tài liệu",
-            ["vi", "ja", "en"],
+            ["vi", "en"],
             horizontal=True,
-            format_func={"vi": "Tiếng Việt", "ja": "日本語", "en": "English"}.get,
+            format_func={"vi": "Tiếng Việt", "en": "English"}.get,
         )
         agent_on = opt_agent.toggle(
             "🤖 Hỏi agent song song",

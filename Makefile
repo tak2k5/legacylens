@@ -5,6 +5,7 @@ PROGS ?= CBTRN02C
 PROG ?= COSGN00C
 ARGS ?=
 RAW ?= out/rules_goc
+PRED ?= out/rules
 Q ?= Which program validates the user id and password at sign-on?
 # .env là tùy chọn: không có thì dùng biến môi trường (Codespaces secrets)
 LOADENV = if [ -f .env ]; then set -a; . ./.env; set +a; fi;
@@ -34,10 +35,11 @@ ask:           ## Hỏi một câu (cần khóa LLM). Ví dụ: make ask Q="Mậ
 	$(LOADENV) $(CLI) ask "$(Q)"
 extract:       ## Trích business rule bằng agent (cần khóa LLM). Ví dụ: make extract PROGS="CBTRN02C COSGN00C"
 	$(LOADENV) $(CLI) extract $(PROGS) --out out/rules $(ARGS)
-doc:           ## Sinh tài liệu thiết kế tiếng Việt và tiếng Nhật -> docs/generated/
-	$(LOADENV) $(CLI) doc $(PROGS) --lang vi $(ARGS) && $(CLI) doc $(PROGS) --lang ja $(ARGS)
-eval:          ## Chấm điểm rule trích ra so với nhãn tay -> reports/eval.md
-	$(CLI) eval --gold gold/rules.jsonl --pred out/rules --out reports/eval.md
+doc:           ## Sinh tài liệu thiết kế tiếng Việt -> docs/generated/
+	$(LOADENV) $(CLI) doc $(PROGS) --lang vi $(ARGS)
+eval:          ## Chấm điểm rule: 5 chương trình cũ -> reports/eval.md, 4 chương trình mới -> reports/eval_moi.md
+	$(CLI) eval --gold gold/rules.jsonl --pred $(PRED) --out reports/eval.md
+	$(CLI) eval --gold gold/rules_moi.jsonl --pred $(PRED) --out reports/eval_moi.md
 refine:        ## Lọc và gộp lại rule đã trích, không cần mô hình: out/rules_goc -> out/rules
 	$(CLI) refine --raw $(RAW)
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md

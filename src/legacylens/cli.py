@@ -221,6 +221,8 @@ def cmd_eval(args) -> None:
     gold = load_rules(args.gold)
     pred = load_rules(args.pred)
     result = score(gold, pred)
+    if none := sorted(set(result["programs"]) - {p.program for p in pred}):
+        print(f"CHƯA CÓ RULE của {', '.join(none)} trong {args.pred}: điểm dưới đây tính các nhãn đó là bỏ sót.")
     scored = [p for p in pred if p.program in set(result["programs"])]
     validity = sum(verify(p, idx)["valid"] for p in scored) / len(scored) if scored else None
     md = to_markdown(result, validity)
@@ -228,7 +230,6 @@ def cmd_eval(args) -> None:
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(md + "\n", encoding="utf-8")
-        Path(args.out).with_suffix(".json").write_text(json.dumps(result | {"citation_validity": validity}, indent=2))
 
 
 def _unreachable_row(row: dict) -> bool:
@@ -502,7 +503,7 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--rules", default="out/rules")
     d.add_argument("--translate", action="store_true", help="Translate the rule text with the LLM (cached)")
     d.add_argument("--out", default="docs/generated")
-    d.add_argument("--lang", default="vi", choices=["vi", "en", "ja"])
+    d.add_argument("--lang", default="vi", choices=["vi", "en"])
     d.add_argument(  # data/ is not on GitHub: link to CardDemo at the pinned commit, so links work in the repo
         "--link-base",
         default=CARDDEMO_LINK,

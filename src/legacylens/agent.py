@@ -91,7 +91,7 @@ CHUNK_LINES = 60  # lines per request in chunked mode; long paragraphs are cut b
 RE_DECISION = re.compile(r"\b(IF|EVALUATE|WHEN|COMPUTE|ADD|SUBTRACT|MULTIPLY|DIVIDE|XCTL|INVALID KEY|RETURN-CODE)\b")
 RE_PLUMBING = re.compile(r"(-OPEN|-CLOSE|DISPLAY-IO-STATUS|ABEND)", re.I)
 
-LANGUAGES = {"en": "English", "vi": "Vietnamese", "ja": "Japanese"}
+LANGUAGES = {"en": "English", "vi": "Vietnamese"}
 
 SYSTEM_ASK = """You answer questions about a COBOL code base for an engineer who joined the project today.
 Use the tools to find evidence. Cite every claim with (program, start_line, end_line) of lines you read.
@@ -204,7 +204,7 @@ class Agent:
 
     # ---------- public jobs ----------
     def extract_rules(self, program: str) -> tuple[RuleSet, list[dict], Trace]:
-        """Rules are written in English, the language they are scored in; `doc --translate` makes vi and ja."""
+        """Rules are written in English, the language they are scored in; `doc --translate` makes the Vietnamese one."""
         prog = self.index.program(program)
         system = SYSTEM_RULES.format(schema=json.dumps(RuleSet.model_json_schema()))
         user = (
@@ -320,7 +320,7 @@ class Agent:
     def translate(self, rules: RuleSet, lang: str) -> tuple[RuleSet, bool]:
         """Translate purpose, summary, condition and outcome for a design document. Ids, kinds, fields and
         citations are kept. Returns (rules, True) on success, (the English rules, False) if a reply is unusable.
-        Sent in small batches: a 7B model on an 8K context cannot write 30 rules in Japanese in one reply."""
+        Sent in small batches: a 7B model on an 8K context cannot translate 30 rules in one reply."""
         language = LANGUAGES[lang]
         system = (
             f"Translate the text values of this JSON into {language} for a software design document. "

@@ -188,7 +188,7 @@ def test_load_rules_formats(tmp_path):
     assert len(load_rules(tmp_path / "rules")) == 1 and len(load_rules(tmp_path / "g.jsonl")) == 1
 
 
-@pytest.mark.parametrize("lang,heading", [("vi", "Quy tắc nghiệp vụ"), ("en", "Business rules"), ("ja", "業務ルール")])
+@pytest.mark.parametrize("lang,heading", [("vi", "Quy tắc nghiệp vụ"), ("en", "Business rules")])
 def test_docgen(idx, lang, heading):
     rs = RuleSet(program="PAYCHK", purpose="Checks payments.", rules=[BusinessRule.model_validate(RULE)])
     md = render(idx, "PAYCHK", rs, [verify(r, idx) for r in rs.rules], lang=lang, link_base="src/")
@@ -206,15 +206,15 @@ def test_cli_offline_commands(tmp_path, capsys):
     src = ["--src", str(FIX)]
     main(src + ["stats"])
     main(src + ["graph", "--out", str(tmp_path / "rep")])
-    main(src + ["doc", "ALL", "--rules", str(rules), "--out", str(tmp_path / "docs"), "--lang", "ja"])
+    main(src + ["doc", "ALL", "--rules", str(rules), "--out", str(tmp_path / "docs"), "--lang", "en"])
     with pytest.raises(SystemExit) as e:
         main(src + ["check-gold", "--gold", str(gold)])
     assert e.value.code == 0
     main(src + ["eval", "--gold", str(gold), "--pred", str(rules), "--out", str(tmp_path / "rep/eval.md")])
     out = capsys.readouterr().out
     assert '"programs": 2' in out and "| F1 | 100.0% |" in out
-    assert (tmp_path / "docs/PAYCHK.ja.md").exists() and (tmp_path / "rep/graph.mmd").exists()
-    assert json.loads((tmp_path / "rep/eval.json").read_text())["citation_validity"] == 1.0
+    assert (tmp_path / "docs/PAYCHK.en.md").exists() and (tmp_path / "rep/graph.mmd").exists()
+    assert "| Citations that pass the source check | 100.0% |" in (tmp_path / "rep/eval.md").read_text()
 
 
 def test_qa_scoring():
@@ -479,7 +479,7 @@ def test_translate_keeps_codes_and_falls_back_to_english(idx):
     )
     assert ok and done.rules[0].summary.startswith("Thanh toán") and done.rules[0].citations == rs.rules[0].citations
     assert done.purpose == "Kiểm tra thanh toán."
-    same, ok = Agent(idx, client=FakeClient([text_msg("xin lỗi")]), model="f").translate(rs, "ja")
+    same, ok = Agent(idx, client=FakeClient([text_msg("xin lỗi")]), model="f").translate(rs, "vi")
     assert not ok and same is rs
 
 
@@ -495,7 +495,7 @@ def test_translate_sends_long_rule_sets_in_batches(idx):
         {"rules": [{"id": f"PAYCHK-R{i}", "summary": f"S{i}"} for i in range(8, 10)]},
     ]
     client = FakeClient([text_msg(json.dumps(r)) for r in replies])
-    done, ok = Agent(idx, client=client, model="f").translate(rs, "ja")
+    done, ok = Agent(idx, client=client, model="f").translate(rs, "vi")
     assert ok and [r.summary for r in done.rules] == [f"S{i}" for i in range(10)] and done.purpose == "P"
     assert done.rules[9].condition == base.condition  # a value the model left out keeps the English text
 
