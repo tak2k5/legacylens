@@ -580,29 +580,11 @@ def test_cli_modes_are_not_read_as_model():
         ap.parse_args(["eval-qa", "--mod", "x"])  # no silent abbreviation
 
 
-def test_grade_parses_answers_and_uses_the_model_reason(idx, tmp_path):
-    from legacylens.grade import grade_text, parse_answers
-    from legacylens.qa import Question
+def test_written_answers_are_split_by_question():
+    from legacylens.blind import parse_answers
 
     text = "Người 1, chỉ đọc code, Q01-Q05, 60 giây\nQ01: limit is 5000\nCâu 2 - no idea\n  still no idea\n"
     assert parse_answers(text) == {"Q01": "limit is 5000", "Q02": "no idea still no idea"}
-    qs = [
-        Question(
-            id="Q01",
-            question="Limit?",
-            keywords=[["5000"]],
-            expected=[{"program": "PAYCHK", "start_line": 1, "end_line": 3}],
-        ),
-        Question(id="Q02", question="Reason?", keywords=[["200"]]),
-        Question(id="Q03", question="Menu?", keywords=[["MENU01"]]),
-    ]
-    replies = [text_msg('{"correct": true, "reason": "Đúng mức 5000."}'), text_msg("không biết")]
-    model_ok, kw_ok, report = grade_text(
-        Agent(idx, client=FakeClient(replies), model="f"), qs, text, "a.txt", "Q01-Q05"
-    )
-    assert (model_ok, kw_ok) == (1, 1)
-    assert "| Q01 | đúng | Đúng mức 5000. | đủ |" in report and "| Q02 | ? |" in report
-    assert "| Q03 | sai | Không có câu trả lời. |" in report and report.rstrip().endswith("từ khóa đủ 1/5.")
 
 
 def test_vietnamese_names_cover_every_program_and_expand_in_questions(idx):
@@ -626,8 +608,8 @@ def test_sample_questions_come_from_the_guide_then_general_ones():
 
 
 def test_exam_keeps_the_clock_and_writes_answers_for_grading(tmp_path):
+    from legacylens.blind import parse_answers
     from legacylens.exam import Exam, parts
-    from legacylens.grade import parse_answers
 
     assert parts("1") == [("1", "Q01-Q05"), ("2", "Q06-Q10")] and parts("2")[0] == ("1", "Q06-Q10")
     ex = Exam(tmp_path)
@@ -728,8 +710,8 @@ def test_question_bank_answers_are_in_the_cited_lines():
 
 
 def test_exam_paper_draws_one_question_per_program_and_records_it(tmp_path):
+    from legacylens.blind import parse_answers
     from legacylens.exam import Exam, paper, paper_from_text, questions_in
-    from legacylens.grade import parse_answers
     from legacylens.qa import load_questions
 
     bank = load_questions(BANK)

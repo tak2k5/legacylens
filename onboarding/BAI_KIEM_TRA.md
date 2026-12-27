@@ -17,8 +17,7 @@ tự của người làm bài. File câu trả lời ghi dòng `Đề: Q01=COSGN
 
 Kết quả là hai con số cho mỗi cách: phút mỗi câu (nhanh tới đâu) và tỉ lệ câu đúng (hiểu đúng tới đâu), kèm một câu kết
 luận ở đầu `reports/bai_kiem_tra.md`. Người chạy bài kiểm tra chấm từng câu theo đáp án và code bằng
-`make grade-blind`: các câu bị trộn, không hiện câu nào có LegacyLens, nên người chấm không thiên vị. `make grade` cho mô
-hình gợi ý chấm nếu cần tham khảo.
+`make grade-blind`: các câu bị trộn, không hiện câu nào có LegacyLens, nên người chấm không thiên vị.
 
 Các câu trong ngân hàng do AI soạn nháp từ mã nguồn. Test `test_question_bank_answers_are_in_the_cited_lines` kiểm tra
 mọi nhóm từ khóa của đáp án đều có trong vùng dòng được trích.

@@ -498,26 +498,6 @@ def cmd_trap_review(args) -> None:
         sys.exit("CHƯA ĐỦ: còn câu chưa hỏi được mô hình. Chạy lại make trap (hoặc Kaggle) rồi duyệt tiếp.")
 
 
-def cmd_grade(args) -> None:
-    from .agent import Agent
-    from .exam import paper_from_text
-    from .grade import grade_text
-    from .qa import load_questions
-
-    path = Path(args.file)
-    if not path.exists():
-        sys.exit(f"not found: {path}")
-    text = path.read_text(encoding="utf-8", errors="replace")
-    questions = paper_from_text(text, load_questions(args.bank))
-    if questions is None:
-        sys.exit(f"{path} has no 'Đề:' line, so its questions are unknown. Answer files come from the UI.")
-    model_ok, kw_ok, report = grade_text(Agent(_index(args)), questions, text, path.name, args.part)
-    out = path.with_suffix(".cham.md")
-    out.write_text(report, encoding="utf-8")
-    print(report)
-    print(f"wrote {out}")
-
-
 def cmd_grade_blind(args) -> None:
     from .blind import grade_blind
     from .qa import load_questions
@@ -692,11 +672,6 @@ def build_parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("trap-review", help="Read every trap answer and decide whether the agent was fooled")
     tr.add_argument("--out", default="reports/cau_bay.md")
     tr.set_defaults(fn=cmd_trap_review)
-    gr = sub.add_parser("grade", help="Grade a tester's written answers with the LLM")
-    gr.add_argument("file")
-    gr.add_argument("--part", required=True, help="Q01-Q05 or Q06-Q10")
-    gr.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
-    gr.set_defaults(fn=cmd_grade)
     gb = sub.add_parser("grade-blind", help="Grade testers' answers by hand, mixed, without seeing which had the agent")
     gb.add_argument("--folder", default="onboarding")
     gb.add_argument("--bank", default="onboarding/ngan_hang.jsonl")

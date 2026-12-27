@@ -67,7 +67,6 @@ src/legacylens/
   compare.py    bảng trước và sau khi sửa agent
   rulereport.py bảng trước và sau khi lọc rule, chương trình cũ và mới
   exam.py       bài kiểm tra bấm giờ, rút đề ngẫu nhiên
-  grade.py      mô hình gợi ý chấm bài người làm
   blind.py      người chấm từng câu, trộn lẫn, không biết câu nào có LegacyLens
   readme.py     chép số đo vào README và docs/KET_QUA.md
   cli.py        lệnh dòng lệnh

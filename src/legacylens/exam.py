@@ -4,7 +4,7 @@ Each person does two parts of 5 questions: one by reading the code only, one wit
 drawn at random from the bank (onboarding/ngan_hang.jsonl: 24 programs, 10 questions each), one question per
 program, so no two questions of a paper are about the same program. The draw is fixed per person number and seed, so
 a page reload shows the same paper, and the answer file records which bank question each Qnn was. The clock starts when the tester presses Start and is kept
-in a file, so a page reload does not reset it. Submitting writes the answers (Q01: ...) for `make grade` and one row
+in a file, so a page reload does not reset it. Submitting writes the answers (Q01: ...) for `make grade-blind` and one row
 to onboarding/bai_lam.csv; the score is added later by the person running the test.
 """
 

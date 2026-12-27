@@ -11,17 +11,35 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 
-from .exam import paper_from_text, questions_in
-from .grade import answer_key, parse_answers
+from .exam import PER_PAPER, paper_from_text, questions_in
 from .index import Index
 from .qa import Question
 
 RESULT_FIELDS = ["nguoi", "cach", "cau", "giay", "dung"]
 VERDICTS = {"d": True, "đ": True, "s": False}
 MAX_CODE_LINES = 25
+RE_QID = re.compile(r"\s*[*#]*\s*(?:Q|Câu|Cau)\s*0?(\d{1,2})\b[\s.:)\-*]*(.*)", re.I)
+
+
+def parse_answers(text: str) -> dict[str, str]:
+    answers: dict[str, str] = {}
+    cur = None
+    for line in text.splitlines():
+        m = RE_QID.match(line)
+        if m and 1 <= int(m.group(1)) <= PER_PAPER:
+            cur = f"Q{int(m.group(1)):02d}"
+            answers[cur] = m.group(2).strip()
+        elif cur and line.strip():
+            answers[cur] = (answers[cur] + " " + line.strip()).strip()
+    return answers
+
+
+def answer_key(q: Question) -> str:
+    return "; ".join(" or ".join(g) for g in q.keywords)
 
 
 def _read_csv(path: Path) -> list[dict]:
