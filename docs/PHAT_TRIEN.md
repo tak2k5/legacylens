@@ -1,6 +1,7 @@
 # Chạy, cấu trúc và mở rộng
 
 Code stress test và tài liệu tiếng Nhật đã được dọn bớt, xem lại trong lịch sử ở [commit 6667309](https://github.com/tak2k5/legacylens/tree/6667309187303b819c7fc45850d7702b663c38fd).
+Bản đọc cả 44 chương trình của CardDemo, kèm 4 chương trình dùng để đo, nằm ở [commit 5ac912f](https://github.com/tak2k5/legacylens/tree/5ac912fd0b78840cdca94e9d8a75f95e3bca510d).
 
 ## Chạy
 
@@ -11,8 +12,8 @@ OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phả
 
 ```bash
 make install            # thư viện
-make test               # 94 test offline, LLM giả lập, vài giây (4 test cần `make data`)
-make data               # tải CardDemo
+make test               # 90 test offline, LLM giả lập, vài giây (4 test cần `make data`)
+make data               # tải 5 chương trình CardDemo (thư mục cũ có 44 chương trình thì tự rút còn 5)
 make stats graph        # thống kê + reports/graph.json, reports/graph.mmd
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
 make review PROG=COSGN00C   # xem nhãn tay cạnh dòng code
@@ -20,11 +21,11 @@ cp .env.example .env    # dán 4 dòng LLM_ mà notebook Colab in ra (hoặc đ�
 make ask Q="Where is the password checked?"  # thử nối mô hình
 make extract PROGS="CBTRN02C COSGN00C"   # agent trích rule -> out/rules/, chi phí -> reports/runs.jsonl
 make extract PROGS=CBTRN02C ARGS="--mode chunks"   # phân tích tĩnh chọn đoạn, mô hình giải thích từng đoạn
-make refine eval RAW=reports/rules_lan4   # lọc lại rule của lần 4 rồi chấm, không cần mô hình -> reports/eval.md, eval_moi.md
+make refine eval RAW=reports/rules_lan4   # lọc lại rule của lần 4 rồi chấm, không cần mô hình -> reports/eval.md
 make eval-qa            # agent trả lời 20 câu onboarding -> reports/eval_qa.md
 make doc PROGS="CBTRN02C" ARGS=--translate   # docs/generated/CBTRN02C.vi.md
 make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
-make trap               # 40 câu hỏi bẫy: agent có bịa hay bị lừa không (trap-review để người quyết định)
+make trap               # 36 câu hỏi bẫy: agent có bịa hay bị lừa không (trap-review để người quyết định)
 make ui                 # giao diện, cổng 8501
 make mcp                # máy chủ MCP cho Claude Code, Copilot, Cursor
 ```
@@ -102,7 +103,7 @@ src/legacylens/
   cli.py        lệnh dòng lệnh
 app.py          giao diện Streamlit
 gold/           nhãn tay
-onboarding/     20 câu chấm agent, ngân hàng 240 câu cho bài kiểm tra với người thật
+onboarding/     20 câu chấm agent, ngân hàng 50 câu cho bài kiểm tra với người thật
 tests/          test offline với COBOL mẫu tự viết và LLM giả lập
 ```
 
@@ -111,12 +112,11 @@ tests/          test offline với COBOL mẫu tự viết và LLM giả lập
 - Parser dùng regex theo dòng, không phải grammar COBOL đầy đủ: chưa xử lý `COPY ... REPLACING`, `EVALUATE`
   lồng phức tạp chỉ được đọc như văn bản, `CALL` động mà biến nhận giá trị từ `LINKAGE` thì giữ nguyên tên biến.
 - Giải `MOVE biến TO biến` theo bắc cầu nên có thể dư đích.
-- Bản đồ còn thiếu đường nối, nên "không ai dùng" phải hiểu là "chưa tìm thấy ai". Các kiểu đã biết là bỏ sót:
-  - đích nằm trong bảng, như `XCTL PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))` ở menu COMEN01C và COADM01C: `who_uses COTRN02C` không liệt
-    kê COMEN01C;
-  - dữ liệu trong IMS (`EXEC DLI`, `CBLTDLI`) và DB2 (`EXEC SQL`);
-  - job chạy chương trình qua chương trình trung gian (`DFSRRC00`, `RUN PROGRAM`), hoặc màn hình tự gửi job đi chạy (CORPT00C);
-  - `CALL` nằm trong copybook, như COACTUPC gọi CSUTLDTC qua `CSUTLDPY`;
-  - cùng một file nhưng màn hình gọi là `ACCTDAT`, phần chạy theo lô gọi là `ACCTDATA.VSAM.KSDS`: bản đồ coi là hai file.
+- Chỉ đọc 5 chương trình, nên "không ai dùng" phải hiểu là "không ai trong 5 chương trình này dùng". Ví dụ menu COMEN01C mở COTRN02C,
+  nhưng COMEN01C không nằm trong 5 chương trình, nên `who_uses COTRN02C` không liệt kê nó.
+- Cùng một file nhưng màn hình gọi là `ACCTDAT`, phần chạy theo lô gọi là `ACCTDATA.VSAM.KSDS`: bản đồ coi là hai file.
+- Nếu đọc thêm chương trình khác của CardDemo (thêm file vào `scripts/fetch_carddemo.sh`), bản đồ còn sót các kiểu nối sau: đích nằm
+  trong bảng (menu COMEN01C, COADM01C); dữ liệu IMS (`EXEC DLI`, `CBLTDLI`) và DB2 (`EXEC SQL`); job chạy qua chương trình trung gian
+  (`DFSRRC00`, `RUN PROGRAM`) hoặc do màn hình gửi đi (CORPT00C); `CALL` nằm trong copybook (`CSUTLDPY`).
 - Kiểm tra trích dẫn chỉ xác nhận dòng có chứa bằng chứng, không chứng minh rule diễn giải đúng; độ đúng đo bằng
   nhãn tay.

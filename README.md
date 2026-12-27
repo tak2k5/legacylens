@@ -4,8 +4,9 @@
 
 > **In English.** Many companies still run old software written in COBOL, with little documentation left. LegacyLens is an
 > AI assistant that reads that code, answers questions about it in plain sentences, and shows the exact lines each answer
-> comes from, so a person can check it. On four programs it had never been tuned on, its score for finding business rules
-> (F1) rose from 35.9% to 59.0%, and this page also reports what did not improve. The rest is in Vietnamese; the technical
+> comes from, so a person can check it. It now reads five programs of a sample
+> credit-card system. On four other programs it had never been tuned on, its score for finding business rules (F1) rose from
+> 35.9% to 59.0%, and this page also reports what did not improve. The rest is in Vietnamese; the technical
 > part is at the end.
 
 ## Dự án này giải quyết chuyện gì
@@ -43,8 +44,8 @@ màu cam dùng AI, ô màu xanh là chương trình thông thường.
 flowchart TB
     subgraph P1["Tìm đúng chỗ cần đọc"]
         direction LR
-        A1["1. Đọc từng<br/>file code"] -->|"44 chương trình<br/>22.904 dòng"| A2["2. Nối thành<br/>bản đồ"]
-        A2 -->|"710<br/>đường nối"| A3["3. Nhận<br/>câu hỏi"]
+        A1["1. Đọc từng<br/>file code"] -->|"5 chương trình<br/>2.377 dòng"| A2["2. Nối thành<br/>bản đồ"]
+        A2 -->|"78<br/>đường nối"| A3["3. Nhận<br/>câu hỏi"]
         A3 -->|"Ghi nội dung gì<br/>lên giao dịch<br/>tiền lãi?"| A4["4. Tra<br/>bản đồ"]
     end
     subgraph P2["Đọc, trả lời, kiểm tra"]
@@ -66,13 +67,19 @@ flowchart TB
     class P1,P2 nhom
 ```
 
-- **Bản đồ** cho biết phần nào gọi phần nào, dùng dữ liệu gì. Nhờ nó, AI chỉ mở vài đoạn thay vì đọc hết 22.904 dòng. Xem
-  [bản đồ vẽ ra của 5 chương trình](docs/BAN_DO.md).
+- **Bản đồ** cho biết phần nào gọi phần nào, dùng dữ liệu gì. Nhờ nó, AI chỉ mở vài đoạn thay vì đọc hết 2.377 dòng. Xem
+  [bản đồ của 5 chương trình](docs/BAN_DO.md).
 - **Kiểm tra bằng chứng** là mở đúng dòng AI chỉ ra, xem dòng đó có thật không. Không đạt thì bị đánh dấu.
 - LegacyLens còn viết được tài liệu cho cả một chương trình. Các bước ở
   [docs/PHAT_TRIEN.md](docs/PHAT_TRIEN.md#các-bước-viết-tài-liệu).
 
+LegacyLens đọc **5 chương trình** của CardDemo: đăng nhập, thêm giao dịch, trả hóa đơn, duyệt và ghi sổ giao dịch, tính lãi. Câu trả
+lời ở bước 5 đến 8 được lưu từ lần đo trước, khi nó còn đọc cả 44 chương trình.
+
 ## Kết quả
+
+> **Đo khi nào:** mọi số dưới đây được đo khi LegacyLens còn đọc cả 44 chương trình của CardDemo. Sau đó tôi rút còn 5 chương trình
+> cho dễ xem và dễ giải thích, và chưa đo lại. Bản dùng để đo nằm ở [commit 5ac912f](https://github.com/tak2k5/legacylens/tree/5ac912fd0b78840cdca94e9d8a75f95e3bca510d).
 
 "Quy tắc nghiệp vụ" là một điều phần mềm quyết định, ví dụ "vượt hạn mức thì từ chối giao dịch". Tôi lấy 4 chương trình mà
 LegacyLens chưa từng được chỉnh theo, lập sẵn đáp án gồm 29 quy tắc, rồi so với những gì nó tìm ra: đó là
@@ -85,17 +92,17 @@ ba dòng đầu của bảng. Các dòng sau là những phép đo riêng.
 | Điểm chung của hai dòng trên (F1, tối đa 100%) | 59.0%, trước khi cải tiến là 35.9% |
 | Bằng chứng qua được bước kiểm tra tự động | 291 trên 295 (98.6%) |
 | Trả lời đúng câu hỏi của người mới vào dự án | 11 trên 20 câu |
-| Không bị lừa khi cố tình hỏi bẫy | 34 trên 40 câu ([xem từng câu](reports/cau_bay.md)) |
+| Không bị lừa khi cố tình hỏi bẫy | 34 trên 40 câu ([xem từng câu](reports/cu/cau_bay_lan2.md)) |
 | Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | [X] phút / [X] phút |
 
 Nói ngắn gọn: nó giúp tìm nhanh chỗ cần đọc, nhưng chưa đủ chính xác để tin mà không kiểm tra lại.
 
-Đáp án của 4 chương trình này do AI soạn và AI rà lại, chưa có người duyệt. Cách chấm và mọi con số khác ở
+4 chương trình này không nằm trong 5 chương trình đang giữ. Đáp án của chúng do AI soạn và AI rà lại, chưa có người duyệt. Cách chấm và mọi con số khác ở
 [docs/KET_QUA.md](docs/KET_QUA.md).
 
 ## Quá trình cải thiện
 
-Điểm trong bảng là điểm chung F1. Ba lần đầu đo trên 5 chương trình khác, với đáp án gồm 50 quy tắc do AI soạn nháp và tôi đối chiếu
+Điểm trong bảng là điểm chung F1. Ba lần đầu đo trên 5 chương trình đang giữ (trong bảng gọi là cũ), với đáp án gồm 50 quy tắc do AI soạn nháp và tôi đối chiếu
 từng cái với code.
 
 | Lần | Thay đổi | Điểm trên 5 chương trình cũ | Điểm trên 4 chương trình mới |
@@ -132,7 +139,7 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 
 ## Những gì chưa làm được
 
-- Mới thử trên một phần mềm mẫu, chưa thử trên hệ thống thật của công ty nào.
+- Mới đọc 5 chương trình của một phần mềm mẫu, chưa thử trên hệ thống thật của công ty nào.
 - Trên 4 chương trình mới, cứ 100 quy tắc nó đưa ra thì khoảng 44 cái không khớp đáp án.
 - Bước kiểm tra chỉ biết dòng code có thật và có liên quan, không biết AI hiểu dòng đó đúng hay sai.
 - Chỉ đọc hiểu, không chuyển code cũ sang ngôn ngữ mới như
@@ -142,7 +149,7 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 
 ## Dành cho người làm kỹ thuật
 
-- **Phân tích tĩnh:** đọc COBOL, copybook, JCL bằng regex; đồ thị 225 nút, 710 cạnh cho 44 chương trình (networkx).
+- **Phân tích tĩnh:** đọc COBOL, copybook, JCL bằng regex; đồ thị 40 nút, 78 cạnh cho 5 chương trình (networkx).
 - **Agent:** Qwen2.5 14B qua Ollama, 6 tool đọc code, đầu ra JSON theo schema Pydantic, trích dẫn dạng `program:dòng-dòng`.
 - **Giao diện:** Streamlit, gồm hỏi đáp, tài liệu thiết kế và bài kiểm tra bấm giờ. Sáu tool cũng dùng được trong Claude Code, Copilot,
   Cursor [qua MCP](docs/PHAT_TRIEN.md#dùng-với-claude-code-copilot-cursor-mcp).
@@ -150,8 +157,8 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 
 ```bash
 make install    # thư viện
-make data       # tải CardDemo, ghim commit 59cc6c2; repo không chứa mã CardDemo
-make test       # 94 test offline, không gọi mô hình
+make data       # tải 5 chương trình CardDemo, ghim commit 59cc6c2; repo không chứa mã CardDemo
+make test       # 90 test offline, không gọi mô hình
 make ui         # giao diện, cổng 8501
 make ask Q="Where is the password checked?"   # cần mô hình: notebooks/colab_llm.ipynb, rồi điền .env
 ```

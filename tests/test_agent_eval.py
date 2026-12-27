@@ -542,9 +542,9 @@ def test_vietnamese_names_cover_every_program_and_expand_in_questions(idx):
 def test_sample_questions_come_from_the_guide_then_general_ones():
     from legacylens.aliases import sample_questions
 
-    guide = "### COSGN00C: dang nhap\n\n- What does PF3 do?\n- Which file?\n\n## Khac\n\n| COUSR01C | Which fields are required? |\n"
+    guide = "### COSGN00C: dang nhap\n\n- What does PF3 do?\n- Which file?\n\n### COTRN02C: them\n\n- Which fields are required?\n"
     assert sample_questions("COSGN00C", guide)[:2] == ["What does PF3 do?", "Which file?"]
-    assert sample_questions("COUSR01C", guide)[0] == "Which fields are required?"
+    assert sample_questions("COTRN02C", guide)[0] == "Which fields are required?"
     assert sample_questions("XYZ")[0] == "What does XYZ do for the business?" and len(sample_questions("XYZ")) == 3
 
 
@@ -624,7 +624,7 @@ def test_exam_scales_to_a_group_and_draws_the_comparison(tmp_path):
 BANK = Path(__file__).parent.parent / "onboarding/ngan_hang.jsonl"
 
 
-def test_question_bank_has_ten_questions_for_each_of_24_programs():
+def test_question_bank_has_ten_questions_for_each_of_the_five_programs():
     from legacylens.qa import load_questions
 
     bank = load_questions(BANK)
@@ -632,7 +632,7 @@ def test_question_bank_has_ten_questions_for_each_of_24_programs():
     for q in bank:
         assert q.id.startswith(f"{q.program}-") and [e.program for e in q.expected] == [q.program], q.id
         per.setdefault(q.program, []).append(q.id)
-    assert len(bank) == 240 == len({q.id for q in bank}) and len(per) == 24
+    assert len(bank) == 50 == len({q.id for q in bank}) and len(per) == 5
     assert all(len(ids) == 10 for ids in per.values())
 
 
@@ -650,7 +650,7 @@ def test_question_bank_answers_are_in_the_cited_lines():
             assert any(w.lower() in text.lower() for w in group), (q.id, group)
 
 
-def test_exam_paper_draws_one_question_per_program_and_records_it(tmp_path):
+def test_exam_paper_keeps_the_two_parts_on_different_programs_and_records_it(tmp_path):
     from legacylens.blind import parse_answers
     from legacylens.exam import Exam, paper, paper_from_text, questions_in
     from legacylens.qa import load_questions
@@ -658,12 +658,17 @@ def test_exam_paper_draws_one_question_per_program_and_records_it(tmp_path):
     bank = load_questions(BANK)
     p1 = paper(bank, "1", seed="s")
     assert [q.id for q in p1] == [f"Q{i:02d}" for i in range(1, 11)]
-    assert len({q.program for q in p1}) == 10  # no two questions about the same program
+    for n in range(1, 31):
+        p = paper(bank, str(n), seed="s")
+        first, second = ({q.program for q in questions_in(p, half)} for half in ("Q01-Q05", "Q06-Q10"))
+        assert len(first) == len(second) == 2 and not first & second  # nothing read in one part helps in the other
+        assert len({q.bank_id for q in p}) == 10
     assert all(q.program in q.question for q in p1)  # can be pasted into Hỏi đáp as is
     for n in range(1, 31):
         assert sum(q.topic == "transid" for q in paper(bank, str(n), seed="s")) <= 1
     assert paper(bank, "1", seed="s") == p1  # a reload shows the same paper
-    assert [q.bank_id for q in paper(bank, "2", seed="s")] != [q.bank_id for q in p1]
+    assert paper(bank, "2", seed="s") == p1  # testers 1 and 2 answer the same questions with the methods swapped
+    assert [q.bank_id for q in paper(bank, "3", seed="s")] != [q.bank_id for q in p1]
     assert [q.bank_id for q in paper(bank, "1", seed="t")] != [q.bank_id for q in p1]
     with pytest.raises(ValueError):
         paper(bank, "31")

@@ -1,9 +1,10 @@
 """The timed onboarding test, taken by a tester in the UI instead of over a shared screen.
 
 Each person does two parts of 5 questions: one by reading the code only, one with LegacyLens. The 10 questions are
-drawn at random from the bank (onboarding/ngan_hang.jsonl: 24 programs, 10 questions each), one question per
-program, so no two questions of a paper are about the same program. The draw is fixed per person number and seed, so
-a page reload shows the same paper, and the answer file records which bank question each Qnn was. The clock starts when the tester presses Start and is kept
+drawn at random from the bank (onboarding/ngan_hang.jsonl: 5 programs, 10 questions each). Each part is about its own
+two programs, so nothing read in the first part helps in the second. Testers 1 and 2, 3 and 4, ... share a paper and
+swap its halves, so every question is answered once with each method. The draw is fixed per pair and seed, so a page
+reload shows the same paper, and the answer file records which bank question each Qnn was. The clock starts when the tester presses Start and is kept
 in a file, so a page reload does not reset it. Submitting writes the answers (Q01: ...) for `make grade-blind` and one row
 to onboarding/bai_lam.csv; the score is added later by the person running the test.
 """
@@ -30,6 +31,7 @@ MAX_PEOPLE = 30
 BANK = "onboarding/ngan_hang.jsonl"
 PER_PART = 5  # questions in each part; a person answers 2 * PER_PART in about 25 minutes
 PER_PAPER = 2 * PER_PART
+PROGRAMS_PER_PART = 2
 HALVES = (f"Q01-Q{PER_PART:02d}", f"Q{PER_PART + 1:02d}-Q{PER_PAPER:02d}")
 RE_PAPER = re.compile(r"^Đề:\s*(.+)$", re.M)
 
@@ -37,8 +39,8 @@ RE_PAPER = re.compile(r"^Đề:\s*(.+)$", re.M)
 def parts(person: str) -> list[tuple[str, str]]:
     """[(method, question range)] in the order the person takes them.
 
-    Odd numbers read the code for the first half (Q01-Q05) and use LegacyLens for the second; even numbers swap. Each paper is
-    drawn at random from the bank, so which half is harder is chance, and it evens out over many people.
+    Odd numbers read the code for the first half (Q01-Q05) and use LegacyLens for the second; even numbers swap. The two
+    share a paper, so a harder half counts once against each method.
     """
     if not (person.isdigit() and 1 <= int(person) <= MAX_PEOPLE):
         raise ValueError(f"person must be 1-{MAX_PEOPLE}")
@@ -71,20 +73,25 @@ def _on_paper(q: Question, qid: str) -> Question:
 
 
 def paper(bank: list[Question], person: str, seed: str | None = None) -> list[Question]:
-    """The person's questions as Q01-Q10, each from a different program, drawn at random but repeatable.
+    """The person's questions as Q01-Q10, drawn at random but repeatable, the same for both people of a pair.
 
-    Questions sharing a topic (the CICS transaction ID of a screen, asked for most screens) appear once at most.
+    Each half is about PROGRAMS_PER_PART programs that the other half does not touch. Questions sharing a topic (the CICS
+    transaction ID of a screen, asked for every screen) appear once at most.
     """
     parts(person)  # validates the number
     by_program: dict[str, list[Question]] = {}
     for q in bank:
         by_program.setdefault(q.program or q.id.rsplit("-", 1)[0], []).append(q)
-    if len(by_program) < PER_PAPER:
-        raise ValueError(f"the bank needs {PER_PAPER} programs, it has {len(by_program)}")
-    rng = random.Random(f"{exam_seed() if seed is None else seed}:{int(person)}")
-    picked, topics = [], set()
-    for p in rng.sample(sorted(by_program), PER_PAPER):
-        q = rng.choice([q for q in by_program[p] if q.topic is None or q.topic not in topics])
+    need = 2 * PROGRAMS_PER_PART
+    if len(by_program) < need:
+        raise ValueError(f"the bank needs {need} programs, it has {len(by_program)}")
+    rng = random.Random(f"{exam_seed() if seed is None else seed}:{(int(person) + 1) // 2}")
+    programs, picked, topics = rng.sample(sorted(by_program), need), [], set()
+    for i in range(PER_PAPER):
+        half = i // PER_PART
+        # questions 1-3 of a half are about its first program, 4-5 about the second
+        p = programs[half * PROGRAMS_PER_PART + i % PER_PART * PROGRAMS_PER_PART // PER_PART]
+        q = rng.choice([q for q in by_program[p] if q not in picked and (q.topic is None or q.topic not in topics)])
         topics.add(q.topic)
         picked.append(q)
     return [_on_paper(q, f"Q{i:02d}") for i, q in enumerate(picked, 1)]
@@ -328,7 +335,7 @@ def report_markdown(s: dict) -> str:
         f"**{headline(s)}**",
         "",
         f"{s['nguoi']} người chưa từng đọc CardDemo. Mỗi người làm {PER_PART} câu khi chỉ đọc code và {PER_PART} câu khi dùng "
-        "LegacyLens, rút ngẫu nhiên từ ngân hàng 240 câu, mỗi câu về một chương trình khác nhau. Phút mỗi câu đo "
+        "LegacyLens, rút ngẫu nhiên từ ngân hàng 50 câu, hai phần hỏi về các chương trình khác nhau. Phút mỗi câu đo "
         "tốc độ tìm ra câu trả lời; tỉ lệ câu đúng đo mức hiểu đúng code. Thời gian do giao diện tự bấm, số câu đúng do "
         "người chạy bài kiểm tra quyết định theo đáp án và code."
         + (f" {s['mot_phan']} người chỉ làm một phần nên không được tính." if s.get("mot_phan") else ""),

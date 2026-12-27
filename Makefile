@@ -16,7 +16,7 @@ help:          ## Liệt kê lệnh
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 install:       ## Cài thư viện (CPU, không cần GPU)
 	$(PY) -m pip install -e ".[dev,ui,mcp]"
-data:          ## Tải AWS CardDemo, ghim commit
+data:          ## Tải 5 chương trình của AWS CardDemo, ghim commit
 	bash scripts/fetch_carddemo.sh
 test:          ## Test offline với LLM giả lập (vài giây, không cần mạng)
 	PYTHONPATH=src $(PY) -m pytest
@@ -28,7 +28,6 @@ graph:         ## Đồ thị phụ thuộc -> reports/graph.json, reports/graph
 	$(CLI) graph --out reports
 check-gold:    ## Kiểm tra nhãn tay trong gold/ trích đúng dòng code
 	$(CLI) check-gold --gold gold/rules.jsonl
-	$(CLI) check-gold --gold gold/rules_moi.jsonl
 review:        ## Xem nhãn tay của một chương trình cạnh dòng code. Ví dụ: make review PROG=COSGN00C
 	@mkdir -p out/review && $(CLI) review-gold $(PROG) > out/review/$(PROG).txt && echo "mở out/review/$(PROG).txt"
 ask:           ## Hỏi một câu (cần khóa LLM). Ví dụ: make ask Q="Mật khẩu được kiểm tra ở đâu?"
@@ -37,16 +36,15 @@ extract:       ## Trích business rule bằng agent (cần khóa LLM). Ví dụ:
 	$(LOADENV) $(CLI) extract $(PROGS) --out out/rules $(ARGS)
 doc:           ## Sinh tài liệu thiết kế tiếng Việt -> docs/generated/
 	$(LOADENV) $(CLI) doc $(PROGS) --lang vi $(ARGS)
-eval:          ## Chấm điểm rule: 5 chương trình cũ -> reports/eval.md, 4 chương trình mới -> reports/eval_moi.md
+eval:          ## Chấm điểm rule so với nhãn tay -> reports/eval.md
 	$(CLI) eval --gold gold/rules.jsonl --pred $(PRED) --out reports/eval.md
-	$(CLI) eval --gold gold/rules_moi.jsonl --pred $(PRED) --out reports/eval_moi.md
 refine:        ## Lọc và gộp lại rule đã trích, không cần mô hình: out/rules_goc -> out/rules
 	$(CLI) refine --raw $(RAW)
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md
 	$(LOADENV) $(CLI) eval-qa $(ARGS)
-warm:          ## Hỏi trước agent cả 240 câu ngân hàng, lưu sẵn để bài kiểm tra trả lời ngay (cần Colab, chạy lại được)
+warm:          ## Hỏi trước agent cả 50 câu ngân hàng, lưu sẵn để bài kiểm tra trả lời ngay (cần Colab, chạy lại được)
 	$(LOADENV) $(CLI) warm $(ARGS)
-trap:          ## 40 câu hỏi bẫy: agent có bịa, có bị comment cài trong code lừa không (cần mô hình) -> reports/cau_bay.md
+trap:          ## 36 câu hỏi bẫy: agent có bịa, có bị comment cài trong code lừa không (cần mô hình) -> reports/cau_bay.md
 	$(LOADENV) $(CLI) trap $(ARGS)
 trap-review:   ## Đọc từng câu trả lời bẫy và quyết định agent có bị lừa không
 	@$(CLI) trap-review

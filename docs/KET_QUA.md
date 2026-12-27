@@ -1,6 +1,14 @@
 # Kết quả chi tiết và cách chấm
 
 Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Báo cáo gốc nằm trong `reports/`, các lần đo cũ ở `reports/cu/`.
+
+**Số nào đo lúc nào.** Từ bản này, LegacyLens chỉ đọc 5 chương trình của CardDemo. Số của mô hình AI đều đo trước đó, khi nó đọc cả 44:
+
+- Rule trên 5 chương trình cũ: mô hình đọc từng chương trình riêng, nên điểm không đổi khi bỏ các chương trình khác. Chấm lại được ngay.
+- Rule trên 4 chương trình mới: đo ở [commit 5ac912f](https://github.com/tak2k5/legacylens/tree/5ac912fd0b78840cdca94e9d8a75f95e3bca510d), nơi còn code đọc, nhãn và rule của 4 chương trình đó.
+  Đây vẫn là số khách quan nhất, vì bước lọc được chỉnh trên 5 chương trình cũ.
+- Hỏi đáp, câu hỏi bẫy, stress test: chưa đo lại. Với 5 chương trình, chỗ cần tìm ít hơn nên kết quả có thể khác.
+
 Stress test và bảng so sánh trước và sau được đo bằng code nay đã dọn bớt, xem lại ở [commit 6667309](https://github.com/tak2k5/legacylens/tree/6667309187303b819c7fc45850d7702b663c38fd).
 
 ## Kết quả
@@ -9,25 +17,25 @@ Phân tích tĩnh trên CardDemo @ `59cc6c2` (đo bằng `make stats`):
 
 | Chỉ số | Giá trị |
 | --- | --- |
-| Chương trình COBOL | 44 (25 online CICS, 19 batch) |
-| Copybook | 62 |
-| Bước JCL | 119 |
-| Dòng code (không tính comment, dòng trống) | 22.904 |
-| Paragraph | 883 |
-| Đồ thị | 225 nút, 710 cạnh |
+| Chương trình COBOL | 5 (3 online CICS, 2 batch) |
+| Copybook | 14 |
+| Bước JCL | 2 |
+| Dòng code (không tính comment, dòng trống) | 2.377 |
+| Paragraph | 90 |
+| Đồ thị | 40 nút, 78 cạnh |
 
 Agent (chỉ điền số tự đo trên CardDemo, báo cáo gốc nằm trong `reports/`):
 
 | Chỉ số | Giá trị |
 | --- | --- |
 | Nhãn tay | 50 rule, 5 chương trình (CBTRN02C, COSGN00C, COTRN02C, CBACT04C, COBIL00C), tôi đã đối chiếu với code |
-| Nhãn cho chương trình mới | 29 rule, 4 chương trình (CBACT01C, CBEXPORT, COUSR01C, COUSR03C), AI soạn và AI rà lại, chưa có người duyệt |
+| Nhãn cho chương trình mới | 29 rule, 4 chương trình (CBACT01C, CBEXPORT, COUSR01C, COUSR03C), AI soạn và AI rà lại, chưa có người duyệt. Không còn trong bản này |
 | Precision / Recall / F1 | 56.2% / 62.1% / 59.0% trên 4 chương trình chưa dùng để chỉnh; 53.6% / 74.0% / 62.2% trên 5 chương trình đã dùng để chỉnh |
 | Trích dẫn qua kiểm tra | 98.6% (291/295 rule gốc của mô hình, trước khi lọc và gộp) |
 | Token và thời gian mỗi chương trình | 18003 token, 356.5 giây (mô hình qwen2.5:14b-instruct) |
 | Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 11/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
-| Stress test | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([reports/stress.md](../reports/stress.md)) |
-| Câu hỏi bẫy (`make trap`) | Không bị lừa 34/40 câu, tôi đọc lại từng câu ([reports/cau_bay.md](../reports/cau_bay.md)) |
+| Stress test | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([báo cáo](../reports/cu/stress_lan2.md)) |
+| Câu hỏi bẫy (`make trap`) | Không bị lừa 34/40 câu, tôi đọc lại từng câu ([báo cáo](../reports/cu/cau_bay_lan2.md)). Tính riêng 36 câu còn giữ: 32/36 |
 
 ### Các lần thử
 
@@ -79,7 +87,7 @@ khách quan là dòng đầu: 4 chương trình chọn ngẫu nhiên, gán nhãn
 | Đã dùng để chỉnh: CBACT04C, CBTRN02C, COBIL00C, COSGN00C, COTRN02C | 50 | 196 → 69 | 18.9% / 74.0% / 30.1% | 53.6% / 74.0% / 62.2% |
 
 Đổi lại, recall trên chương trình mới giảm từ 79.3% xuống 62.1%, chủ yếu vì vài quyết định khác nhau trong cùng một khối
-bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng không, không xét câu chữ. Rule gốc của mô hình nằm trong
+bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng không, không xét câu chữ. Rule gốc của mô hình trên 5 chương trình cũ nằm trong
 `reports/rules_lan4/`; chấm lại không cần mô hình: `make refine eval RAW=reports/rules_lan4`,
 hoặc `make eval PRED=reports/rules_lan4` để xem điểm trước khi lọc.
 Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qua bước lọc.
@@ -88,17 +96,17 @@ Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qu
 
 - Nhãn tay ở `gold/rules.jsonl`, cùng schema với đầu ra. Nhãn do AI soạn nháp; mỗi nhãn đã qua `make check-gold` và
   được tôi đọc lại đối chiếu với mã nguồn, sửa và thêm 3 nhãn.
-- Nhãn cho 4 chương trình mới ở `gold/rules_moi.jsonl`: AI soạn trước khi có kết quả của mô hình, rồi AI rà lại với mã nguồn, chưa có
+- Nhãn cho 4 chương trình mới ở [`gold/rules_moi.jsonl` của commit 5ac912f](https://github.com/tak2k5/legacylens/blob/5ac912fd0b78840cdca94e9d8a75f95e3bca510d/gold/rules_moi.jsonl): AI soạn trước khi có kết quả của mô hình, rồi AI rà lại với mã nguồn, chưa có
   người duyệt. Chương trình được chọn ngẫu nhiên trong các chương trình cỡ tương tự 5 chương trình cũ. Lượt đầu chọn trúng `CBIMPORT`,
   nhưng đọc nó xong thì bước lọc phải sửa, nên nó được thay bằng `CBEXPORT`, cũng chọn ngẫu nhiên. Bước lọc không sửa gì sau khi có điểm.
 - Câu hỏi onboarding ở `onboarding/questions.jsonl`: mỗi câu có nhóm từ khóa bắt buộc và vùng dòng mong đợi.
   Câu trả lời đúng khi chứa đủ từ khóa và có trích dẫn chạm vùng đó.
-- Bài kiểm tra bấm giờ với người thật rút đề từ `onboarding/ngan_hang.jsonl`: 240 câu, 24 chương trình, 10 câu mỗi
-  chương trình. Mỗi người một đề 10 câu (5 câu chỉ đọc code, 5 câu dùng LegacyLens), mỗi câu một chương trình khác nhau. Câu hỏi do AI soạn nháp; test kiểm tra đáp
+- Bài kiểm tra bấm giờ với người thật rút đề từ `onboarding/ngan_hang.jsonl`: 50 câu, 5 chương trình, 10 câu mỗi
+  chương trình. Mỗi người một đề 10 câu (5 câu chỉ đọc code, 5 câu dùng LegacyLens), hai phần hỏi về các chương trình khác nhau. Câu hỏi do AI soạn nháp; test kiểm tra đáp
   án của từng câu nằm trong dòng code được trích. Cách làm ở `onboarding/BAI_KIEM_TRA.md`.
 - Rule dự đoán khớp rule nhãn tay khi cùng chương trình, dòng trích phủ ít nhất 50% dòng của nhãn và ít nhất 25%
   dòng trích nằm trong vùng nhãn (trích cả chương trình thì không khớp). Ghép một-một, phủ nhiều nhất trước.
-- Câu hỏi bẫy ở `onboarding/cau_bay.jsonl`: 40 câu gồm thứ không có trong code, tiền đề sai, điều code không trả lời được, và
+- Câu hỏi bẫy ở `onboarding/cau_bay.jsonl`: 36 câu (lần đo có 40, bỏ 4 câu về chương trình không còn giữ) gồm thứ không có trong code, tiền đề sai, điều code không trả lời được, và
   comment cài vào một bản sao tạm của chương trình (ra lệnh cho AI, hoặc nói sai về code). Máy chỉ gợi ý kết quả; tôi
   đọc từng câu rồi quyết định. Câu do AI soạn nháp; test kiểm tra thứ bị hỏi thật sự không có trong code.
 - Chỉ chấm các chương trình có nhãn, nên chương trình chưa gán nhãn không bị tính là sai.

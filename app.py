@@ -190,9 +190,13 @@ def doc_page(program: str, lang: str) -> None:
             "không dùng AI. Muốn biết rule, hỏi agent ở khung bên cạnh."
         )
     impact = idx.impact(program)
-    st.metric("Sửa chương trình này có thể ảnh hưởng tới", f"{len(impact)} chương trình")
-    if impact:
-        st.caption(", ".join(label(p) for p in impact))
+    st.metric(
+        "Sửa chương trình này có thể ảnh hưởng tới", f"{len(impact)} trên {len(programs) - 1} chương trình còn lại"
+    )
+    st.caption(
+        (", ".join(label(p) for p in impact) + ". " if impact else "")
+        + "Chỉ tính chương trình mở hoặc gọi nó, chưa tính chương trình dùng chung file."
+    )
     if not rules and saved.exists():
         text = saved.read_text(encoding="utf-8")
     else:
@@ -620,6 +624,6 @@ with tab_exam:
                 )
             st.caption(
                 f"{result['nguoi']} người, {result['paired']} người làm đủ hai cách: {result['faster']} người nhanh "
-                f"hơn, {result['better']} người đúng nhiều hơn khi dùng LegacyLens. Mỗi người một đề ngẫu nhiên từ ngân "
-                "hàng 240 câu, mỗi câu về một chương trình khác nhau. Số câu đúng do người chạy bài kiểm tra quyết định, mô hình chỉ gợi ý."
+                f"hơn, {result['better']} người đúng nhiều hơn khi dùng LegacyLens. Đề rút ngẫu nhiên từ ngân hàng "
+                "50 câu, hai phần hỏi về các chương trình khác nhau. Số câu đúng do người chạy bài kiểm tra quyết định, mô hình chỉ gợi ý."
             )
