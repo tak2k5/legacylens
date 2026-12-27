@@ -36,18 +36,40 @@ mà Amazon công bố cho mọi người dùng thử (giấy phép Apache-2.0).*
 
 ## Nó làm việc thế nào
 
+Mỗi ô làm đúng một việc. Chữ trên mũi tên là **kết quả thật** mà ô đó đưa cho ô tiếp theo, lấy từ đúng câu hỏi trong ảnh ở trên. Chỉ ô
+màu cam dùng AI, ô màu xanh là chương trình thông thường.
+
 ```mermaid
-flowchart LR
-    A[Code cũ] --> B[1. Vẽ bản đồ<br/>phần nào nối với phần nào]
-    B --> C[2. AI đọc<br/>đúng đoạn cần đọc]
-    C --> D[3. Kiểm tra<br/>từng bằng chứng]
-    D --> E[4. Trả lời câu hỏi<br/>hoặc viết tài liệu]
+flowchart TB
+    subgraph P1["Tìm đúng chỗ cần đọc"]
+        direction LR
+        A1["1. Đọc từng<br/>file code"] -->|"44 chương trình<br/>22.904 dòng"| A2["2. Nối thành<br/>bản đồ"]
+        A2 -->|"710<br/>đường nối"| A3["3. Nhận<br/>câu hỏi"]
+        A3 -->|"Ghi nội dung gì<br/>lên giao dịch<br/>tiền lãi?"| A4["4. Tra<br/>bản đồ"]
+    end
+    subgraph P2["Đọc, trả lời, kiểm tra"]
+        direction LR
+        B1["5. AI chọn<br/>đoạn cần đọc"] -->|"5 lần<br/>xin đọc"| B2["6. Mở<br/>đoạn đó"]
+        B2 -->|"dòng<br/>473 đến 515"| B3["7. AI viết<br/>câu trả lời"]
+        B3 -->|"'Int. for a/c' và<br/>số tài khoản,<br/>dòng 485 đến 490"| B4["8. Kiểm tra<br/>bằng chứng"]
+    end
+    P1 -->|"chương trình tính lãi<br/>có 23 đoạn, đoạn nào<br/>ở dòng nào"| P2
+    P2 -->|"dòng có thật ✅"| Z(["Câu trả lời kèm dòng code"])
+
+    classDef may fill:#ddf4ff,stroke:#0969da,color:#0a3069
+    classDef ai fill:#ffe8d1,stroke:#bc4c00,color:#5c2400
+    classDef xong fill:#dafbe1,stroke:#1a7f37,color:#0f5323
+    classDef nhom fill:#f6f8fa,stroke:#d1d9e0,color:#1f2328
+    class A1,A2,A3,A4,B2,B4 may
+    class B1,B3 ai
+    class Z xong
+    class P1,P2 nhom
 ```
 
-1. **Vẽ bản đồ.** Một chương trình thông thường, không dùng AI, đọc toàn bộ code và ghi lại phần nào gọi phần nào, dùng dữ liệu gì.
-2. **AI đọc.** Nhờ bản đồ, AI chỉ mở những đoạn liên quan thay vì đọc hết 22.904 dòng.
-3. **Kiểm tra bằng chứng.** Dòng code AI chỉ ra phải có thật và có nhắc tới điều AI nói. Không đạt thì bị đánh dấu.
-4. **Trả kết quả.** Người dùng nhận câu trả lời, hoặc một bản tài liệu viết lại bằng tiếng Việt hoặc tiếng Anh.
+- **Bản đồ** cho biết phần nào gọi phần nào, dùng dữ liệu gì. Nhờ nó, AI chỉ mở vài đoạn thay vì đọc hết 22.904 dòng.
+- **Kiểm tra bằng chứng** là mở đúng dòng AI chỉ ra, xem dòng đó có thật không. Không đạt thì bị đánh dấu.
+- LegacyLens còn viết được tài liệu cho cả một chương trình. Các bước ở
+  [docs/PHAT_TRIEN.md](docs/PHAT_TRIEN.md#các-bước-viết-tài-liệu).
 
 ## Kết quả
 

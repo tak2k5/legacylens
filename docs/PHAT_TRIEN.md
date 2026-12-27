@@ -47,6 +47,39 @@ Lệnh lẻ: `PYTHONPATH=src python -m legacylens.cli --src data/carddemo/app --
 
 Câu trả lời qua MCP dùng mô hình của trợ lý đó, không phải mô hình open-weight của repo, nên không tính vào bảng kết quả.
 
+## Các bước viết tài liệu
+
+Sơ đồ khi hỏi một câu nằm ở [README](../README.md#nó-làm-việc-thế-nào). Khi viết tài liệu cho cả một chương trình thì đi đường khác: đọc
+mọi đoạn có quyết định, rồi lọc và gộp. Ví dụ là `CBTRN02C`, chương trình duyệt và ghi sổ giao dịch thẻ trong ngày. Ô màu cam dùng AI.
+
+```mermaid
+flowchart TB
+    subgraph P1["Tìm quy tắc"]
+        direction LR
+        A1["1. Chọn đoạn<br/>có quyết định"] -->|"11 trên<br/>27 đoạn"| A2["2. AI viết quy tắc<br/>cho từng đoạn"]
+        A2 -->|"41 quy tắc, như: vượt<br/>hạn mức thì từ chối,<br/>dòng 407 đến 413"| A3["3. Kiểm tra<br/>bằng chứng"]
+    end
+    subgraph P2["Dọn lại và viết"]
+        direction LR
+        B1["4. Bỏ mục<br/>không phải quy tắc"] -->|"bỏ 26,<br/>còn 15"| B2["5. Gộp mảnh của<br/>cùng một quy tắc"]
+        B2 -->|"còn 12<br/>quy tắc"| B3["6. AI dịch<br/>sang tiếng Việt"]
+    end
+    P1 -->|"41 trên 41 đạt ✅"| P2
+    P2 -->|"Một giao dịch không được<br/>vượt quá giới hạn tín dụng<br/>của tài khoản."| Z(["Tài liệu thiết kế"])
+
+    classDef may fill:#ddf4ff,stroke:#0969da,color:#0a3069
+    classDef ai fill:#ffe8d1,stroke:#bc4c00,color:#5c2400
+    classDef xong fill:#dafbe1,stroke:#1a7f37,color:#0f5323
+    classDef nhom fill:#f6f8fa,stroke:#d1d9e0,color:#1f2328
+    class A1,A3,B1,B2 may
+    class A2,B3 ai
+    class Z xong
+    class P1,P2 nhom
+```
+
+Số ở bước 1 đến 5 lấy từ lần đo thứ 4. Câu dịch ở bước 6 lấy từ [tài liệu mẫu](generated/CBTRN02C.vi.md), làm từ lần đo thứ 3. Bước dịch chỉ
+chạy khi có `--translate`.
+
 ## Cấu trúc
 
 ```
