@@ -111,7 +111,12 @@ tests/          test offline với COBOL mẫu tự viết và LLM giả lập
 - Parser dùng regex theo dòng, không phải grammar COBOL đầy đủ: chưa xử lý `COPY ... REPLACING`, `EVALUATE`
   lồng phức tạp chỉ được đọc như văn bản, `CALL` động mà biến nhận giá trị từ `LINKAGE` thì giữ nguyên tên biến.
 - Giải `MOVE biến TO biến` theo bắc cầu nên có thể dư đích.
-- Đích nằm trong bảng, như `XCTL PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))` ở menu COMEN01C, chưa đọc được. Vì vậy
-  phân tích ảnh hưởng bỏ sót đường đi từ menu: `who_uses COTRN02C` không liệt kê COMEN01C.
+- Bản đồ còn thiếu đường nối, nên "không ai dùng" phải hiểu là "chưa tìm thấy ai". Các kiểu đã biết là bỏ sót:
+  - đích nằm trong bảng, như `XCTL PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))` ở menu COMEN01C và COADM01C: `who_uses COTRN02C` không liệt
+    kê COMEN01C;
+  - dữ liệu trong IMS (`EXEC DLI`, `CBLTDLI`) và DB2 (`EXEC SQL`);
+  - job chạy chương trình qua chương trình trung gian (`DFSRRC00`, `RUN PROGRAM`), hoặc màn hình tự gửi job đi chạy (CORPT00C);
+  - `CALL` nằm trong copybook, như COACTUPC gọi CSUTLDTC qua `CSUTLDPY`;
+  - cùng một file nhưng màn hình gọi là `ACCTDAT`, phần chạy theo lô gọi là `ACCTDATA.VSAM.KSDS`: bản đồ coi là hai file.
 - Kiểm tra trích dẫn chỉ xác nhận dòng có chứa bằng chứng, không chứng minh rule diễn giải đúng; độ đúng đo bằng
   nhãn tay.

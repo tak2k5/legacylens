@@ -66,7 +66,8 @@ flowchart TB
     class P1,P2 nhom
 ```
 
-- **Bản đồ** cho biết phần nào gọi phần nào, dùng dữ liệu gì. Nhờ nó, AI chỉ mở vài đoạn thay vì đọc hết 22.904 dòng.
+- **Bản đồ** cho biết phần nào gọi phần nào, dùng dữ liệu gì. Nhờ nó, AI chỉ mở vài đoạn thay vì đọc hết 22.904 dòng. Xem
+  [bản đồ vẽ ra của 5 chương trình](docs/BAN_DO.md).
 - **Kiểm tra bằng chứng** là mở đúng dòng AI chỉ ra, xem dòng đó có thật không. Không đạt thì bị đánh dấu.
 - LegacyLens còn viết được tài liệu cho cả một chương trình. Các bước ở
   [docs/PHAT_TRIEN.md](docs/PHAT_TRIEN.md#các-bước-viết-tài-liệu).
