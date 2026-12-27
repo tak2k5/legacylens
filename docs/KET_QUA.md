@@ -1,7 +1,7 @@
 # Kết quả chi tiết và cách chấm
 
 Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Báo cáo gốc nằm trong `reports/`, các lần đo cũ ở `reports/cu/`.
-Stress test và bảng so sánh trước và sau được đo bằng code ở tag `ban-day-du`.
+Stress test và bảng so sánh trước và sau được đo bằng code nay đã dọn bớt, xem lại ở [commit 6667309](https://github.com/tak2k5/legacylens/tree/6667309187303b819c7fc45850d7702b663c38fd).
 
 ## Kết quả
 

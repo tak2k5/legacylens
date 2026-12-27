@@ -1,6 +1,6 @@
 # Chạy, cấu trúc và mở rộng
 
-Bản đầy đủ trước khi dọn gọn, gồm code stress test và tài liệu tiếng Nhật, nằm ở tag `ban-day-du`.
+Code stress test và tài liệu tiếng Nhật đã được dọn bớt, xem lại trong lịch sử ở [commit 6667309](https://github.com/tak2k5/legacylens/tree/6667309187303b819c7fc45850d7702b663c38fd).
 
 ## Chạy
 
