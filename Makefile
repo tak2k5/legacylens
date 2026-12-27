@@ -9,7 +9,7 @@ Q ?= Which program validates the user id and password at sign-on?
 # .env là tùy chọn: không có thì dùng biến môi trường (Codespaces secrets)
 LOADENV = if [ -f .env ]; then set -a; . ./.env; set +a; fi;
 
-.PHONY: help install data test lint stats graph check-gold review ask extract refine doc eval rule-report eval-qa warm stress trap trap-review grade-blind readme mcp ui
+.PHONY: help install data test lint stats graph check-gold review ask extract refine doc eval eval-qa warm trap trap-review grade-blind mcp ui
 
 help:          ## Liệt kê lệnh
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -40,17 +40,10 @@ eval:          ## Chấm điểm rule trích ra so với nhãn tay -> reports/ev
 	$(CLI) eval --gold gold/rules.jsonl --pred out/rules --out reports/eval.md
 refine:        ## Lọc và gộp lại rule đã trích, không cần mô hình: out/rules_goc -> out/rules
 	$(CLI) refine --raw $(RAW)
-rule-report:   ## So rule trước và sau khi lọc, trên chương trình cũ và mới -> reports/loc_gop.md
-	$(CLI) rule-report --raw $(RAW)
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md
 	$(LOADENV) $(CLI) eval-qa $(ARGS)
-readme:        ## Chép số đo vào README và docs/KET_QUA.md. Thêm NOTE="..." để ghi một lần thử, VIDEO=link để thêm video
-	$(CLI) readme $(if $(NOTE),--attempt "$(NOTE)") $(if $(QA_NOTE),--qa-attempt "$(QA_NOTE)") $(if $(VIDEO),--video "$(VIDEO)") \
-	  $(if $(READ_MIN),--read-min "$(READ_MIN)" --tool-min "$(TOOL_MIN)" --read-ok "$(READ_OK)" --tool-ok "$(TOOL_OK)" --people "$(PEOPLE)")
 warm:          ## Hỏi trước agent cả 240 câu ngân hàng, lưu sẵn để bài kiểm tra trả lời ngay (cần Colab, chạy lại được)
 	$(LOADENV) $(CLI) warm $(ARGS)
-stress:        ## Stress test: 1, 2, 4, 8 người hỏi cùng lúc (cần mô hình) -> reports/stress.md
-	$(LOADENV) $(CLI) stress $(ARGS)
 trap:          ## 40 câu hỏi bẫy: agent có bịa, có bị comment cài trong code lừa không (cần mô hình) -> reports/cau_bay.md
 	$(LOADENV) $(CLI) trap $(ARGS)
 trap-review:   ## Đọc từng câu trả lời bẫy và quyết định agent có bị lừa không

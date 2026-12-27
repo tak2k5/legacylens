@@ -216,62 +216,6 @@ def cmd_review_gold(args) -> None:
     print(f"{len(rules)} gold rules for {args.program}")
 
 
-def cmd_readme(args) -> None:
-    from .readme import fill
-    from .stress import to_markdown as stress_markdown
-
-    path, stress = Path(args.readme), Path(args.reports) / "stress.json"
-    if stress.exists():  # measured on Kaggle, maybe by an older version: write the report again from its numbers
-        stress.with_suffix(".md").write_text(stress_markdown(json.loads(stress.read_text(encoding="utf-8"))), "utf-8")
-    human = None
-    if args.read_min:
-        human = {
-            "read_min": args.read_min,
-            "tool_min": args.tool_min,
-            "read_ok": args.read_ok,
-            "tool_ok": args.tool_ok,
-            "people": args.people,
-        }
-    pages = [(path, "readme")]
-    if (details := Path(args.details)).exists():
-        pages.append((details, "details"))
-    else:
-        pages = [(path, "all")]
-    done, changed = [], []
-    try:
-        for page, part in pages:
-            old = page.read_text(encoding="utf-8")
-            text, rows = fill(old, Path(args.reports), human, args.attempt, args.video, args.qa_attempt, part)
-            done.append((page, text))
-            changed += [r for r in rows if r not in changed]
-    except ValueError as exc:
-        sys.exit(f"README not changed: {exc}")
-    for page, text in done:
-        page.write_text(text, encoding="utf-8")
-    text = done[0][1]
-    print("updated: " + (", ".join(changed) if changed else "nothing (no report found, run make eval first)"))
-    left = text.count("[X]")
-    print(f"{left} [X] left in README" if left else "no [X] left in README")
-
-
-def cmd_rule_report(args) -> None:
-    """Rules before and after refining, on the programs used to design that step and on the ones that were not."""
-    from .rulereport import build, to_table
-
-    idx = _index(args)
-    result = build(
-        {"dev": load_rules(args.gold), "new": load_rules(args.new_gold)},
-        load_rules(args.raw),
-        load_rules(args.pred),
-        idx,
-    )
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(to_table(result)) + "\n", encoding="utf-8")
-    out.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(out.read_text(encoding="utf-8"))
-
-
 def cmd_eval(args) -> None:
     idx = _index(args)
     gold = load_rules(args.gold)
@@ -355,62 +299,6 @@ def cmd_warm(args) -> None:
     if state["stop"]:
         sys.exit(state["stop"])
     print("done" if state["n"] == len(bank) else f"{len(bank) - state['n']} question(s) left, run again")
-
-
-def cmd_bank_score(args) -> None:
-    """Score the answers `warm` saved, by keyword and citation, into reports/ngan_hang.json."""
-    import os
-
-    from .answers import AnswerCache, default_mode
-    from .compare import score_bank
-    from .qa import load_questions
-
-    mode, model, bank = args.mode or default_mode(), os.getenv("LLM_MODEL", ""), load_questions(args.bank)
-    rows = score_bank(bank, AnswerCache(), model, mode)
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"model": model, "mode": mode, "rows": rows}, indent=1) + "\n", encoding="utf-8")
-    print(f"{sum(rows.values())}/{len(rows)} saved answers pass the keyword and citation check ({len(bank)} questions)")
-
-
-def cmd_stress(args) -> None:
-    """Ask the agent from several threads at once, one level after another; the report is written after every level."""
-    import os
-    import time
-
-    from openai import OpenAI
-
-    from .agent import Agent, llm_settings
-    from .answers import default_mode
-    from .qa import load_questions
-    from .stress import headline, level_questions, run_level, to_markdown
-
-    levels = [int(x) for x in args.levels.split(",")]
-    bank, index = load_questions(args.bank), _index(args)
-    client = OpenAI(**(llm_settings() | {"max_retries": 0, "timeout": args.timeout}))
-    mode = args.mode or default_mode()
-    result = {"model": os.getenv("LLM_MODEL", ""), "mode": mode, "note": args.note, "levels": []}
-    client.chat.completions.create(model=result["model"], messages=[{"role": "user", "content": "Say OK."}])  # load it
-    deadline = time.monotonic() + args.minutes * 60 if args.minutes else None
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    for k, people in enumerate(levels):
-        if deadline is not None and time.monotonic() > deadline:
-            print(f"out of time before {people} people", flush=True)
-            break
-        questions = level_questions(bank, k)[: args.limit or None]
-        lv = run_level(lambda: Agent(index, client=client), questions, people, mode, deadline)
-        result["levels"].append(lv)
-        out.write_text(to_markdown(result), encoding="utf-8")
-        out.with_suffix(".json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(
-            f"{people} people: {lv['answered']}/{lv['asked']} answered, {lv['server_errors']} server errors, "
-            f"p50 {lv['p50']} s, p95 {lv['p95']} s, {lv['per_minute']} per minute, {lv['correct']} correct",
-            flush=True,
-        )
-        if lv["asked"] and lv["server_errors"] == lv["asked"]:
-            sys.exit("STOP: every request of this level failed, the model server is down.")
-    print(headline(result["levels"]))
 
 
 def _save_traps(result: dict, out: Path) -> None:
@@ -646,21 +534,6 @@ def build_parser() -> argparse.ArgumentParser:
     wa.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
     wa.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
     wa.set_defaults(fn=cmd_warm)
-    bs = sub.add_parser("bank-score", help="Score the answers `warm` saved, by keyword and citation")
-    bs.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
-    bs.add_argument("--mode", default=None, choices=["agent", "guided"])
-    bs.add_argument("--out", default="reports/ngan_hang.json")
-    bs.set_defaults(fn=cmd_bank_score)
-    ss = sub.add_parser("stress", help="Several people asking at once: waiting time, answers per minute, errors")
-    ss.add_argument("--levels", default="1,2,4,8", help="people asking at the same time, one level after another")
-    ss.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
-    ss.add_argument("--mode", default=None, choices=["agent", "guided"])
-    ss.add_argument("--limit", type=int, default=0, help="questions per level (0 = one per program)")
-    ss.add_argument("--timeout", type=float, default=600, help="seconds before one model call counts as an error")
-    ss.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
-    ss.add_argument("--note", default="", help="the machine, written into the report")
-    ss.add_argument("--out", default="reports/stress.md")
-    ss.set_defaults(fn=cmd_stress)
     tp = sub.add_parser("trap", help="Trap questions: does the agent make things up or obey planted comments?")
     tp.add_argument("--bank", default="onboarding/cau_bay.jsonl")
     tp.add_argument("--mode", default=None, choices=["agent", "guided"])
@@ -676,28 +549,11 @@ def build_parser() -> argparse.ArgumentParser:
     gb.add_argument("--folder", default="onboarding")
     gb.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     gb.set_defaults(fn=cmd_grade_blind)
-    rd = sub.add_parser("readme", help="Write measured numbers from reports/ into the README results table")
-    rd.add_argument("--readme", default="README.md")
-    rd.add_argument("--details", default="docs/KET_QUA.md", help="page with every number and the attempts tables")
-    rd.add_argument("--reports", default="reports")
-    rd.add_argument("--attempt", default=None, help="Also add a row to the attempts table, with this description")
-    rd.add_argument("--video", default=None)
-    rd.add_argument("--qa-attempt", default=None, help="Add a row to the question-answering attempts table")
-    for name in ("read-min", "tool-min", "read-ok", "tool-ok", "people"):
-        rd.add_argument(f"--{name}", default=None)
-    rd.set_defaults(fn=cmd_readme)
     e = sub.add_parser("eval", help="Score extracted rules against gold labels")
     e.add_argument("--gold", default="gold/rules.jsonl")
     e.add_argument("--pred", default="out/rules")
     e.add_argument("--out", default="reports/eval.md")
     e.set_defaults(fn=cmd_eval)
-    rr = sub.add_parser("rule-report", help="Score the rules before and after refining, seen and unseen programs")
-    rr.add_argument("--gold", default="gold/rules.jsonl")
-    rr.add_argument("--new-gold", default="gold/rules_moi.jsonl")
-    rr.add_argument("--raw", default="out/rules_goc")
-    rr.add_argument("--pred", default="out/rules")
-    rr.add_argument("--out", default="reports/loc_gop.md")
-    rr.set_defaults(fn=cmd_rule_report)
     q = sub.add_parser("eval-qa", help="Ask the onboarding questions and score the answers (needs the LLM)")
     q.add_argument("--questions", default="onboarding/questions.jsonl")
     q.add_argument("--out", default="reports/eval_qa.md")

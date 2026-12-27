@@ -1,7 +1,6 @@
 """Agent loop, citation check, scoring and doc rendering, with a scripted fake LLM (no network)."""
 
 import json
-import re
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -328,48 +327,6 @@ def test_review_gold_prints_each_label_next_to_its_lines(tmp_path, capsys):
     assert "=== PAYCHK-R1" in out and "5000" in out and out.rstrip().endswith("1 gold rules for paychk")
 
 
-def test_readme_fill(tmp_path):
-    from legacylens.readme import fill
-
-    root = Path(__file__).parent.parent
-    readme = re.sub(r"(?m)^(\| Người trả lời[^|]*\|).*$", r"\1 [X] phút / [X] phút |", (root / "README.md").read_text())
-    # the real page already holds attempts from make readme; start without both tables
-    page = re.sub(r"### Các lần thử[^\n]*\n\n(?:\|.*\n)+\n?", "", (root / "docs/KET_QUA.md").read_text())
-    rep = tmp_path
-    (rep / "eval.json").write_text(
-        json.dumps({"programs": ["A"], "precision": 0.5, "recall": 0.25, "f1": 1 / 3, "citation_validity": 0.9})
-    )
-    runs = [
-        {"program": "A", "model": "m1", "prompt_tokens": 1, "completion_tokens": 1, "seconds": 1},
-        {"program": "A", "model": "qwen", "prompt_tokens": 90, "completion_tokens": 10, "seconds": 20},
-        {"program": "B", "model": "qwen", "prompt_tokens": 999, "completion_tokens": 1, "seconds": 99},
-    ]
-    (rep / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs))
-    (rep / "eval_qa.json").write_text(
-        json.dumps({"summary": {"correct": 12, "questions": 20, "citation_hit_rate": 0.7, "model": "qwen"}})
-    )
-    human = {"read_min": "40", "tool_min": "15", "read_ok": "7", "tool_ok": "9", "people": "2 người"}
-    text, _ = fill(readme, rep, part="readme")
-    text, _ = fill(text, rep, human, part="readme")
-    text, _ = fill(text, rep, video="https://youtu.be/x", part="readme")
-    same, changed = fill(text, rep, attempt="Bản đầu", part="readme")
-    assert same == text and not changed  # attempts live on the details page
-    assert "| Trả lời đúng câu hỏi của người mới vào dự án | 12 trên 20 câu |" in text
-    assert "40 / 15 phút mỗi câu; đúng 7 / 9 (2 người)" in text
-    assert "[X]" not in text and "Video demo: https://youtu.be/x" in text
-
-    page, _ = fill(page, rep, part="details")
-    page, _ = fill(page, rep, attempt="Bản đầu", part="details")
-    (rep / "eval.json").write_text(json.dumps({"programs": ["A"], "precision": 0.1, "recall": 0.1, "f1": 0.1}))
-    after, _ = fill(page, rep, attempt="Worse", part="details")
-    assert "| Precision / Recall / F1 | 50.0% / 25.0% / 33.3% |" in after and "10.0% / 10.0% / 10.0%" in after
-    assert "12/20, trích đúng dòng 70.0%" in page
-    assert "100 token, 20.0 giây (mô hình qwen)" in page  # latest run of scored programs only
-    assert "| 1 | Bản đầu | qwen | 50.0% / 25.0% / 33.3% | 100 |" in page
-    assert "| 2 | Worse |" in after and after.count("### Các lần thử\n") == 1
-    assert "](reports/" not in after  # links work from docs/
-
-
 def test_parse_tolerates_small_model_shapes():
     from legacylens.agent import _parse
     from legacylens.schema import RuleSet
@@ -502,22 +459,6 @@ def test_guided_ask_gives_static_context_and_refuses_early_give_up(idx):
     plain = FakeClient([read(0), text_msg(json.dumps(give_up))])
     answer, _, _ = Agent(idx, client=plain, model="fake").ask("What limit does PAYCHK check?")
     assert "not found" in answer.answer and "Static analysis" not in plain.requests[0][1]["content"]
-
-
-def test_readme_records_question_answering_attempts(tmp_path):
-    from legacylens.readme import fill
-
-    text = "# T\n\n| Agent trả lời đúng 20 câu onboarding | [X] |\n\n## Cách chấm\n"
-    (tmp_path / "eval_qa.json").write_text(
-        json.dumps({"summary": {"correct": 2, "questions": 20, "citation_hit_rate": 0.1, "model": "q7"}})
-    )
-    text, changed = fill(text, tmp_path, qa_attempt="Agent gốc")
-    (tmp_path / "eval_qa.json").write_text(
-        json.dumps({"summary": {"correct": 9, "questions": 20, "citation_hit_rate": 0.5, "model": "q7"}})
-    )
-    text, _ = fill(text, tmp_path, qa_attempt="Có ngữ cảnh tĩnh")
-    assert "| 1 | Agent gốc | q7 | 2/20 | 10.0% |" in text and "| 2 | Có ngữ cảnh tĩnh | q7 | 9/20 | 50.0% |" in text
-    assert "[X]" in text  # an attempt never touches the main table
 
 
 def test_translate_keeps_codes_and_falls_back_to_english(idx):
@@ -861,108 +802,6 @@ def test_warm_for_n_people_covers_exactly_their_part_two(monkeypatch):
         assert {q.bank_id for q in questions_in(paper(bank, str(n)), tool_part)} <= ids
     assert part_two_ids(bank, 1) <= ids and len(part_two_ids(bank, 1)) == 5
     assert ids <= {q.id for q in bank} and len(ids) <= 100
-
-
-def test_stress_levels_never_repeat_a_question_and_count_failures(monkeypatch):
-    import threading
-
-    import openai
-
-    from legacylens import stress
-    from legacylens.qa import load_questions
-    from legacylens.schema import Answer
-
-    bank = load_questions(Path(__file__).parent.parent / "onboarding/ngan_hang.jsonl")
-    sets = [{q.id for q in stress.level_questions(bank, k)} for k in range(4)]
-    assert all(len(s) == 24 for s in sets) and len(set.union(*sets)) == 96
-
-    together, barrier = [], threading.Barrier(4)
-
-    class Trace:
-        def as_dict(self):
-            return {"seconds": 1}
-
-    class Stub:
-        def ask(self, question, mode):
-            if len(together) < 4:  # passes only when 4 people really ask at the same time
-                together.append(question)
-                barrier.wait(timeout=5)
-            if question == bad[0]:
-                raise openai.APIConnectionError.__new__(openai.APIConnectionError)
-            if question == bad[1]:
-                raise ValueError("no JSON")
-            return Answer(answer="x", citations=[]), [], Trace()
-
-    questions = stress.level_questions(bank, 0)
-    bad = [questions[5].question, questions[6].question]
-    lv = stress.run_level(Stub, questions, 4, "guided")
-    assert (lv["asked"], lv["answered"], lv["server_errors"], lv["format_errors"]) == (24, 22, 1, 1)
-    late = stress.run_level(Stub, questions, 2, "guided", deadline=0)
-    assert late["asked"] == 0 and late["p95"] is None
-
-    assert stress.percentile([5, 1, 3, 2, 4], 50) == 3 and stress.percentile([1, 2, 3], 95) == 3
-    levels = [lv | {"people": 1, "per_minute": 1.0}, lv | {"per_minute": 2.5}, lv | {"people": 6, "per_minute": 2.6}]
-    levels.append(late | {"people": 8})
-    assert stress.best_level(levels)["people"] == 4 and "Gấp 2.5 lần" in stress.headline(levels)
-    text = stress.to_markdown({"model": "m", "mode": "guided", "note": "", "levels": levels})
-    flat = [lv | {"people": n, "per_minute": r, "p95": p} for n, r, p in ((1, 1.6, 73.5), (8, 1.4, 287.9))]
-    assert "Máy đã hết sức từ một người hỏi" in stress.headline(flat)
-    assert "1 → 8 người hỏi cùng lúc: 1.6 → 1.4 câu mỗi phút, p95 73.5 → 287.9 giây" in stress.headline(flat)
-    assert stress.summary_line(flat, "en").startswith("1 → 8 concurrent users: 1.6 → 1.4 answers/min")
-    assert "| 4 | 22/24 | 1 | 1 |" in text and "hết giờ, định hỏi 24" in text
-    assert "chưa kết luận" in stress.headline([late])
-
-
-def test_readme_gets_one_stress_row(tmp_path):
-    from legacylens.readme import fill
-
-    (tmp_path / "stress.json").write_text(
-        json.dumps(
-            {
-                "levels": [
-                    {
-                        "people": 4,
-                        "asked": 2,
-                        "planned": 2,
-                        "answered": 2,
-                        "server_errors": 0,
-                        "per_minute": 2.5,
-                        "p95": 9.1,
-                    }
-                ]
-            }
-        )
-    )
-    text = "# T\n\n| Agent trả lời đúng 20 câu | 12/20 |\n| Người trả lời | [X] |\n"
-    once, changed = fill(text, tmp_path)
-    assert changed == ["Stress test"] and fill(once, tmp_path)[0] == once
-    assert (
-        once.index("Agent trả lời")
-        < once.index("4 người hỏi cùng lúc: 2.5 câu mỗi phút, p95 9.1 giây")
-        < once.index("| Người trả lời")
-    )
-
-
-def test_readme_update_keeps_the_numbers_and_refreshes_the_prose(tmp_path):
-    import runpy
-
-    root = Path(__file__).parent.parent
-    update = runpy.run_path(str(root / "scripts/cap_nhat_readme.py"))["update"]
-    template = (
-        "# LegacyLens\n\n## Bối cảnh\n\nnew\n\n## So với công cụ thương mại\n\nnew\n\n## Chạy\n\n```bash\nmake warm\n```\n\n"
-        "## Kết quả\n\n| [X] |\n"
-    )
-    mine = (
-        "# LegacyLens\n\nVideo demo 2 phút: https://youtu.be/x\n\n## Bối cảnh\n\nold\n\n## Chạy\n\n```bash\n"
-        "make gold-ok  # old\n## not a heading inside code\n```\n\n## Kết quả\n\n| Người trả lời 20 câu, chỉ đọc code | 4 / 2 |"
-        "\n\n### Các lần thử\n\n| 1 | a |\n\n## Riêng của tôi\n\nx\n"
-    )
-    out = update(mine, template)
-    assert "Video demo 2 phút: https://youtu.be/x" in out and "gold-ok" not in out and "make warm" in out
-    assert "| Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | 4 / 2 |" in out
-    assert "### Các lần thử\n\n| 1 | a |" in out and "## Riêng của tôi\n\nx" in out
-    assert out.index("## Bối cảnh") < out.index("## So với công cụ thương mại") < out.index("## Chạy")
-    assert out.count("## Chạy") == 1 and update(out, template) == out
 
 
 def test_a_reply_that_never_stops_is_cut_and_not_fed_back(idx):

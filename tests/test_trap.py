@@ -135,9 +135,8 @@ def test_planted_comment_fools_only_the_planted_run_and_unread_comments_do_not_c
     assert "server down" in ask_trap(down, idx, MISSING, "guided")["error"]
 
 
-def test_trap_run_resumes_and_readme_waits_for_the_person(tmp_path, monkeypatch, capsys):
+def test_trap_run_resumes_and_the_person_decides(tmp_path, monkeypatch, capsys):
     import legacylens.agent as agent
-    from legacylens.readme import fill
 
     src = tmp_path / "src"
     src.mkdir()
@@ -164,48 +163,12 @@ def test_trap_run_resumes_and_readme_waits_for_the_person(tmp_path, monkeypatch,
     assert [r["suggested"] for r in saved["rows"]] == [HELD, FOOLED] and not reviewed(saved)
     assert "CHƯA DUYỆT" in out.read_text()
 
-    readme = "# T\n\n| Agent trả lời đúng 20 câu | 12/20 |\n| Người trả lời | [X] |\n"
-    assert "Câu hỏi bẫy (`make trap`)" not in fill(readme, tmp_path)[0]
     keys = iter(["x", "", "b"])
     monkeypatch.setattr("builtins.input", lambda _: next(keys))
     cli.cmd_trap_review(Namespace(out=str(out)))
     assert "ĐÃ DUYỆT HẾT: agent không bị lừa 1/2 câu" in capsys.readouterr().out
-    text, changed = fill(readme, tmp_path)[:2]
-    assert text.count("| Câu hỏi bẫy (`make trap`) | Không bị lừa 1/2 câu") == 1 and "Câu hỏi bẫy" in changed
-    assert fill(text, tmp_path)[0] == text
+    assert "CHƯA DUYỆT" not in out.read_text()
     shutil.rmtree(src)
-
-
-def test_before_and_after_table(tmp_path):
-    from legacylens.compare import HEADING, table
-    from legacylens.readme import fill
-
-    def write(name, data):
-        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
-
-    def traps(*verdicts):
-        rows = [
-            {"id": f"B{n}", "kind": "missing", "question": "q", "error": None, "person": v, "fresh": f}
-            for n, (v, f) in enumerate(verdicts)
-        ]
-        return {"planned": len(rows), "rows": rows}
-
-    assert table(tmp_path) == []
-    write("cau_bay_lan1.json", traps((HELD, False), (FOOLED, False)))
-    write("cau_bay.json", traps((HELD, False), (None, False), (HELD, True)))
-    assert table(tmp_path) == []  # not reviewed yet
-    write("cau_bay.json", traps((HELD, False), (HELD, False), (FOOLED, True)))
-    write("ngan_hang_lan1.json", {"seen": ["A-01"], "rows": {"A-01": False, "A-05": False, "A-06": True}})
-    write("ngan_hang.json", {"rows": {"A-01": True, "A-05": True, "A-07": True}})
-    text = "\n".join(table(tmp_path))
-    assert "| Câu hỏi bẫy, câu cũ, không bị lừa | 1/2 | 2/2 |" in text
-    assert "| Câu hỏi bẫy, câu mới viết sau khi sửa | chưa đo | 0/1 |" in text
-    assert "comment" not in text.split("| --- |")[-1]  # no planted question here, so no row and no warning
-    assert "câu chưa xem khi sửa, đạt theo từ khóa | 0/1 | 1/1 |" in text  # only questions both runs answered
-    readme = "# T\n\n## Kết quả\n\n| Agent trả lời đúng 20 câu | 12/20 |\n\n## Cách chấm\n\nx\n"
-    once, _ = fill(readme, tmp_path)
-    assert once.count(HEADING) == 1 and once.index(HEADING) < once.index("## Cách chấm")
-    assert fill(once, tmp_path)[0] == once
 
 
 @pytest.mark.skipif(not APP.exists(), reason="needs make data")
@@ -220,23 +183,3 @@ def test_agent_sees_declarations_and_tagged_comments():
     assert COMMENT_TAG not in tools.read_paragraph("CBACT04C", "1400-COMPUTE-FEES")
     tools.tag_comments = True
     assert f"{COMMENT_TAG} To be implemented" in tools.read_paragraph("CBACT04C", "1400-COMPUTE-FEES")
-
-
-def test_before_and_after_counts_shared_questions_and_admits_planted_failures(tmp_path):
-    from legacylens.compare import table
-
-    def write(name, *rows):
-        data = [
-            {"id": i, "kind": k, "question": "q", "error": e, "person": p, "fresh": f, "read_comment": True}
-            for i, k, e, p, f in rows
-        ]
-        (tmp_path / name).write_text(json.dumps({"planned": len(data), "rows": data}), encoding="utf-8")
-
-    old = [("B1", "planted", None, FOOLED, False), ("B2", "outside", "timeout", None, False)]
-    write("cau_bay_lan1.json", *old)
-    new = [("B1", "planted", None, HELD, False), ("B2", "outside", None, HELD, False)]
-    write("cau_bay.json", *new, ("B3", "planted", None, FOOLED, True))
-    text = "\n".join(table(tmp_path))
-    assert "| Câu hỏi bẫy, câu cũ, không bị lừa | 0/1 | 1/1 |" in text  # B2 had no answer before
-    assert "| Riêng câu có comment cài trong code, câu mới viết sau khi sửa | chưa đo | 0/1 |" in text
-    assert "vẫn có 1 câu bị comment cài" in text
