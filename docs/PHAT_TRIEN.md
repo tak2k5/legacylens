@@ -77,6 +77,8 @@ tests/          test offline với COBOL mẫu tự viết và LLM giả lập
 
 - Parser dùng regex theo dòng, không phải grammar COBOL đầy đủ: chưa xử lý `COPY ... REPLACING`, `EVALUATE`
   lồng phức tạp chỉ được đọc như văn bản, `CALL` động mà biến nhận giá trị từ `LINKAGE` thì giữ nguyên tên biến.
-- Giải `MOVE biến TO biến` theo bắc cầu nên có thể dư đích (ước lượng trên, không bỏ sót).
+- Giải `MOVE biến TO biến` theo bắc cầu nên có thể dư đích.
+- Đích nằm trong bảng, như `XCTL PROGRAM(CDEMO-MENU-OPT-PGMNAME(WS-OPTION))` ở menu COMEN01C, chưa đọc được. Vì vậy
+  phân tích ảnh hưởng bỏ sót đường đi từ menu: `who_uses COTRN02C` không liệt kê COMEN01C.
 - Kiểm tra trích dẫn chỉ xác nhận dòng có chứa bằng chứng, không chứng minh rule diễn giải đúng; độ đúng đo bằng
   nhãn tay.
