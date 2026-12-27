@@ -1,7 +1,7 @@
 """Write measured numbers into the README and docs/KET_QUA.md, so nobody copies them by hand.
 
-The README has the few rows a reader needs first, the human test and the video link. docs/KET_QUA.md has every other
-row, the attempts and the before/after tables. `fill` works on one page at a time, and `part` says which one it is.
+The README says the main numbers in plain words, and has the human test and the video link. docs/KET_QUA.md has every
+other row, the attempts and the before/after tables. `fill` works on one page at a time, and `part` says which one it is.
 
 Reads reports/eval.json (make eval), reports/eval_qa.json (make eval-qa) and reports/runs.jsonl (make extract).
 Only rows whose source file exists are changed; the others keep their current text. A plain run refreshes the
@@ -59,10 +59,6 @@ def _pct(x: float | None) -> str:
 HUMAN_ROW = "Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens"
 
 
-def _has_row(lines: list[str], label: str) -> bool:
-    return any(line.startswith(f"| {label} |") for line in lines)
-
-
 def _set_row(lines: list[str], label: str, value: str) -> None:
     for i, line in enumerate(lines):
         if line.startswith(f"| {label} |"):
@@ -105,6 +101,38 @@ def _citations(ev: dict, refined: Path) -> str:
     return f"{valid / total:.1%} ({valid}/{total} rule gốc của mô hình, trước khi lọc và gộp)"
 
 
+def _plain_rows(reports: Path) -> dict[str, str]:
+    """The README rows, for a reader who does not know the words precision and recall."""
+
+    def load(name: str) -> dict | None:
+        path = reports / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def of(part: int, whole: int) -> str:
+        return f"{part} trên {whole} ({part / whole:.1%})"
+
+    rows: dict[str, str] = {}
+    if cells := load("loc_gop.json"):
+        before, after = cells["new"]["raw"], cells["new"]["refined"]
+        raw = [c["raw"] for c in cells.values()]
+        rows["Tìm được quy tắc có trong đáp án"] = of(after["matched"], after["gold"])
+        rows["Quy tắc nó đưa ra có khớp đáp án"] = of(after["matched"], after["predicted"])
+        rows["Điểm chung của hai dòng trên (F1, tối đa 100%)"] = (
+            f"{_pct(after['f1'])}, trước khi cải tiến là {_pct(before['f1'])}"
+        )
+        rows["Bằng chứng qua được bước kiểm tra tự động"] = of(
+            sum(round(c["citation_validity"] * c["predicted"]) for c in raw), sum(c["predicted"] for c in raw)
+        )
+    if qa := load("eval_qa.json"):
+        rows["Trả lời đúng câu hỏi của người mới vào dự án"] = (
+            f"{qa['summary']['correct']} trên {qa['summary']['questions']} câu"
+        )
+    if (trap := load("cau_bay.json")) and reviewed(trap):  # no number before a person has read every answer
+        held, n = score(trap)["all"]
+        rows["Không bị lừa khi cố tình hỏi bẫy"] = f"{held} trên {n} câu ([xem từng câu](reports/cau_bay.md))"
+    return rows
+
+
 def last_runs(runs_path: Path, programs: list[str] | None) -> list[dict]:
     """Latest extract run of each program (the one whose rules are in out/rules)."""
     latest: dict[str, dict] = {}
@@ -128,6 +156,11 @@ def fill(
     lines = text.splitlines()
     tables = part != "readme"
     changed: list[str] = []
+    plain = attempt is None and human is None and video is None and qa_attempt is None  # a run for the measured rows
+    if plain and not tables:
+        for label, value in _plain_rows(reports).items():
+            _set_row(lines, label, value)
+            changed.append(label)
     ev = json.loads((reports / "eval.json").read_text()) if (reports / "eval.json").exists() else None
     runs = (
         last_runs(reports / "runs.jsonl", ev["programs"] if ev else None) if (reports / "runs.jsonl").exists() else []
@@ -135,12 +168,12 @@ def fill(
     model = runs[-1]["model"] if runs else None
     tokens = round(sum(r["prompt_tokens"] + r["completion_tokens"] for r in runs) / len(runs)) if runs else None
     seconds = round(sum(r["seconds"] for r in runs) / len(runs), 1) if runs else None
-    main = attempt is None and human is None and video is None and qa_attempt is None  # plain run: measured rows
+    main = plain and tables
     if ev and main:
         _set_row(lines, "Precision / Recall / F1", _headline(ev, reports / "loc_gop.json"))
         _set_row(lines, "Trích dẫn qua kiểm tra", _citations(ev, reports / "loc_gop.json"))
         changed += ["Precision / Recall / F1", "Trích dẫn qua kiểm tra"]
-    if runs and main and (tables or _has_row(lines, "Token và thời gian mỗi chương trình")):
+    if runs and main:
         _set_row(lines, "Token và thời gian mỗi chương trình", f"{tokens} token, {seconds} giây (mô hình {model})")
         changed.append("Token và thời gian")
     qa_path = reports / "eval_qa.json"
@@ -156,7 +189,7 @@ def fill(
             )
             changed.append("Hỏi đáp onboarding")
     stress_path = reports / "stress.json"
-    if stress_path.exists() and main and tables:
+    if stress_path.exists() and main:
         line = summary_line(json.loads(stress_path.read_text(encoding="utf-8"))["levels"])
         if line:
             lines = [ln for ln in lines if not ln.startswith(f"| {STRESS_ROW}")]
@@ -180,10 +213,10 @@ def fill(
             )
             changed.append("Câu hỏi bẫy")
     refined = reports / "loc_gop.json"
-    if refined.exists() and main and tables:
+    if refined.exists() and main:
         _replace_section(lines, rulereport.HEADING, rulereport.section(json.loads(refined.read_text(encoding="utf-8"))))
         changed.append("Lọc và gộp rule")
-    versus = table(reports) if main and tables else []
+    versus = table(reports) if main else []
     if versus:
         _replace_section(lines, HEADING, versus)
         changed.append("Trước và sau khi sửa agent")

@@ -354,8 +354,8 @@ def test_readme_fill(tmp_path):
     text, _ = fill(text, rep, video="https://youtu.be/x", part="readme")
     same, changed = fill(text, rep, attempt="Bản đầu", part="readme")
     assert same == text and not changed  # attempts live on the details page
-    assert "| Precision / Recall / F1 | 50.0% / 25.0% / 33.3% |" in text
-    assert "12/20, trích đúng dòng 70.0%" in text and "40 / 15 phút mỗi câu; đúng 7 / 9 (2 người)" in text
+    assert "| Trả lời đúng câu hỏi của người mới vào dự án | 12 trên 20 câu |" in text
+    assert "40 / 15 phút mỗi câu; đúng 7 / 9 (2 người)" in text
     assert "[X]" not in text and "Video demo: https://youtu.be/x" in text
 
     page, _ = fill(page, rep, part="details")
@@ -363,6 +363,7 @@ def test_readme_fill(tmp_path):
     (rep / "eval.json").write_text(json.dumps({"programs": ["A"], "precision": 0.1, "recall": 0.1, "f1": 0.1}))
     after, _ = fill(page, rep, attempt="Worse", part="details")
     assert "| Precision / Recall / F1 | 50.0% / 25.0% / 33.3% |" in after and "10.0% / 10.0% / 10.0%" in after
+    assert "12/20, trích đúng dòng 70.0%" in page
     assert "100 token, 20.0 giây (mô hình qwen)" in page  # latest run of scored programs only
     assert "| 1 | Bản đầu | qwen | 50.0% / 25.0% / 33.3% | 100 |" in page
     assert "| 2 | Worse |" in after and after.count("### Các lần thử\n") == 1
