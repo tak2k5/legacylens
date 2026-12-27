@@ -1,4 +1,7 @@
-"""Write measured numbers into the README results table, so nobody copies them by hand.
+"""Write measured numbers into the README and docs/KET_QUA.md, so nobody copies them by hand.
+
+The README has the few rows a reader needs first, the human test and the video link. docs/KET_QUA.md has every other
+row, the attempts and the before/after tables. `fill` works on one page at a time, and `part` says which one it is.
 
 Reads reports/eval.json (make eval), reports/eval_qa.json (make eval-qa) and reports/runs.jsonl (make extract).
 Only rows whose source file exists are changed; the others keep their current text. A plain run refreshes the
@@ -54,6 +57,10 @@ def _pct(x: float | None) -> str:
 
 
 HUMAN_ROW = "Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens"
+
+
+def _has_row(lines: list[str], label: str) -> bool:
+    return any(line.startswith(f"| {label} |") for line in lines)
 
 
 def _set_row(lines: list[str], label: str, value: str) -> None:
@@ -115,8 +122,11 @@ def fill(
     attempt: str | None = None,
     video: str | None = None,
     qa_attempt: str | None = None,
+    part: str = "all",
 ):
+    """Fill one page: part "readme" is the README, "details" is docs/KET_QUA.md, "all" is a README holding everything."""
     lines = text.splitlines()
+    tables = part != "readme"
     changed: list[str] = []
     ev = json.loads((reports / "eval.json").read_text()) if (reports / "eval.json").exists() else None
     runs = (
@@ -130,7 +140,7 @@ def fill(
         _set_row(lines, "Precision / Recall / F1", _headline(ev, reports / "loc_gop.json"))
         _set_row(lines, "Trích dẫn qua kiểm tra", _citations(ev, reports / "loc_gop.json"))
         changed += ["Precision / Recall / F1", "Trích dẫn qua kiểm tra"]
-    if runs and main:
+    if runs and main and (tables or _has_row(lines, "Token và thời gian mỗi chương trình")):
         _set_row(lines, "Token và thời gian mỗi chương trình", f"{tokens} token, {seconds} giây (mô hình {model})")
         changed.append("Token và thời gian")
     qa_path = reports / "eval_qa.json"
@@ -146,7 +156,7 @@ def fill(
             )
             changed.append("Hỏi đáp onboarding")
     stress_path = reports / "stress.json"
-    if stress_path.exists() and main:
+    if stress_path.exists() and main and tables:
         line = summary_line(json.loads(stress_path.read_text(encoding="utf-8"))["levels"])
         if line:
             lines = [ln for ln in lines if not ln.startswith(f"| {STRESS_ROW}")]
@@ -170,14 +180,14 @@ def fill(
             )
             changed.append("Câu hỏi bẫy")
     refined = reports / "loc_gop.json"
-    if refined.exists() and main:
+    if refined.exists() and main and tables:
         _replace_section(lines, rulereport.HEADING, rulereport.section(json.loads(refined.read_text(encoding="utf-8"))))
         changed.append("Lọc và gộp rule")
-    versus = table(reports) if main else []
+    versus = table(reports) if main and tables else []
     if versus:
         _replace_section(lines, HEADING, versus)
         changed.append("Trước và sau khi sửa agent")
-    if human:
+    if human and part != "details":
         _set_row(
             lines,
             HUMAN_ROW,
@@ -185,23 +195,25 @@ def fill(
             f"({human['people']})",
         )
         changed.append("Bài kiểm tra với người thật")
-    if attempt:
+    if attempt and tables:
         if not ev:
             raise ValueError("run `make eval` before recording an attempt")
         prf = f"{_pct(ev['precision'])} / {_pct(ev['recall'])} / {_pct(ev['f1'])}"
         n = _add_attempt(lines, ATTEMPTS_HEADER, f"{attempt} | {model} | {prf} | {tokens}")
         changed.append(f"Lần thử {n}")
-    if qa_attempt:
+    if qa_attempt and tables:
         if not qa_path.exists():
             raise ValueError("run `make eval-qa` before recording a question-answering attempt")
         qa = json.loads(qa_path.read_text())["summary"]
         row = f"{qa_attempt} | {qa.get('model')} | {qa['correct']}/{qa['questions']} | {_pct(qa.get('citation_hit_rate'))}"
         n = _add_attempt(lines, QA_ATTEMPTS_HEADER, row)
         changed.append(f"Lần thử hỏi đáp {n}")
-    if video:
+    if video and part != "details":
         lines = [ln for ln in lines if not ln.startswith("Video demo")]
         title = next(i for i, ln in enumerate(lines) if ln.startswith("# "))
         lines[title + 1 : title + 1] = ["", f"Video demo: {video}"]
         changed.append("Video")
     out = "\n".join(lines) + "\n"
+    if part == "details":  # this page is one folder down
+        out = out.replace("](reports/", "](../reports/")
     return re.sub(r"\n{3,}", "\n\n", out), changed

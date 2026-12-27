@@ -232,13 +232,23 @@ def cmd_readme(args) -> None:
             "tool_ok": args.tool_ok,
             "people": args.people,
         }
+    pages = [(path, "readme")]
+    if (details := Path(args.details)).exists():
+        pages.append((details, "details"))
+    else:
+        pages = [(path, "all")]
+    done, changed = [], []
     try:
-        text, changed = fill(
-            path.read_text(encoding="utf-8"), Path(args.reports), human, args.attempt, args.video, args.qa_attempt
-        )
+        for page, part in pages:
+            old = page.read_text(encoding="utf-8")
+            text, rows = fill(old, Path(args.reports), human, args.attempt, args.video, args.qa_attempt, part)
+            done.append((page, text))
+            changed += [r for r in rows if r not in changed]
     except ValueError as exc:
         sys.exit(f"README not changed: {exc}")
-    path.write_text(text, encoding="utf-8")
+    for page, text in done:
+        page.write_text(text, encoding="utf-8")
+    text = done[0][1]
     print("updated: " + (", ".join(changed) if changed else "nothing (no report found, run make eval first)"))
     left = text.count("[X]")
     print(f"{left} [X] left in README" if left else "no [X] left in README")
@@ -693,6 +703,7 @@ def build_parser() -> argparse.ArgumentParser:
     gb.set_defaults(fn=cmd_grade_blind)
     rd = sub.add_parser("readme", help="Write measured numbers from reports/ into the README results table")
     rd.add_argument("--readme", default="README.md")
+    rd.add_argument("--details", default="docs/KET_QUA.md", help="page with every number and the attempts tables")
     rd.add_argument("--reports", default="reports")
     rd.add_argument("--attempt", default=None, help="Also add a row to the attempts table, with this description")
     rd.add_argument("--video", default=None)

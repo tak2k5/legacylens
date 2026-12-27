@@ -331,9 +331,10 @@ def test_review_gold_prints_each_label_next_to_its_lines(tmp_path, capsys):
 def test_readme_fill(tmp_path):
     from legacylens.readme import fill
 
-    readme = (Path(__file__).parent.parent / "README.md").read_text()
-    # the real README may already hold attempts from make readme; start from the template table
-    readme = re.sub(r"### Các lần thử[^\n]*\n\n(?:\|.*\n)+\n?", "", readme)  # both attempt tables
+    root = Path(__file__).parent.parent
+    readme = re.sub(r"(?m)^(\| Người trả lời[^|]*\|).*$", r"\1 [X] phút / [X] phút |", (root / "README.md").read_text())
+    # the real page already holds attempts from make readme; start without both tables
+    page = re.sub(r"### Các lần thử[^\n]*\n\n(?:\|.*\n)+\n?", "", (root / "docs/KET_QUA.md").read_text())
     rep = tmp_path
     (rep / "eval.json").write_text(
         json.dumps({"programs": ["A"], "precision": 0.5, "recall": 0.25, "f1": 1 / 3, "citation_validity": 0.9})
@@ -348,20 +349,24 @@ def test_readme_fill(tmp_path):
         json.dumps({"summary": {"correct": 12, "questions": 20, "citation_hit_rate": 0.7, "model": "qwen"}})
     )
     human = {"read_min": "40", "tool_min": "15", "read_ok": "7", "tool_ok": "9", "people": "2 người"}
-    text, _ = fill(readme, rep)
-    text, _ = fill(text, rep, human)
-    text, _ = fill(text, rep, video="https://youtu.be/x")
-    text, _ = fill(text, rep, attempt="Bản đầu")
-    (rep / "eval.json").write_text(json.dumps({"programs": ["A"], "precision": 0.1, "recall": 0.1, "f1": 0.1}))
-    after, _ = fill(text, rep, attempt="Worse")
-    assert "| Precision / Recall / F1 | 50.0% / 25.0% / 33.3% |" in after and "10.0% / 10.0% / 10.0%" in after
+    text, _ = fill(readme, rep, part="readme")
+    text, _ = fill(text, rep, human, part="readme")
+    text, _ = fill(text, rep, video="https://youtu.be/x", part="readme")
+    same, changed = fill(text, rep, attempt="Bản đầu", part="readme")
+    assert same == text and not changed  # attempts live on the details page
     assert "| Precision / Recall / F1 | 50.0% / 25.0% / 33.3% |" in text
-    assert "100 token, 20.0 giây (mô hình qwen)" in text  # latest run of scored programs only
     assert "12/20, trích đúng dòng 70.0%" in text and "40 / 15 phút mỗi câu; đúng 7 / 9 (2 người)" in text
-    assert "| 1 | Bản đầu | qwen | 50.0% / 25.0% / 33.3% | 100 |" in text
     assert "[X]" not in text and "Video demo: https://youtu.be/x" in text
-    text2, _ = fill(text, rep, attempt="Lần hai")
-    assert "| 2 | Lần hai |" in text2 and text2.count("### Các lần thử\n") == 1
+
+    page, _ = fill(page, rep, part="details")
+    page, _ = fill(page, rep, attempt="Bản đầu", part="details")
+    (rep / "eval.json").write_text(json.dumps({"programs": ["A"], "precision": 0.1, "recall": 0.1, "f1": 0.1}))
+    after, _ = fill(page, rep, attempt="Worse", part="details")
+    assert "| Precision / Recall / F1 | 50.0% / 25.0% / 33.3% |" in after and "10.0% / 10.0% / 10.0%" in after
+    assert "100 token, 20.0 giây (mô hình qwen)" in page  # latest run of scored programs only
+    assert "| 1 | Bản đầu | qwen | 50.0% / 25.0% / 33.3% | 100 |" in page
+    assert "| 2 | Worse |" in after and after.count("### Các lần thử\n") == 1
+    assert "](reports/" not in after  # links work from docs/
 
 
 def test_parse_tolerates_small_model_shapes():
@@ -960,7 +965,10 @@ def test_readme_update_keeps_the_numbers_and_refreshes_the_prose(tmp_path):
 
     root = Path(__file__).parent.parent
     update = runpy.run_path(str(root / "scripts/cap_nhat_readme.py"))["update"]
-    template = (root / "README.md").read_text(encoding="utf-8")
+    template = (
+        "# LegacyLens\n\n## Bối cảnh\n\nnew\n\n## So với công cụ thương mại\n\nnew\n\n## Chạy\n\n```bash\nmake warm\n```\n\n"
+        "## Kết quả\n\n| [X] |\n"
+    )
     mine = (
         "# LegacyLens\n\nVideo demo 2 phút: https://youtu.be/x\n\n## Bối cảnh\n\nold\n\n## Chạy\n\n```bash\n"
         "make gold-ok  # old\n## not a heading inside code\n```\n\n## Kết quả\n\n| Người trả lời 20 câu, chỉ đọc code | 4 / 2 |"

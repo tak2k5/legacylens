@@ -44,7 +44,7 @@ rule-report:   ## So rule trước và sau khi lọc, trên chương trình cũ 
 	$(CLI) rule-report --raw $(RAW)
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md
 	$(LOADENV) $(CLI) eval-qa $(ARGS)
-readme:        ## Chép số đo vào bảng Kết quả của README. Thêm NOTE="..." để ghi một lần thử, VIDEO=link để thêm video
+readme:        ## Chép số đo vào README và docs/KET_QUA.md. Thêm NOTE="..." để ghi một lần thử, VIDEO=link để thêm video
 	$(CLI) readme $(if $(NOTE),--attempt "$(NOTE)") $(if $(QA_NOTE),--qa-attempt "$(QA_NOTE)") $(if $(VIDEO),--video "$(VIDEO)") \
 	  $(if $(READ_MIN),--read-min "$(READ_MIN)" --tool-min "$(TOOL_MIN)" --read-ok "$(READ_OK)" --tool-ok "$(TOOL_OK)" --people "$(PEOPLE)")
 warm:          ## Hỏi trước agent cả 240 câu ngân hàng, lưu sẵn để bài kiểm tra trả lời ngay (cần Colab, chạy lại được)
