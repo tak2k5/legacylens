@@ -6,7 +6,7 @@ eleven rules, and every file status check becomes a rule too. This step works on
 1. drop a rule that only tests a file status (except 23, record not found), cites no decision, or does nothing;
 2. merge the rules that sit in the same innermost IF or EVALUATE block, keeping every citation.
 
-It never adds a rule or a line the model did not cite, and the rules before this step stay in out/rules.
+It never adds a rule or a line the model did not cite, and the rules before this step stay in out/rules_goc.
 """
 
 from __future__ import annotations
