@@ -6,13 +6,13 @@ Bản đọc cả 44 chương trình của CardDemo, kèm 4 chương trình dùn
 ## Chạy
 
 Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct (hoặc Qwen3 8B) chạy
-bằng Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Phần chạy lâu có thể chạy trên Kaggle bằng
-Save & Run All (`notebooks/kaggle_tat_ca.ipynb`: câu hỏi bẫy, hỏi đáp; `notebooks/kaggle_trich_rule.ipynb`: trích rule). Code gọi qua API kiểu
+bằng Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Phần chạy lâu có thể chạy trên Kaggle
+bằng Run All (`notebooks/kaggle_do_lai.ipynb`: câu hỏi bẫy, hỏi đáp; `notebooks/kaggle_trich_rule.ipynb`: trích rule). Code gọi qua API kiểu
 OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phải sửa.
 
 ```bash
 make install            # thư viện
-make test               # 90 test offline, LLM giả lập, vài giây (4 test cần `make data`)
+make test               # 91 test offline, LLM giả lập, vài giây (4 test cần `make data`)
 make data               # tải 5 chương trình CardDemo (thư mục cũ có 44 chương trình thì tự rút còn 5)
 make stats graph        # thống kê + reports/graph.json, reports/graph.mmd
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng

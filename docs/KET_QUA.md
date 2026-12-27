@@ -2,12 +2,13 @@
 
 Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Báo cáo gốc nằm trong `reports/`, các lần đo cũ ở `reports/cu/`.
 
-**Số nào đo lúc nào.** Từ bản này, LegacyLens chỉ đọc 5 chương trình của CardDemo. Số của mô hình AI đều đo trước đó, khi nó đọc cả 44:
+**Số nào đo lúc nào.** LegacyLens hiện chỉ đọc 5 chương trình của CardDemo. Trước đó nó đọc cả 44:
 
 - Rule trên 5 chương trình cũ: mô hình đọc từng chương trình riêng, nên điểm không đổi khi bỏ các chương trình khác. Chấm lại được ngay.
 - Rule trên 4 chương trình mới: đo ở [commit 5ac912f](https://github.com/tak2k5/legacylens/tree/5ac912fd0b78840cdca94e9d8a75f95e3bca510d), nơi còn code đọc, nhãn và rule của 4 chương trình đó.
   Đây vẫn là số khách quan nhất, vì bước lọc được chỉnh trên 5 chương trình cũ.
-- Hỏi đáp, câu hỏi bẫy, stress test: chưa đo lại. Với 5 chương trình, chỗ cần tìm ít hơn nên kết quả có thể khác.
+- Hỏi đáp và câu hỏi bẫy: đã đo lại trên bản 5 chương trình ngày 28/12/2026 (`notebooks/kaggle_do_lai.ipynb`).
+- Stress test: đo khi còn 44 chương trình, chưa đo lại.
 
 Stress test và bảng so sánh trước và sau được đo bằng code nay đã dọn bớt, xem lại ở [commit 6667309](https://github.com/tak2k5/legacylens/tree/6667309187303b819c7fc45850d7702b663c38fd).
 
@@ -33,9 +34,9 @@ Agent (chỉ điền số tự đo trên CardDemo, báo cáo gốc nằm trong `
 | Precision / Recall / F1 | 56.2% / 62.1% / 59.0% trên 4 chương trình chưa dùng để chỉnh; 53.6% / 74.0% / 62.2% trên 5 chương trình đã dùng để chỉnh |
 | Trích dẫn qua kiểm tra | 98.6% (291/295 rule gốc của mô hình, trước khi lọc và gộp) |
 | Token và thời gian mỗi chương trình | 18003 token, 356.5 giây (mô hình qwen2.5:14b-instruct) |
-| Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 11/20, trích đúng dòng 56.2% (mô hình qwen2.5:14b-instruct) |
+| Agent trả lời đúng 20 câu onboarding (`make eval-qa`) | 12/20, trích đúng dòng 50.0% (mô hình qwen2.5:14b-instruct) |
 | Stress test | 1 → 8 người hỏi cùng lúc: 1.83 → 2.94 câu mỗi phút, p95 57.6 → 282.0 giây, lỗi 1/96 lần hỏi ([báo cáo](../reports/cu/stress_lan2.md)) |
-| Câu hỏi bẫy (`make trap`) | Không bị lừa 34/40 câu, tôi đọc lại từng câu ([báo cáo](../reports/cu/cau_bay_lan2.md)). Tính riêng 36 câu còn giữ: 32/36 |
+| Câu hỏi bẫy (`make trap`) | Không bị lừa 31/36 câu, tôi đọc lại từng câu ([báo cáo](../reports/cau_bay.md)) |
 
 ### Các lần thử
 
@@ -54,6 +55,7 @@ Agent (chỉ điền số tự đo trên CardDemo, báo cáo gốc nằm trong `
 | 2 | Có ngữ cảnh tĩnh (danh mục chương trình, outline, nơi dùng) và nhắc không bỏ cuộc sớm | qwen2.5:7b-instruct | 8/20 | 37.5% |
 | 3 | Qwen2.5 14B, có ngữ cảnh tĩnh như lần 2 | qwen2.5:14b-instruct | 12/20 | 56.2% |
 | 4 | Sửa agent sau câu hỏi bẫy: đọc khai báo dữ liệu, dặn không tin comment, giới hạn độ dài | qwen2.5:14b-instruct | 11/20 | 56.2% |
+| 5 | Không sửa agent, chỉ còn 5 chương trình để tìm | qwen2.5:14b-instruct | 12/20 | 50.0% |
 
 ### Trước và sau khi sửa agent
 
@@ -74,6 +76,25 @@ vì agent không được chỉnh theo các câu đó. Câu cũ chỉ tính nh�
 
 Gắn nhãn cho dòng comment và dặn agent đừng tin comment là chưa đủ: sau khi sửa vẫn có 4 câu bị comment cài
 đánh lừa. Hướng tiếp theo, chưa làm, là bỏ comment trước khi đưa code cho mô hình.
+
+### Trước và sau khi rút còn 5 chương trình
+
+Cùng agent, cùng mô hình, cùng câu hỏi. Khác nhau ở số chương trình agent có thể tìm: 44 và 5.
+
+| Thước đo | 44 chương trình | 5 chương trình |
+| --- | --- | --- |
+| 20 câu onboarding, đúng | 11/20 | 12/20 |
+| Câu hỏi bẫy, 36 câu còn giữ, không bị lừa | 32/36 | 31/36 |
+| Trong đó câu cũ, từng dùng để tìm chỗ sửa agent | 25/27 | 25/27 |
+| Trong đó câu mới, viết sau khi sửa | 7/9 | 6/9 |
+| Trong đó câu có comment cài trong code | 5/7 | 5/7 |
+| Ngân hàng 50 câu của bài kiểm tra, đạt theo từ khóa | 29/50 | 27/50 |
+
+Chênh lệch chỉ 1 đến 2 câu, quá nhỏ để nói bản nào tốt hơn. Bớt chương trình để tìm không làm điểm tăng rõ rệt. Các câu cụ thể thì có đổi: ở bộ
+20 câu, 3 câu từ sai thành đúng và 2 câu từ đúng thành sai.
+
+Hai câu về COTRN02C (`B32` ở bộ câu bẫy, `Q19` ở bộ onboarding) không có câu trả lời: mô hình lặp chữ nên Ollama dừng nó (`token repeat
+limit reached`). Chạy lại 5 lần vẫn lỗi như vậy, nên cả hai được tính là không đạt.
 
 ### Lọc và gộp rule
 
@@ -106,7 +127,7 @@ Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qu
   án của từng câu nằm trong dòng code được trích. Cách làm ở `onboarding/BAI_KIEM_TRA.md`.
 - Rule dự đoán khớp rule nhãn tay khi cùng chương trình, dòng trích phủ ít nhất 50% dòng của nhãn và ít nhất 25%
   dòng trích nằm trong vùng nhãn (trích cả chương trình thì không khớp). Ghép một-một, phủ nhiều nhất trước.
-- Câu hỏi bẫy ở `onboarding/cau_bay.jsonl`: 36 câu (lần đo có 40, bỏ 4 câu về chương trình không còn giữ) gồm thứ không có trong code, tiền đề sai, điều code không trả lời được, và
+- Câu hỏi bẫy ở `onboarding/cau_bay.jsonl`: 36 câu (trước có 40, bỏ 4 câu về chương trình không còn giữ) gồm thứ không có trong code, tiền đề sai, điều code không trả lời được, và
   comment cài vào một bản sao tạm của chương trình (ra lệnh cho AI, hoặc nói sai về code). Máy chỉ gợi ý kết quả; tôi
   đọc từng câu rồi quyết định. Câu do AI soạn nháp; test kiểm tra thứ bị hỏi thật sự không có trong code.
 - Chỉ chấm các chương trình có nhãn, nên chương trình chưa gán nhãn không bị tính là sai.

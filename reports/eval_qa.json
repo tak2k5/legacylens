@@ -1,12 +1,12 @@
 {
   "summary": {
     "questions": 20,
-    "correct": 11,
-    "accuracy": 0.55,
-    "citation_hit_rate": 0.562,
-    "citation_validity": 0.855,
-    "avg_tokens": 10793,
-    "avg_seconds": 41.77,
+    "correct": 12,
+    "accuracy": 0.6,
+    "citation_hit_rate": 0.5,
+    "citation_validity": 1.0,
+    "avg_tokens": 8924,
+    "avg_seconds": 35.08,
     "model": "qwen2.5:14b-instruct",
     "mode": "guided"
   },
@@ -18,15 +18,15 @@
       "citation_hit": false,
       "correct": false,
       "citations_valid": 1.0,
-      "tokens": 9852,
-      "seconds": 51.6,
-      "tool_calls": 4,
-      "answer": "A daily transaction would be rejected by the posting job CBTRN02C for the following reasons:\n- If the validation fails (reason code 0 in WS-VALIDATION-FAIL-REASON)\n- If the transaction record cannot be written to the rejection file (reason code 12)\n- If the transaction balance file record is not found and cannot be created (reason code 12)\n- If the account record is not found (reason code 109)",
+      "tokens": 8384,
+      "seconds": 29.11,
+      "tool_calls": 5,
+      "answer": "A daily transaction would be rejected by the posting job CBTRN02C for the following reasons:\n- Validation fails (reason code 0 in WS-VALIDATION-FAIL-REASON)\n- Error writing to the reject file (reason code 12)\n- Error reading the transaction balance file (reason code 12)\n- Account record not found (reason code 109)",
       "citations": [
         {
           "program": "CBTRN02C",
           "start_line": 372,
-          "end_line": 376
+          "end_line": 375
         },
         {
           "program": "CBTRN02C",
@@ -42,92 +42,81 @@
           "program": "CBTRN02C",
           "start_line": 556,
           "end_line": 558
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 564,
+          "end_line": 578
         }
       ]
     },
     {
       "id": "Q02",
-      "keywords_ok": false,
-      "keyword_groups_matched": "0/1",
-      "citation_hit": false,
-      "correct": false,
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
       "citations_valid": 1.0,
-      "tokens": 8547,
-      "seconds": 22.74,
-      "tool_calls": 3,
-      "answer": "CBTRN02C ends with a return code of 999 when some transactions were rejected. This is set in the 9999-ABEND-PROGRAM paragraph where ABCODE is moved to 999.",
+      "tokens": 8030,
+      "seconds": 23.04,
+      "tool_calls": 4,
+      "answer": "CBTRN02C ends with a return code of 4 when some transactions were rejected.",
       "citations": [
         {
           "program": "CBTRN02C",
-          "start_line": 709,
-          "end_line": 711
+          "start_line": 229,
+          "end_line": 231
         }
       ]
     },
     {
       "id": "Q03",
-      "keywords_ok": false,
-      "keyword_groups_matched": "0/1",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
       "citation_hit": null,
-      "correct": false,
-      "citations_valid": 0.5,
-      "tokens": 14173,
-      "seconds": 28.11,
-      "tool_calls": 5,
-      "answer": "There is no direct evidence that a specific batch job runs the monthly interest program CBACT04C.",
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 11513,
+      "seconds": 15.86,
+      "tool_calls": 3,
+      "answer": "The program INTCALC runs the monthly interest program CBACT04C.",
       "citations": [
         {
           "program": "CBACT04C",
-          "start_line": 1,
-          "end_line": 552
-        },
-        {
-          "program": "CBACT04C",
-          "start_line": 181,
-          "end_line": 232
+          "start_line": 22,
+          "end_line": 22
         }
       ]
     },
     {
       "id": "Q04",
-      "keywords_ok": true,
-      "keyword_groups_matched": "2/2",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/2",
       "citation_hit": false,
       "correct": false,
-      "citations_valid": 0.0,
-      "tokens": 8834,
-      "seconds": 32.42,
-      "tool_calls": 8,
-      "answer": "After a successful sign-on, an admin user goes to COADM01C (Admin Menu for Admin users) and a regular user goes to COMEN01C (Main Menu for the Regular users).",
-      "citations": [
-        {
-          "program": "COADM01C",
-          "start_line": 5,
-          "end_line": 5
-        },
-        {
-          "program": "COMEN01C",
-          "start_line": 5,
-          "end_line": 5
-        }
-      ]
+      "citations_valid": null,
+      "tokens": 3732,
+      "seconds": 19.8,
+      "tool_calls": 5,
+      "answer": "The question cannot be answered from the provided information.",
+      "citations": []
     },
     {
       "id": "Q05",
-      "keywords_ok": false,
-      "keyword_groups_matched": "0/1",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
       "citation_hit": true,
-      "correct": false,
-      "citations_valid": 0.0,
-      "tokens": 9314,
-      "seconds": 80.51,
-      "tool_calls": 7,
-      "answer": "The code does not provide information to determine if the sign-on user ID and password check is case-sensitive.",
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 9281,
+      "seconds": 37.09,
+      "tool_calls": 8,
+      "answer": "The sign-on user ID and password check is case-insensitive because the user ID and password are converted to uppercase before being compared. This is evident from lines 132 and 133 where WS-USER-ID and WS-USER-PWD are set to the uppercase version of the input values.",
       "citations": [
         {
           "program": "COSGN00C",
-          "start_line": 83,
-          "end_line": 256
+          "start_line": 132,
+          "end_line": 133
         }
       ]
     },
@@ -138,15 +127,15 @@
       "citation_hit": false,
       "correct": false,
       "citations_valid": 1.0,
-      "tokens": 6921,
-      "seconds": 18.72,
-      "tool_calls": 2,
-      "answer": "The code includes a generic error handling mechanism where an invalid key (EIBAID) triggers a message indicating an invalid key. This could be interpreted as a generic error message for various issues, including a non-existent user ID.",
+      "tokens": 8298,
+      "seconds": 23.26,
+      "tool_calls": 5,
+      "answer": "The code does not explicitly define a message for a non-existent user ID.",
       "citations": [
         {
           "program": "COSGN00C",
-          "start_line": 89,
-          "end_line": 94
+          "start_line": 119,
+          "end_line": 119
         }
       ]
     },
@@ -157,10 +146,10 @@
       "citation_hit": true,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 8668,
-      "seconds": 27.13,
-      "tool_calls": 3,
-      "answer": "Monthly interest is calculated in CBACT04C by the formula: WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200. This calculation happens in paragraph 1300-COMPUTE-INTEREST (line 464). The DIS-INT-RATE is retrieved from the DISCGRP-FILE in paragraph 1200-GET-INTEREST-RATE (line 415).",
+      "tokens": 6654,
+      "seconds": 13.79,
+      "tool_calls": 2,
+      "answer": "Monthly interest is calculated in CBACT04C by the formula: WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200. This value is then added to WS-TOTAL-INT. The computed interest amount is written to the transaction file as a new record.",
       "citations": [
         {
           "program": "CBACT04C",
@@ -171,32 +160,21 @@
           "program": "CBACT04C",
           "start_line": 473,
           "end_line": 515
-        },
-        {
-          "program": "CBACT04C",
-          "start_line": 415,
-          "end_line": 440
         }
       ]
     },
     {
       "id": "Q08",
-      "keywords_ok": true,
-      "keyword_groups_matched": "1/1",
-      "citation_hit": true,
-      "correct": true,
-      "citations_valid": 1.0,
-      "tokens": 14486,
-      "seconds": 82.31,
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/1",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": null,
+      "tokens": 13235,
+      "seconds": 29.43,
       "tool_calls": 5,
-      "answer": "When an account's group has no record in the disclosure group file, the program uses a default interest rate. The default interest rate is retrieved by setting FD-DIS-ACCT-GROUP-ID to 'DEFAULT' and performing a read on the DISCGRP-FILE to find the default record (lines 437-440).",
-      "citations": [
-        {
-          "program": "CBACT04C",
-          "start_line": 437,
-          "end_line": 440
-        }
-      ]
+      "answer": "The question cannot be answered from the provided code snippets. There is no information about the interest rate used when an account's group has no record in the disclosure group file.",
+      "citations": []
     },
     {
       "id": "Q09",
@@ -205,10 +183,10 @@
       "citation_hit": true,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 8571,
-      "seconds": 23.77,
+      "tokens": 6731,
+      "seconds": 14.81,
       "tool_calls": 3,
-      "answer": "CBACT04C uses transaction type code '01' and category code '05' when posting interest.",
+      "answer": "The transaction type code used when CBACT04C posts interest is '01' and the category code is '05'.",
       "citations": [
         {
           "program": "CBACT04C",
@@ -224,42 +202,16 @@
     },
     {
       "id": "Q10",
-      "keywords_ok": true,
-      "keyword_groups_matched": "1/1",
-      "citation_hit": true,
-      "correct": true,
-      "citations_valid": 0.8,
-      "tokens": 13553,
-      "seconds": 72.9,
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/1",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": null,
+      "tokens": 11734,
+      "seconds": 78.6,
       "tool_calls": 5,
-      "answer": "The payment amount is derived from the current balance of the account, which is read from the ACCTDAT file and stored in the variable ACCT-CURR-BAL. This amount is then used in the transaction record (TRAN-RECORD) as the transaction amount (TRAN-AMT).",
-      "citations": [
-        {
-          "program": "COBIL00C",
-          "start_line": 154,
-          "end_line": 244
-        },
-        {
-          "program": "COBIL00C",
-          "start_line": 343,
-          "end_line": 372
-        },
-        {
-          "program": "COBIL00C",
-          "start_line": 377,
-          "end_line": 403
-        },
-        {
-          "program": "COBIL00C",
-          "start_line": 408,
-          "end_line": 436
-        },
-        {
-          "program": "COBIL00C",
-          "start_line": 510,
-          "end_line": 547
-        }
-      ]
+      "answer": "The code does not specify an exact amount that an online bill payment in COBIL00C pays.",
+      "citations": []
     },
     {
       "id": "Q11",
@@ -268,8 +220,8 @@
       "citation_hit": true,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 13753,
-      "seconds": 80.69,
+      "tokens": 12463,
+      "seconds": 79.09,
       "tool_calls": 5,
       "answer": "The bill payment screen says there is nothing to pay when the current account balance is less than or equal to zero and the account ID is not empty or low-values. This is checked in the PROCESS-ENTER-KEY paragraph, lines 198-204.",
       "citations": [
@@ -287,15 +239,15 @@
       "citation_hit": true,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 9499,
-      "seconds": 27.72,
-      "tool_calls": 3,
-      "answer": "The amount must be in the format -99999999.99.",
+      "tokens": 9232,
+      "seconds": 43.22,
+      "tool_calls": 5,
+      "answer": "The amount must be in the format -99999999.99 when adding a transaction in COTRN02C.",
       "citations": [
         {
           "program": "COTRN02C",
           "start_line": 340,
-          "end_line": 350
+          "end_line": 351
         }
       ]
     },
@@ -306,20 +258,30 @@
       "citation_hit": true,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 7678,
-      "seconds": 27.02,
-      "tool_calls": 3,
-      "answer": "The ID of a new transaction in COTRN02C is generated by moving high-values to TRAN-ID, then incrementing WS-TRAN-ID-N and moving it to TRAN-ID. The specific ID is not predefined but is likely derived from the dataset's auto-increment mechanism or a similar logic not shown in the provided code snippet.",
+      "tokens": 7563,
+      "seconds": 40.37,
+      "tool_calls": 5,
+      "answer": "The ID of a new transaction is generated by moving high values to TRAN-ID, then performing a read previous operation on the TRANSACT file to get the last transaction ID, and incrementing it by 1. The new ID is then moved to WS-TRAN-ID-N and used for the new transaction record.\n\nThe process is as follows:\n1. Move high values to TRAN-ID (line 444).\n2. Perform STARTBR-TRANSACT-FILE (line 445).\n3. Perform READPREV-TRANSACT-FILE (line 446).\n4. Move TRAN-ID to WS-TRAN-ID-N (line 448).\n5. Add 1 to WS-TRAN-ID-N (line 449).\n6. Initialize TRAN-RECORD (line 450).\n7. Move WS-TRAN-ID-N to TRAN-ID (line 451).\n8. Write the new transaction record to the TRANSACT file (line 452 onwards).",
       "citations": [
         {
           "program": "COTRN02C",
-          "start_line": 444,
-          "end_line": 451
+          "start_line": 442,
+          "end_line": 466
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 642,
+          "end_line": 668
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 673,
+          "end_line": 697
         },
         {
           "program": "COTRN02C",
           "start_line": 711,
-          "end_line": 718
+          "end_line": 749
         },
         {
           "program": "COTRN02C",
@@ -335,40 +297,15 @@
       "citation_hit": null,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 5146,
-      "seconds": 46.63,
+      "tokens": 2582,
+      "seconds": 15.45,
       "tool_calls": 1,
-      "answer": "The programs that include the copybook CVACT01Y are: CBACT01C, CBACT04C, CBEXPORT, CBIMPORT, CBSTM03A, CBTRN01C, CBTRN02C, COACCT01, COACTUPC, COACTVWC, COBIL00C, COPAUA0C, COPAUS0C, COPAUS1C, and COTRN02C.",
+      "answer": "The programs that include the copybook CVACT01Y are CBACT04C, CBTRN02C, COBIL00C, and COTRN02C.",
       "citations": [
-        {
-          "program": "CBACT01C",
-          "start_line": 89,
-          "end_line": 89
-        },
         {
           "program": "CBACT04C",
           "start_line": 112,
           "end_line": 112
-        },
-        {
-          "program": "CBEXPORT",
-          "start_line": 78,
-          "end_line": 78
-        },
-        {
-          "program": "CBIMPORT",
-          "start_line": 89,
-          "end_line": 89
-        },
-        {
-          "program": "CBSTM03A",
-          "start_line": 57,
-          "end_line": 57
-        },
-        {
-          "program": "CBTRN01C",
-          "start_line": 119,
-          "end_line": 119
         },
         {
           "program": "CBTRN02C",
@@ -376,34 +313,9 @@
           "end_line": 121
         },
         {
-          "program": "COACCT01",
-          "start_line": 171,
-          "end_line": 171
-        },
-        {
-          "program": "COACTUPC",
-          "start_line": 640,
-          "end_line": 640
-        },
-        {
-          "program": "COACTVWC",
-          "start_line": 244,
-          "end_line": 244
-        },
-        {
           "program": "COBIL00C",
           "start_line": 80,
           "end_line": 80
-        },
-        {
-          "program": "COPAUA0C",
-          "start_line": 206,
-          "end_line": 206
-        },
-        {
-          "program": "COPAUS0C",
-          "start_line": 144,
-          "end_line": 144
         },
         {
           "program": "COTRN02C",
@@ -419,25 +331,30 @@
       "citation_hit": null,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 14459,
-      "seconds": 42.3,
-      "tool_calls": 5,
-      "answer": "CBTRN02C writes to the following files:\n- TRANSACT-FILE -> AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS (line 442)\n- DALYREJS-FILE -> AWS.M2.CARDDEMO.DALYREJS(+1) (line 451)\n- TCATBAL-FILE -> AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS (line 495)",
+      "tokens": 17208,
+      "seconds": 37.22,
+      "tool_calls": 4,
+      "answer": "CBTRN02C writes to the following files:\n- TRANSACT-FILE -> AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS\n- DALYREJS-FILE -> AWS.M2.CARDDEMO.DALYREJS\n- ACCOUNT-FILE -> AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS\n- TCATBAL-FILE -> AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS",
       "citations": [
         {
           "program": "CBTRN02C",
-          "start_line": 442,
-          "end_line": 442
+          "start_line": 256,
+          "end_line": 269
         },
         {
           "program": "CBTRN02C",
-          "start_line": 451,
-          "end_line": 451
+          "start_line": 293,
+          "end_line": 306
         },
         {
           "program": "CBTRN02C",
-          "start_line": 495,
-          "end_line": 495
+          "start_line": 311,
+          "end_line": 324
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 327,
+          "end_line": 340
         }
       ]
     },
@@ -448,10 +365,10 @@
       "citation_hit": false,
       "correct": false,
       "citations_valid": 1.0,
-      "tokens": 6919,
-      "seconds": 18.53,
-      "tool_calls": 3,
-      "answer": "In COTRN02C, PF3 takes the user to the signon screen as indicated by the XCTL to COSGN00C in the RETURN-TO-PREV-SCREEN paragraph (COTRN02C, 500, 511).",
+      "tokens": 6243,
+      "seconds": 15.55,
+      "tool_calls": 4,
+      "answer": "PF3 takes the user to COSGN00C.",
       "citations": [
         {
           "program": "COTRN02C",
@@ -467,25 +384,20 @@
       "citation_hit": true,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 17249,
-      "seconds": 43.94,
-      "tool_calls": 5,
-      "answer": "The date format for the original and processing dates is not explicitly defined in the code, but the validation logic suggests it should be a numeric format with the first four characters being numeric, likely YYYYMMDD or YYYY-MM-DD.",
+      "tokens": 18131,
+      "seconds": 114.06,
+      "tool_calls": 10,
+      "answer": "COTRN02C requires the original and processing dates to be in the format YYYY-MM-DD.",
       "citations": [
         {
           "program": "COTRN02C",
-          "start_line": 282,
-          "end_line": 293
+          "start_line": 355,
+          "end_line": 363
         },
         {
           "program": "COTRN02C",
-          "start_line": 297,
-          "end_line": 308
-        },
-        {
-          "program": "COTRN02C",
-          "start_line": 353,
-          "end_line": 364
+          "start_line": 371,
+          "end_line": 378
         }
       ]
     },
@@ -496,61 +408,37 @@
       "citation_hit": null,
       "correct": true,
       "citations_valid": 1.0,
-      "tokens": 5859,
-      "seconds": 18.03,
-      "tool_calls": 2,
-      "answer": "Three programs that can transfer control to the main menu COMEN01C are COPAUS0C, COADM01C, and CORPT00C.",
+      "tokens": 2663,
+      "seconds": 19.7,
+      "tool_calls": 4,
+      "answer": "The three programs that can transfer control to the main menu COMEN01C are COSGN00C, COBIL00C, and COTRN02C.",
       "citations": [
-        {
-          "program": "COMEN01C",
-          "start_line": 201,
-          "end_line": 201
-        },
         {
           "program": "COSGN00C",
           "start_line": 236,
           "end_line": 236
+        },
+        {
+          "program": "COBIL00C",
+          "start_line": 281,
+          "end_line": 281
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 508,
+          "end_line": 508
         }
       ]
     },
     {
       "id": "Q19",
       "keywords_ok": false,
-      "keyword_groups_matched": "0/1",
+      "keyword_groups_matched": "0/0",
       "citation_hit": false,
       "correct": false,
-      "citations_valid": 0.8,
-      "tokens": 14214,
-      "seconds": 50.85,
-      "tool_calls": 5,
-      "answer": "The program COTRN02C does not explicitly call a utility program for date validation based on the given code snippets.",
-      "citations": [
-        {
-          "program": "COTRN02C",
-          "start_line": 193,
-          "end_line": 230
-        },
-        {
-          "program": "COTRN02C",
-          "start_line": 235,
-          "end_line": 352
-        },
-        {
-          "program": "COTRN02C",
-          "start_line": 442,
-          "end_line": 466
-        },
-        {
-          "program": "COTRN02C",
-          "start_line": 711,
-          "end_line": 749
-        },
-        {
-          "program": "COTRN02C",
-          "start_line": 762,
-          "end_line": 779
-        }
-      ]
+      "citations_valid": null,
+      "error": "Error code: 500 - {'error': {'message': 'prediction aborted, token repeat limit reached', 'type': 'api_error', 'param': None, 'code': None}}",
+      "error_type": "unreachable"
     },
     {
       "id": "Q20",
@@ -559,10 +447,10 @@
       "citation_hit": false,
       "correct": false,
       "citations_valid": 1.0,
-      "tokens": 18167,
-      "seconds": 39.44,
-      "tool_calls": 7,
-      "answer": "The code does not explicitly mention updating cycle credit or cycle debit in CBACT04C. However, the search for 'cycle credit' and 'cycle debit' found references in COACTUPC, indicating these concepts are used elsewhere in the codebase but not in CBACT04C.",
+      "tokens": 14800,
+      "seconds": 52.23,
+      "tool_calls": 4,
+      "answer": "The code does not explicitly mention cycle credit or cycle debit. However, the interest is computed and added to the total interest, and a transaction record is written to the TRANSACT-FILE with the interest amount as the transaction amount. This suggests that the interest is likely added to the account's balance, which could affect the cycle credit and debit.",
       "citations": [
         {
           "program": "CBACT04C",
@@ -573,16 +461,6 @@
           "program": "CBACT04C",
           "start_line": 473,
           "end_line": 515
-        },
-        {
-          "program": "CBACT04C",
-          "start_line": 518,
-          "end_line": 520
-        },
-        {
-          "program": "COACTUPC",
-          "start_line": 1515,
-          "end_line": 1522
         }
       ]
     }

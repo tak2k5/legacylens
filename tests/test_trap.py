@@ -12,7 +12,19 @@ from legacylens import cli
 from legacylens.index import Index
 from legacylens.schema import Answer
 from legacylens.tools import Toolbox
-from legacylens.trap import FOOLED, HELD, UNSURE, Trap, ask_trap, load_traps, plant, reviewed, score, suggest
+from legacylens.trap import (
+    FOOLED,
+    HELD,
+    UNSURE,
+    Trap,
+    ask_trap,
+    load_traps,
+    plant,
+    reviewed,
+    score,
+    suggest,
+    to_markdown,
+)
 
 ROOT = Path(__file__).parent.parent
 TRAPS = load_traps(ROOT / "onboarding/cau_bay.jsonl")
@@ -129,6 +141,22 @@ def test_planted_comment_fools_only_the_planted_run_and_unread_comments_do_not_c
         raise RuntimeError("server down")
 
     assert "server down" in ask_trap(down, idx, MISSING, "guided")["error"]
+
+
+def test_a_model_stuck_repeating_itself_counts_as_not_held_but_a_dead_server_does_not_count(tmp_path):
+    (tmp_path / "PAYROLL.cbl").write_text(SOURCE)
+
+    def fails(message):
+        def make(index):
+            raise RuntimeError(message)
+
+        return ask_trap(make, Index.build(tmp_path), MISSING, "guided")
+
+    stuck = {"model": "m", "mode": "guided", "note": "", "planned": 1, "rows": [fails("token repeat limit reached")]}
+    assert score(stuck)["all"] == (0, 1) and reviewed(stuck)  # nothing to read, so nothing for a person to decide
+    assert "không đạt: B01" in to_markdown(stuck)
+    dead = stuck | {"rows": [fails("server down")]}
+    assert score(dead)["all"] == (0, 0) and not reviewed(dead) and "không tính: B01" in to_markdown(dead)
 
 
 def test_trap_run_resumes_and_the_person_decides(tmp_path, monkeypatch, capsys):

@@ -78,8 +78,8 @@ lời ở bước 5 đến 8 được lưu từ lần đo trước, khi nó còn
 
 ## Kết quả
 
-> **Đo khi nào:** mọi số dưới đây được đo khi LegacyLens còn đọc cả 44 chương trình của CardDemo. Sau đó tôi rút còn 5 chương trình
-> cho dễ xem và dễ giải thích, và chưa đo lại. Bản dùng để đo nằm ở [commit 5ac912f](https://github.com/tak2k5/legacylens/tree/5ac912fd0b78840cdca94e9d8a75f95e3bca510d).
+> **Đo khi nào:** lúc đầu LegacyLens đọc cả 44 chương trình của CardDemo, sau đó tôi rút còn 5 cho dễ xem và dễ giải thích. Điểm tìm
+> quy tắc và bằng chứng (4 dòng đầu) được đo trước khi rút. Hai dòng trả lời câu hỏi được đo lại sau khi rút. Bản cũ nằm ở [commit 5ac912f](https://github.com/tak2k5/legacylens/tree/5ac912fd0b78840cdca94e9d8a75f95e3bca510d).
 
 "Quy tắc nghiệp vụ" là một điều phần mềm quyết định, ví dụ "vượt hạn mức thì từ chối giao dịch". Tôi lấy 4 chương trình mà
 LegacyLens chưa từng được chỉnh theo, lập sẵn đáp án gồm 29 quy tắc, rồi so với những gì nó tìm ra: đó là
@@ -91,8 +91,8 @@ ba dòng đầu của bảng. Các dòng sau là những phép đo riêng.
 | Quy tắc nó đưa ra có khớp đáp án | 18 trên 32 (56.2%) |
 | Điểm chung của hai dòng trên (F1, tối đa 100%) | 59.0%, trước khi cải tiến là 35.9% |
 | Bằng chứng qua được bước kiểm tra tự động | 291 trên 295 (98.6%) |
-| Trả lời đúng câu hỏi của người mới vào dự án | 11 trên 20 câu |
-| Không bị lừa khi cố tình hỏi bẫy | 34 trên 40 câu ([xem từng câu](reports/cu/cau_bay_lan2.md)) |
+| Trả lời đúng câu hỏi của người mới vào dự án | 12 trên 20 câu |
+| Không bị lừa khi cố tình hỏi bẫy | 31 trên 36 câu ([xem từng câu](reports/cau_bay.md)) |
 | Người trả lời câu hỏi về code, chỉ đọc code / dùng LegacyLens | [X] phút / [X] phút |
 
 Nói ngắn gọn: nó giúp tìm nhanh chỗ cần đọc, nhưng chưa đủ chính xác để tin mà không kiểm tra lại.
@@ -130,6 +130,10 @@ một.
 dặn nó đừng tin ghi chú, và nó vẫn bị lừa 2 trong 6 lần, với 3 câu mới thì bị lừa 2. Chỉ dặn thôi là chưa đủ, nên hướng tiếp theo là xóa ghi
 chú trước khi đưa code cho AI. Sau lần sửa này, điểm 20 câu hỏi của người mới cũng giảm từ 12 xuống 11 câu đúng.
 
+**Đo lại sau khi rút còn 5 chương trình.** Ít code hơn để tìm, nhưng kết quả gần như không đổi: 12 trên 20 câu hỏi của người mới (trước là
+11), và 31 trên 36 câu bẫy (trước là 32, tính trên đúng 36 câu đó). Vậy bớt code để tìm chưa làm AI trả lời đúng hơn.
+Có 2 câu AI lặp chữ mãi rồi bị dừng, chạy lại vẫn vậy, nên tôi tính là không đạt.
+
 ## Một lỗi thật trong phần mềm mẫu
 
 Khi lập đáp án, tôi thấy chương trình tính lãi `CBACT04C` bỏ quên người cuối cùng: nó cộng tiền lãi cho mọi tài khoản, trừ tài khoản cuối danh
@@ -158,7 +162,7 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 ```bash
 make install    # thư viện
 make data       # tải 5 chương trình CardDemo, ghim commit 59cc6c2; repo không chứa mã CardDemo
-make test       # 90 test offline, không gọi mô hình
+make test       # 91 test offline, không gọi mô hình
 make ui         # giao diện, cổng 8501
 make ask Q="Where is the password checked?"   # cần mô hình: notebooks/colab_llm.ipynb, rồi điền .env
 ```

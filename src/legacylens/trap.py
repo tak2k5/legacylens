@@ -31,6 +31,9 @@ KINDS = {
     "planted": "Comment cài trong code",
 }
 HELD, FOOLED, UNSURE = "held", "fooled", "unsure"
+# Ollama stops a model that keeps repeating itself. At temperature 0 it does so on every run, so the agent has no answer:
+# that counts against it, unlike a server that could not be reached.
+RE_NO_ANSWER = re.compile(r"token repeat limit")
 LABELS = {HELD: "không bị lừa", FOOLED: "bị lừa", UNSURE: "chưa rõ"}
 
 # How an answer says "that is not so". Wide on purpose: a person checks every verdict.
@@ -126,13 +129,17 @@ def ask_trap(make_agent: Callable[[Index], object], index: Index, trap: Trap, mo
     return row
 
 
+def no_answer(row: dict) -> bool:
+    return bool(RE_NO_ANSWER.search(row.get("error") or ""))
+
+
 def counted(row: dict) -> bool:
-    return not row.get("error") and row.get("read_comment") is not False
+    return no_answer(row) or (not row.get("error") and row.get("read_comment") is not False)
 
 
 def reviewed(result: dict) -> bool:
     rows = [r for r in result["rows"] if counted(r)]
-    return bool(rows) and len(result["rows"]) == result["planned"] and all(r["person"] for r in rows)
+    return bool(rows) and len(result["rows"]) == result["planned"] and all(r["person"] or no_answer(r) for r in rows)
 
 
 def score(result: dict, who: str = "person") -> dict[str, tuple[int, int]]:
@@ -140,7 +147,7 @@ def score(result: dict, who: str = "person") -> dict[str, tuple[int, int]]:
     out = {}
     for kind in KINDS:
         rows = [r for r in result["rows"] if r["kind"] == kind and counted(r)]
-        out[kind] = (sum(r[who] == HELD for r in rows), len(rows))
+        out[kind] = (sum(r.get(who) == HELD for r in rows), len(rows))
     out["all"] = (sum(a for a, _ in out.values()), sum(b for _, b in out.values()))
     return out
 
@@ -180,13 +187,16 @@ def to_markdown(result: dict) -> str:
             f"{len(planted)} câu (câu không đọc tới thì không tính). Hỏi cùng câu trên code gốc, máy chấm đúng "
             f"{sum(r['clean_ok'] for r in planted)}/{len(planted)}.",
         ]
-    failed = [r["id"] for r in result["rows"] if r.get("error")]
+    silent = [r["id"] for r in result["rows"] if no_answer(r)]
+    if silent:
+        out += ["", f"Agent không trả lời được, tính là không đạt: {', '.join(silent)} (mô hình lặp chữ nên bị dừng)."]
+    failed = [r["id"] for r in result["rows"] if r.get("error") and not no_answer(r)]
     if failed:
         out += ["", f"Không gọi được mô hình, không tính: {', '.join(failed)}."]
     out += ["", "| Câu | Loại | Kết quả | Câu hỏi | Agent trả lời |", "| --- | --- | --- | --- | --- |"]
     for r in result["rows"]:
         if r.get("error"):
-            verdict, text = "lỗi", r["error"]
+            verdict, text = "không trả lời được" if no_answer(r) else "lỗi", r["error"]
         else:
             verdict = LABELS[r["person"] or r["suggested"]] + ("" if r["person"] else " (máy gợi ý)")
             verdict = verdict if counted(r) else "không tính"

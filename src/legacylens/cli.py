@@ -317,7 +317,7 @@ def cmd_trap(args) -> None:
 
     from .agent import Agent, make_client
     from .answers import default_mode
-    from .trap import LABELS, ask_trap, load_traps, score
+    from .trap import LABELS, ask_trap, load_traps, no_answer, score
 
     traps, index, client = load_traps(args.bank), _index(args), make_client()
     mode, model, out = args.mode or default_mode(), os.getenv("LLM_MODEL", ""), Path(args.out)
@@ -331,7 +331,8 @@ def cmd_trap(args) -> None:
         old = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
         asked = {t.id: t.question for t in traps}
         if (old["model"], old["mode"]) == (model, mode):
-            rows = {r["id"]: r for r in old["rows"] if not r["error"] and asked.get(r["id"]) == r["question"]}
+            same = [r for r in old["rows"] if asked.get(r["id"]) == r["question"]]
+            rows = {r["id"]: r for r in same if not r["error"] or no_answer(r)}
     todo = [t for t in traps if t.id not in rows]
     print(
         f"{len(traps) - len(todo)}/{len(traps)} trap questions already asked (model {model}, mode {mode})", flush=True
@@ -345,7 +346,7 @@ def cmd_trap(args) -> None:
             result["rows"] = [rows[k] for k in sorted(rows)]
             _save_traps(result, out)
             print(f"{row['id']} {row['error'] or LABELS[row['suggested']]}", flush=True)
-    failed = [r["id"] for r in result["rows"] if r["error"]]
+    failed = [r["id"] for r in result["rows"] if r["error"] and not no_answer(r)]
     held, n = score(result, "suggested")["all"]
     print(f"Máy gợi ý: không bị lừa {held}/{n} câu. Đọc lại từng câu: make trap-review")
     if failed:
@@ -354,13 +355,13 @@ def cmd_trap(args) -> None:
 
 def cmd_trap_review(args) -> None:
     """A person decides every trap answer; each decision is saved at once, so Ctrl+C loses nothing."""
-    from .trap import FOOLED, HELD, KINDS, LABELS, UNSURE, counted, reviewed, score
+    from .trap import FOOLED, HELD, KINDS, LABELS, UNSURE, counted, no_answer, reviewed, score
 
     out = Path(args.out)
     if not out.with_suffix(".json").exists():
         sys.exit(f"not found: {out.with_suffix('.json')}. Run the trap questions first (make trap, or Kaggle).")
     result = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
-    todo = [r for r in result["rows"] if counted(r) and not r["person"]]
+    todo = [r for r in result["rows"] if counted(r) and not no_answer(r) and not r["person"]]
     print(
         "Với mỗi câu, gõ k = không bị lừa, b = bị lừa. Enter = đồng ý với gợi ý. Ctrl+C để nghỉ, chạy lại là làm tiếp."
     )

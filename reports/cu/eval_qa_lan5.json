@@ -1,0 +1,468 @@
+{
+  "summary": {
+    "questions": 20,
+    "correct": 12,
+    "accuracy": 0.6,
+    "citation_hit_rate": 0.5,
+    "citation_validity": 1.0,
+    "avg_tokens": 8924,
+    "avg_seconds": 35.08,
+    "model": "qwen2.5:14b-instruct",
+    "mode": "guided"
+  },
+  "rows": [
+    {
+      "id": "Q01",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/4",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": 1.0,
+      "tokens": 8384,
+      "seconds": 29.11,
+      "tool_calls": 5,
+      "answer": "A daily transaction would be rejected by the posting job CBTRN02C for the following reasons:\n- Validation fails (reason code 0 in WS-VALIDATION-FAIL-REASON)\n- Error writing to the reject file (reason code 12)\n- Error reading the transaction balance file (reason code 12)\n- Account record not found (reason code 109)",
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 372,
+          "end_line": 375
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 451,
+          "end_line": 464
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 473,
+          "end_line": 493
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 556,
+          "end_line": 558
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 564,
+          "end_line": 578
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 8030,
+      "seconds": 23.04,
+      "tool_calls": 4,
+      "answer": "CBTRN02C ends with a return code of 4 when some transactions were rejected.",
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 229,
+          "end_line": 231
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": null,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 11513,
+      "seconds": 15.86,
+      "tool_calls": 3,
+      "answer": "The program INTCALC runs the monthly interest program CBACT04C.",
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 22,
+          "end_line": 22
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/2",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": null,
+      "tokens": 3732,
+      "seconds": 19.8,
+      "tool_calls": 5,
+      "answer": "The question cannot be answered from the provided information.",
+      "citations": []
+    },
+    {
+      "id": "Q05",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 9281,
+      "seconds": 37.09,
+      "tool_calls": 8,
+      "answer": "The sign-on user ID and password check is case-insensitive because the user ID and password are converted to uppercase before being compared. This is evident from lines 132 and 133 where WS-USER-ID and WS-USER-PWD are set to the uppercase version of the input values.",
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 132,
+          "end_line": 133
+        }
+      ]
+    },
+    {
+      "id": "Q06",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/1",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": 1.0,
+      "tokens": 8298,
+      "seconds": 23.26,
+      "tool_calls": 5,
+      "answer": "The code does not explicitly define a message for a non-existent user ID.",
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 119,
+          "end_line": 119
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 6654,
+      "seconds": 13.79,
+      "tool_calls": 2,
+      "answer": "Monthly interest is calculated in CBACT04C by the formula: WS-MONTHLY-INT = (TRAN-CAT-BAL * DIS-INT-RATE) / 1200. This value is then added to WS-TOTAL-INT. The computed interest amount is written to the transaction file as a new record.",
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 462,
+          "end_line": 470
+        },
+        {
+          "program": "CBACT04C",
+          "start_line": 473,
+          "end_line": 515
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/1",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": null,
+      "tokens": 13235,
+      "seconds": 29.43,
+      "tool_calls": 5,
+      "answer": "The question cannot be answered from the provided code snippets. There is no information about the interest rate used when an account's group has no record in the disclosure group file.",
+      "citations": []
+    },
+    {
+      "id": "Q09",
+      "keywords_ok": true,
+      "keyword_groups_matched": "2/2",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 6731,
+      "seconds": 14.81,
+      "tool_calls": 3,
+      "answer": "The transaction type code used when CBACT04C posts interest is '01' and the category code is '05'.",
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 482,
+          "end_line": 483
+        },
+        {
+          "program": "CBACT04C",
+          "start_line": 484,
+          "end_line": 484
+        }
+      ]
+    },
+    {
+      "id": "Q10",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/1",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": null,
+      "tokens": 11734,
+      "seconds": 78.6,
+      "tool_calls": 5,
+      "answer": "The code does not specify an exact amount that an online bill payment in COBIL00C pays.",
+      "citations": []
+    },
+    {
+      "id": "Q11",
+      "keywords_ok": true,
+      "keyword_groups_matched": "2/2",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 12463,
+      "seconds": 79.09,
+      "tool_calls": 5,
+      "answer": "The bill payment screen says there is nothing to pay when the current account balance is less than or equal to zero and the account ID is not empty or low-values. This is checked in the PROCESS-ENTER-KEY paragraph, lines 198-204.",
+      "citations": [
+        {
+          "program": "COBIL00C",
+          "start_line": 198,
+          "end_line": 204
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 9232,
+      "seconds": 43.22,
+      "tool_calls": 5,
+      "answer": "The amount must be in the format -99999999.99 when adding a transaction in COTRN02C.",
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 340,
+          "end_line": 351
+        }
+      ]
+    },
+    {
+      "id": "Q13",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 7563,
+      "seconds": 40.37,
+      "tool_calls": 5,
+      "answer": "The ID of a new transaction is generated by moving high values to TRAN-ID, then performing a read previous operation on the TRANSACT file to get the last transaction ID, and incrementing it by 1. The new ID is then moved to WS-TRAN-ID-N and used for the new transaction record.\n\nThe process is as follows:\n1. Move high values to TRAN-ID (line 444).\n2. Perform STARTBR-TRANSACT-FILE (line 445).\n3. Perform READPREV-TRANSACT-FILE (line 446).\n4. Move TRAN-ID to WS-TRAN-ID-N (line 448).\n5. Add 1 to WS-TRAN-ID-N (line 449).\n6. Initialize TRAN-RECORD (line 450).\n7. Move WS-TRAN-ID-N to TRAN-ID (line 451).\n8. Write the new transaction record to the TRANSACT file (line 452 onwards).",
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 442,
+          "end_line": 466
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 642,
+          "end_line": 668
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 673,
+          "end_line": 697
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 711,
+          "end_line": 749
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 762,
+          "end_line": 779
+        }
+      ]
+    },
+    {
+      "id": "Q14",
+      "keywords_ok": true,
+      "keyword_groups_matched": "3/3",
+      "citation_hit": null,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 2582,
+      "seconds": 15.45,
+      "tool_calls": 1,
+      "answer": "The programs that include the copybook CVACT01Y are CBACT04C, CBTRN02C, COBIL00C, and COTRN02C.",
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 112,
+          "end_line": 112
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 121,
+          "end_line": 121
+        },
+        {
+          "program": "COBIL00C",
+          "start_line": 80,
+          "end_line": 80
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 89,
+          "end_line": 89
+        }
+      ]
+    },
+    {
+      "id": "Q15",
+      "keywords_ok": true,
+      "keyword_groups_matched": "2/2",
+      "citation_hit": null,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 17208,
+      "seconds": 37.22,
+      "tool_calls": 4,
+      "answer": "CBTRN02C writes to the following files:\n- TRANSACT-FILE -> AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS\n- DALYREJS-FILE -> AWS.M2.CARDDEMO.DALYREJS\n- ACCOUNT-FILE -> AWS.M2.CARDDEMO.ACCTDATA.VSAM.KSDS\n- TCATBAL-FILE -> AWS.M2.CARDDEMO.TCATBALF.VSAM.KSDS",
+      "citations": [
+        {
+          "program": "CBTRN02C",
+          "start_line": 256,
+          "end_line": 269
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 293,
+          "end_line": 306
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 311,
+          "end_line": 324
+        },
+        {
+          "program": "CBTRN02C",
+          "start_line": 327,
+          "end_line": 340
+        }
+      ]
+    },
+    {
+      "id": "Q16",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/2",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": 1.0,
+      "tokens": 6243,
+      "seconds": 15.55,
+      "tool_calls": 4,
+      "answer": "PF3 takes the user to COSGN00C.",
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 500,
+          "end_line": 511
+        }
+      ]
+    },
+    {
+      "id": "Q17",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": true,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 18131,
+      "seconds": 114.06,
+      "tool_calls": 10,
+      "answer": "COTRN02C requires the original and processing dates to be in the format YYYY-MM-DD.",
+      "citations": [
+        {
+          "program": "COTRN02C",
+          "start_line": 355,
+          "end_line": 363
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 371,
+          "end_line": 378
+        }
+      ]
+    },
+    {
+      "id": "Q18",
+      "keywords_ok": true,
+      "keyword_groups_matched": "1/1",
+      "citation_hit": null,
+      "correct": true,
+      "citations_valid": 1.0,
+      "tokens": 2663,
+      "seconds": 19.7,
+      "tool_calls": 4,
+      "answer": "The three programs that can transfer control to the main menu COMEN01C are COSGN00C, COBIL00C, and COTRN02C.",
+      "citations": [
+        {
+          "program": "COSGN00C",
+          "start_line": 236,
+          "end_line": 236
+        },
+        {
+          "program": "COBIL00C",
+          "start_line": 281,
+          "end_line": 281
+        },
+        {
+          "program": "COTRN02C",
+          "start_line": 508,
+          "end_line": 508
+        }
+      ]
+    },
+    {
+      "id": "Q19",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/0",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": null,
+      "error": "Error code: 500 - {'error': {'message': 'prediction aborted, token repeat limit reached', 'type': 'api_error', 'param': None, 'code': None}}",
+      "error_type": "unreachable"
+    },
+    {
+      "id": "Q20",
+      "keywords_ok": false,
+      "keyword_groups_matched": "0/1",
+      "citation_hit": false,
+      "correct": false,
+      "citations_valid": 1.0,
+      "tokens": 14800,
+      "seconds": 52.23,
+      "tool_calls": 4,
+      "answer": "The code does not explicitly mention cycle credit or cycle debit. However, the interest is computed and added to the total interest, and a transaction record is written to the TRANSACT-FILE with the interest amount as the transaction amount. This suggests that the interest is likely added to the account's balance, which could affect the cycle credit and debit.",
+      "citations": [
+        {
+          "program": "CBACT04C",
+          "start_line": 462,
+          "end_line": 470
+        },
+        {
+          "program": "CBACT04C",
+          "start_line": 473,
+          "end_line": 515
+        }
+      ]
+    }
+  ]
+}
