@@ -75,12 +75,12 @@ def test_impact_of_copybook_and_program(idx):
     assert "MENU01" in {c["from"].split(":")[1] for c in idx.callers("PAYCHK")}
 
 
-def test_stats_and_exports(idx):
+def test_stats_and_the_map_around_a_program(idx):
     s = idx.stats()
     assert (s["programs"], s["copybooks"], s["jcl_steps"]) == (2, 1, 2)
-    assert '"graph"' in idx.to_json()
-    mmd = idx.to_mermaid()
-    assert mmd.startswith("flowchart LR") and "PAYCHK" in mmd and "PAYREC" not in mmd
+    dot = idx.to_dot("paychk")
+    assert '"job:PAYJOB"->"program:PAYCHK"[label="chạy' in dot and '"program:MENU01"->"program:PAYCHK"' in dot
+    assert "đọc (dòng" in dot and "PAYREC" not in dot
 
 
 def test_tools(idx):

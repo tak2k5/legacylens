@@ -16,10 +16,10 @@ make data               # tải 5 chương trình CardDemo
 make test               # 90 test offline, LLM giả lập, vài giây (thiếu `make data` thì vài test bị bỏ qua)
 make eval               # chấm lại rule đã lưu, trước và sau khi lọc -> reports/eval.md
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
-make review PROG=COSGN00C   # xem nhãn tay cạnh dòng code
+make check-gold PROG=COSGN00C   # như trên, và in từng nhãn của chương trình đó cạnh dòng code
 make ui                 # giao diện, cổng 8501
 make mcp                # máy chủ MCP cho Claude Code, Copilot, Cursor
-make stats graph        # thống kê và đồ thị -> out/graph.json, out/graph.mmd
+make stats              # đếm chương trình, dòng code, nút và cạnh của đồ thị
 
 # Các lệnh dưới gọi mô hình: chạy notebooks/colab_llm.ipynb, rồi cp .env.example .env và dán 4 dòng LLM_
 make ask Q="Where is the password checked?"
@@ -31,7 +31,7 @@ make trap               # 36 câu hỏi bẫy, rồi make trap-review để ngư
 make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
 ```
 
-Giao diện có ba mục: **Hỏi đáp** (20 câu có sẵn câu trả lời thật, và ô hỏi câu mới), **Tài liệu thiết kế** (tài liệu đầy đủ của một chương
+Giao diện có ba mục: **Hỏi đáp** (20 câu có sẵn câu trả lời thật, và ô hỏi câu mới), **Tài liệu thiết kế** (bản đồ và tài liệu đầy đủ của một chương
 trình, bên cạnh là khung hỏi agent về chương trình đó, bật tắt được) và **Bài kiểm tra** (bài bấm giờ với người thật).
 
 Lệnh lẻ: `PYTHONPATH=src python -m legacylens.cli --src data/carddemo/app --help`.
@@ -87,7 +87,7 @@ chạy khi có `--translate`.
 ```
 src/legacylens/
   parser.py     COBOL cột cố định, copybook, JCL
-  index.py      gom cả cây mã, đồ thị, impact analysis, xuất JSON/Mermaid
+  index.py      gom cả cây mã, đồ thị, impact analysis, vẽ bản đồ quanh một chương trình
   tools.py      6 tool cho agent, trả text có số dòng
   agent.py      vòng lặp tool calling, LoopGuard, đếm token, sửa JSON lỗi
   schema.py     BusinessRule, Citation, RuleSet, Answer

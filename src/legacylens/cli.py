@@ -36,15 +36,6 @@ def cmd_mcp(args) -> None:
     serve(_index(args))  # stdio: nothing else may print to stdout
 
 
-def cmd_graph(args) -> None:
-    idx = _index(args)
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "graph.json").write_text(idx.to_json(), encoding="utf-8")
-    (out / "graph.mmd").write_text(idx.to_mermaid(), encoding="utf-8")
-    print(f"wrote {out / 'graph.json'} and {out / 'graph.mmd'}")
-
-
 def _raw_folder(out: Path) -> Path:
     """out/rules holds the refined rules; the rules as the model wrote them go next to it, in out/rules_goc."""
     return out.with_name(f"{out.name}_goc")
@@ -167,32 +158,27 @@ def cmd_ask(args) -> None:
 
 
 def cmd_check_gold(args) -> None:
+    """Every gold rule must cite real lines. With a program, also print each of its rules next to those lines, for a
+    person to compare."""
     idx = _index(args)
-    rules = load_rules(args.gold)
+    tb = Toolbox(idx)
+    rules = [r for r in load_rules(args.gold) if r.program.upper() == (args.program or r.program).upper()]
+    if not rules:
+        sys.exit(f"no gold rule for {args.program}")
     bad = 0
     for r in rules:
+        if args.program:
+            print(f"=== {r.id} [{r.kind}] {r.paragraph}\n{r.summary}")
+            print(f"  condition: {r.condition}\n  outcome:   {r.outcome}\n  fields:    {', '.join(r.fields)}")
+            for c in r.citations:
+                print(tb.read_lines(c.program, c.start_line, c.end_line))
+            print()
         chk = verify(r, idx)
         if not chk["valid"]:
             bad += 1
             print(f"{r.id}: {'; '.join(chk['problems'])}")
     print(f"{len(rules) - bad}/{len(rules)} gold rules pass the citation check")
     sys.exit(1 if bad else 0)
-
-
-def cmd_review_gold(args) -> None:
-    """Print each gold rule of one program next to the lines it cites, for a person to check the labels."""
-    idx = _index(args)
-    tb = Toolbox(idx)
-    rules = [r for r in load_rules(args.gold) if r.program.upper() == args.program.upper()]
-    if not rules:
-        sys.exit(f"no gold rule for {args.program}")
-    for r in rules:
-        print(f"=== {r.id} [{r.kind}] {r.paragraph}\n{r.summary}")
-        print(f"  condition: {r.condition}\n  outcome:   {r.outcome}\n  fields:    {', '.join(r.fields)}")
-        for c in r.citations:
-            print(tb.read_lines(c.program, c.start_line, c.end_line))
-        print()
-    print(f"{len(rules)} gold rules for {args.program}")
 
 
 def cmd_eval(args) -> None:
@@ -419,9 +405,6 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "mcp", help="Serve the code-reading tools over MCP (stdio) for Claude Code, Copilot, Cursor"
     ).set_defaults(fn=cmd_mcp)
-    g = sub.add_parser("graph", help="Write dependency graph (JSON + Mermaid)")
-    g.add_argument("--out", default="out")
-    g.set_defaults(fn=cmd_graph)
 
     x = sub.add_parser("extract", help="Extract business rules with the LLM")
     x.add_argument("program", nargs="+", help="Program ids, or ALL")
@@ -441,12 +424,9 @@ def build_parser() -> argparse.ArgumentParser:
     d.set_defaults(fn=cmd_doc)
 
     c = sub.add_parser("check-gold", help="Check that gold labels cite real lines")
+    c.add_argument("program", nargs="?", help="also print the labels of this program next to the code")
     c.add_argument("--gold", default="gold/rules.jsonl")
     c.set_defaults(fn=cmd_check_gold)
-    rg = sub.add_parser("review-gold", help="Show the gold rules of one program with the lines they cite")
-    rg.add_argument("program")
-    rg.add_argument("--gold", default="gold/rules.jsonl")
-    rg.set_defaults(fn=cmd_review_gold)
     wa = sub.add_parser("warm", help="Answer every test bank question once ahead of the test (cached for the UI)")
     wa.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     wa.add_argument("--people", type=int, default=0, help="only the part 2 questions of testers 1 to N")

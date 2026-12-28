@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -148,28 +148,22 @@ class Index:
             "nodes_by_kind": kinds,
         }
 
-    # ---------- export ----------
-    def to_json(self) -> str:
-        data = nx.node_link_data(self.graph, edges="edges")
-        return json.dumps({"stats": self.stats(), "graph": data}, indent=2, default=str)
-
-    def to_mermaid(self) -> str:
-        """Program-level flow: calls, XCTL, LINK, jobs, files. Copybooks are left out."""
-        g = self.graph
-        nodes = {n for n in g.nodes if g.nodes[n]["kind"] != "copybook"}
-        shape = {"program": ("[", "]"), "job": ("[[", "]]"), "file": ("[(", ")]")}
-        lines = ["flowchart LR"]
-        ids = {n: f"n{i}" for i, n in enumerate(sorted(nodes))}
-        for n in sorted(nodes):
-            o, c = shape[g.nodes[n]["kind"]]
-            lines.append(f'    {ids[n]}{o}"{g.nodes[n]["name"]}"{c}')
-        seen = set()
-        for u, v, data in g.edges(data=True):
-            if u not in nodes or v not in nodes:
-                continue
-            key = (u, v, data["rel"])
-            if key in seen:
-                continue
-            seen.add(key)
-            lines.append(f"    {ids[u]} -- {data['rel']} --> {ids[v]}")
-        return "\n".join(lines)
+    # ---------- picture ----------
+    def to_dot(self, name: str) -> str:
+        """The map around one program (Graphviz): who opens or runs it, what it opens, the files it reads and writes.
+        Each arrow carries the first line of code it comes from. Copybooks are left out, the document lists them."""
+        me, g = f"program:{self.program(name).program_id}", self.graph
+        words = {"read_by": "đọc", "writes": "ghi", "runs": "chạy", "xctl": "mở", "link": "gọi", "call": "gọi"}
+        arrows: dict[tuple[str, str, str], int] = {}
+        for u, v, data in [*g.in_edges(me, data=True), *g.out_edges(me, data=True)]:
+            if data["rel"] != "copies":
+                key = (u, v, words[data["rel"]])
+                arrows[key] = min(data["line"], arrows.get(key, data["line"]))
+        shape = {"program": "box", "job": "component", "file": "cylinder"}
+        lines = ["digraph{rankdir=LR;node[fontsize=11,style=filled,fillcolor=white];edge[fontsize=10];"]
+        for n in sorted({me} | {n for u, v, _ in arrows for n in (u, v)}):
+            fill = ',fillcolor="#ddf4ff"' if n == me else ""
+            label = re.sub(r"^((?:[^.]+\.){3})(?=.)", r"\1\\n", g.nodes[n]["name"])  # long dataset names on two lines
+            lines.append(f'"{n}"[label="{label}",shape={shape[g.nodes[n]["kind"]]}{fill}];')
+        lines += [f'"{u}"->"{v}"[label="{word} (dòng {line})"];' for (u, v, word), line in sorted(arrows.items())]
+        return "\n".join([*lines, "}"])

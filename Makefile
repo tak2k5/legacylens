@@ -2,14 +2,14 @@ PY ?= python
 SRC ?= data/carddemo/app
 CLI = PYTHONPATH=src $(PY) -m legacylens.cli --src $(SRC)
 PROGS ?= CBTRN02C
-PROG ?= COSGN00C
+PROG ?=
 ARGS ?=
 PRED ?= reports/rules_lan4
 Q ?= Which program validates the user id and password at sign-on?
 # .env là tùy chọn: không có thì dùng biến môi trường (Codespaces secrets)
 LOADENV = if [ -f .env ]; then set -a; . ./.env; set +a; fi;
 
-.PHONY: help install data test lint stats graph check-gold review ask extract doc eval eval-qa warm trap trap-review grade-blind mcp ui
+.PHONY: help install data test lint stats check-gold ask extract doc eval eval-qa warm trap trap-review grade-blind mcp ui
 
 help:          ## Liệt kê lệnh
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -23,12 +23,8 @@ lint:          ## Kiểm tra code style
 	ruff check . && ruff format --check .
 stats:         ## Đếm chương trình, copybook, job, dòng code của CardDemo
 	$(CLI) stats
-graph:         ## Đồ thị phụ thuộc -> out/graph.json, out/graph.mmd
-	$(CLI) graph --out out
-check-gold:    ## Kiểm tra nhãn tay trong gold/ trích đúng dòng code
-	$(CLI) check-gold --gold gold/rules.jsonl
-review:        ## Xem nhãn tay của một chương trình cạnh dòng code. Ví dụ: make review PROG=COSGN00C
-	@mkdir -p out/review && $(CLI) review-gold $(PROG) > out/review/$(PROG).txt && echo "mở out/review/$(PROG).txt"
+check-gold:    ## Nhãn tay phải trích đúng dòng code. Thêm PROG=COSGN00C để xem từng nhãn cạnh dòng code
+	$(CLI) check-gold $(PROG)
 ask:           ## Hỏi một câu (cần khóa LLM). Ví dụ: make ask Q="Mật khẩu được kiểm tra ở đâu?"
 	$(LOADENV) $(CLI) ask "$(Q)"
 extract:       ## Trích business rule bằng agent (cần khóa LLM). Ví dụ: make extract PROGS="CBTRN02C COSGN00C"

@@ -210,6 +210,11 @@ def doc_page(program: str, lang: str) -> None:
         text = render(idx, program, shown, checks, lang=lang, link_base=CARDDEMO_LINK)
     before, _, rest = text.partition("```mermaid")  # Streamlit does not draw Mermaid: draw the flow with Graphviz
     flow, _, after = rest.partition("```")
+    st.markdown(f"#### Bản đồ quanh {program}" if lang == "vi" else f"#### Map around {program}")
+    st.caption(
+        "Chương trình thường vẽ từ code, không dùng AI. Hình trụ là dữ liệu, số trên mũi tên là dòng code tạo ra đường nối."
+    )
+    st.graphviz_chart(idx.to_dot(program), width="stretch")
     st.markdown(before)
     if flow:
         p = idx.program(program)

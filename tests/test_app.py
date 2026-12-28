@@ -74,7 +74,6 @@ def test_cli_offline_commands(tmp_path, capsys):
     (rules / "PAYCHK.json").write_text(json.dumps({"program": "PAYCHK", "purpose": "x", "rules": [RULE]}))
     src = ["--src", str(FIX)]
     main(src + ["stats"])
-    main(src + ["graph", "--out", str(tmp_path / "rep")])
     main(src + ["doc", "ALL", "--rules", str(rules), "--out", str(tmp_path / "docs"), "--lang", "en"])
     with pytest.raises(SystemExit) as e:
         main(src + ["check-gold", "--gold", str(gold)])
@@ -82,7 +81,7 @@ def test_cli_offline_commands(tmp_path, capsys):
     main(src + ["eval", "--gold", str(gold), "--pred", str(rules), "--out", str(tmp_path / "rep/eval.md")])
     out = capsys.readouterr().out
     assert '"programs": 2' in out and "| F1 | 100.0% | 100.0% |" in out
-    assert (tmp_path / "docs/PAYCHK.en.md").exists() and (tmp_path / "rep/graph.mmd").exists()
+    assert (tmp_path / "docs/PAYCHK.en.md").exists()
     assert "| Rule qua bước kiểm tra trích dẫn | 1/1 | 1/1 |" in (tmp_path / "rep/eval.md").read_text()
 
 
@@ -132,12 +131,14 @@ def test_eval_qa_warns_when_the_model_was_unreachable_but_counts_a_stuck_model_a
         assert ("không gọi được mô hình ở Q2" in out.read_text()) is warned
 
 
-def test_review_gold_prints_each_label_next_to_its_lines(tmp_path, capsys):
+def test_check_gold_prints_the_labels_of_one_program_next_to_their_lines(tmp_path, capsys):
     gold = tmp_path / "rules.jsonl"
     gold.write_text(json.dumps(RULE) + "\n")
-    main(["--src", str(FIX), "review-gold", "paychk", "--gold", str(gold)])
+    with pytest.raises(SystemExit) as e:
+        main(["--src", str(FIX), "check-gold", "paychk", "--gold", str(gold)])
+    assert e.value.code == 0
     out = capsys.readouterr().out
-    assert "=== PAYCHK-R1" in out and "5000" in out and out.rstrip().endswith("1 gold rules for paychk")
+    assert "=== PAYCHK-R1" in out and "5000" in out and out.rstrip().endswith("1/1 gold rules pass the citation check")
 
 
 def test_vietnamese_names_cover_every_program_and_expand_in_questions(idx):
