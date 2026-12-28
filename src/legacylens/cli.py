@@ -16,7 +16,6 @@ from .refine import refine
 from .schema import RuleSet
 from .tools import Toolbox
 
-ASK_MODE_HELP = "agent: the model searches on its own; guided: static context (catalogue, outline, callers) is given"
 DEFAULT_SRC = "data/carddemo/app"
 
 
@@ -59,27 +58,11 @@ def _write_rules(rules: RuleSet, folder: Path, idx: Index) -> None:
     (folder / f"{rules.program}.check.json").write_text(json.dumps(checks, indent=2), encoding="utf-8")
 
 
-def cmd_refine(args) -> None:
-    """Refine rules extracted earlier, without the model."""
-    idx = _index(args)
-    files = [f for f in sorted(Path(args.raw).glob("*.json")) if not f.name.endswith(".check.json")]
-    if not files:
-        sys.exit(f"no rules in {args.raw}")
-    if Path(args.raw).resolve() == Path(args.out).resolve():
-        sys.exit("--raw and --out must be two folders, so the rules the model wrote are kept")
-    for f in files:
-        before = RuleSet.model_validate_json(f.read_text(encoding="utf-8"))
-        after, removed = refine(before, idx)
-        _write_rules(after, Path(args.out), idx)
-        why = ", ".join(f"{n} {k}" for k, n in removed.items() if n)
-        print(f"{after.program}: {len(before.rules)} -> {len(after.rules)} rules ({why or 'nothing removed'})")
-
-
 def cmd_extract(args) -> None:
     from .agent import Agent
 
     idx = _index(args)
-    agent = Agent(idx, model=args.model, max_steps=args.max_steps)
+    agent = Agent(idx)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     programs = sorted(idx.programs) if args.program == ["ALL"] else args.program
@@ -88,9 +71,7 @@ def cmd_extract(args) -> None:
     failed = []
     for name in programs:
         try:
-            run = agent.extract_rules_chunked if args.mode == "chunks" else agent.extract_rules
-            rules, checks, trace = run(name)
-            rules.program = idx.program(name).program_id  # files and logs always use the name we asked for
+            rules, checks, trace = agent.extract_rules(name)
         except Exception as exc:  # one bad program (rate limit, invalid JSON) must not lose the others
             failed.append(name)
             print(f"{name}: FAILED {type(exc).__name__}: {str(exc)[:300]}")
@@ -104,7 +85,6 @@ def cmd_extract(args) -> None:
             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "program": rules.program,
             "model": agent.model,
-            "mode": args.mode,
             "rules": raw,
             "rules_refined": len(rules.rules),
             "citations_ok": ok,
@@ -114,7 +94,6 @@ def cmd_extract(args) -> None:
             f.write(json.dumps(row) + "\n")
         print(
             f"{rules.program}: {raw} rules, {ok} pass the citation check, {len(rules.rules)} left after refining, "
-            f"{trace.tool_calls} tool calls ({trace.blocked_repeats} repeats blocked), "
             f"{trace.prompt_tokens}+{trace.completion_tokens} tokens, {trace.seconds}s"
             + (f", {trace.dropped_rules} rules dropped (no summary or usable citation)" if trace.dropped_rules else "")
             + (f", {trace.chunks_failed} pieces gave no valid JSON" if trace.chunks_failed else "")
@@ -140,6 +119,9 @@ def cmd_doc(args) -> None:
             if args.translate and args.lang != "en" and rules.rules:
                 rules = _translated(rules, rule_file, args.lang, idx)
         path = out / f"{prog.program_id}.{args.lang}.md"
+        if rules is None and path.exists():  # a document without rules must not replace one that has them
+            print(f"{path}: kept as it is, there are no rules in {args.rules}. Run `make extract` first.")
+            continue
         path.write_text(
             render(idx, prog.program_id, rules, checks, lang=args.lang, link_base=args.link_base), encoding="utf-8"
         )
@@ -175,10 +157,8 @@ def _translated(rules: RuleSet, rule_file: Path, lang: str, idx) -> RuleSet:
 def cmd_ask(args) -> None:
     from .agent import Agent
     from .aliases import expand
-    from .answers import default_mode
 
-    agent = Agent(_index(args), model=args.model, max_steps=args.max_steps)
-    answer, checks, trace = agent.ask(expand(args.question), mode=args.mode or default_mode())
+    answer, checks, trace = Agent(_index(args)).ask(expand(args.question))
     print(answer.answer)
     for c, chk in zip(answer.citations, checks, strict=True):
         print(
@@ -217,26 +197,23 @@ def cmd_review_gold(args) -> None:
 
 
 def cmd_eval(args) -> None:
+    """Score the rules as the model wrote them, then the same rules after `refine`. No model is called."""
     idx = _index(args)
     gold = load_rules(args.gold)
-    pred = load_rules(args.pred)
-    result = score(gold, pred)
-    if none := sorted(set(result["programs"]) - {p.program for p in pred}):
+    files = [f for f in sorted(Path(args.pred).glob("*.json")) if not f.name.endswith(".check.json")]
+    if not files:
+        sys.exit(f"no rules in {args.pred}")
+    raw = [RuleSet.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
+    before = [r for s in raw for r in s.rules]
+    after = [r for s in raw for r in refine(s, idx)[0].rules]
+    if none := sorted({g.program for g in gold} - {s.program for s in raw}):
         print(f"CHƯA CÓ RULE của {', '.join(none)} trong {args.pred}: điểm dưới đây tính các nhãn đó là bỏ sót.")
-    scored = [p for p in pred if p.program in set(result["programs"])]
-    validity = sum(verify(p, idx)["valid"] for p in scored) / len(scored) if scored else None
-    md = to_markdown(result, validity)
+    md = to_markdown(
+        *((score(gold, rules), [verify(r, idx)["valid"] for r in rules]) for rules in (before, after)),
+    )
     print(md)
-    if args.out:
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(md + "\n", encoding="utf-8")
-
-
-def _unreachable_row(row: dict) -> bool:
-    if row.get("error_type"):
-        return row["error_type"] == "unreachable"
-    err = str(row.get("error") or "")  # rows written before error_type existed
-    return any(k in err for k in ("Connection error", "timed out", "524", "530", "1033"))
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(md + "\n", encoding="utf-8")
 
 
 def cmd_warm(args) -> None:
@@ -251,11 +228,10 @@ def cmd_warm(args) -> None:
 
     from .agent import Agent
     from .aliases import expand
-    from .answers import AnswerCache, ask_item, default_mode
+    from .answers import AnswerCache, ask_item
     from .exam import part_two_ids
     from .qa import load_questions
 
-    mode = args.mode or default_mode()
     model = os.getenv("LLM_MODEL", "")
     cache = AnswerCache()
     bank = load_questions(args.bank)
@@ -263,8 +239,8 @@ def cmd_warm(args) -> None:
         need = part_two_ids(bank, args.people)
         bank = [q for q in bank if q.id in need]
         print(f"Testers 1-{args.people}: {len(bank)} different questions in the part with LegacyLens", flush=True)
-    todo = [q for q in bank if cache.get(q.question, model, mode) is None]
-    print(f"{len(bank) - len(todo)}/{len(bank)} questions already answered (model {model}, mode {mode})", flush=True)
+    todo = [q for q in bank if cache.get(q.question, model) is None]
+    print(f"{len(bank) - len(todo)}/{len(bank)} questions already answered (model {model})", flush=True)
     index, lock, left = _index(args), threading.Lock(), iter(todo)
     deadline = time.monotonic() + args.minutes * 60 if args.minutes else None
     state = {"n": len(bank) - len(todo), "stop": None}
@@ -278,7 +254,7 @@ def cmd_warm(args) -> None:
             if q is None:
                 return
             try:
-                item = ask_item(agent, q.question, mode, asked=expand(q.question))
+                item = ask_item(agent, q.question, asked=expand(q.question))
             except Exception as exc:
                 if isinstance(exc, openai.APIConnectionError | openai.APITimeoutError | openai.InternalServerError):
                     state["stop"] = (
@@ -289,7 +265,7 @@ def cmd_warm(args) -> None:
                 continue
             ok = sum(c["ok"] for c in item["citations"])
             with lock:
-                cache.put(q.question, model, mode, item)
+                cache.put(q.question, model, item)
                 state["n"] += 1
                 took = item["trace"].get("seconds", 0)
                 print(f"[{state['n']}/{len(bank)}] {q.id}: {took} s, {ok} citations ok", flush=True)
@@ -316,11 +292,10 @@ def cmd_trap(args) -> None:
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from .agent import Agent, make_client
-    from .answers import default_mode
     from .trap import LABELS, ask_trap, load_traps, no_answer, score
 
     traps, index, client = load_traps(args.bank), _index(args), make_client()
-    mode, model, out = args.mode or default_mode(), os.getenv("LLM_MODEL", ""), Path(args.out)
+    model, out = os.getenv("LLM_MODEL", ""), Path(args.out)
     if args.limit:  # a short run still covers every kind
         by = {}
         for t in traps:
@@ -330,16 +305,14 @@ def cmd_trap(args) -> None:
     if out.with_suffix(".json").exists():
         old = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
         asked = {t.id: t.question for t in traps}
-        if (old["model"], old["mode"]) == (model, mode):
+        if old["model"] == model:
             same = [r for r in old["rows"] if asked.get(r["id"]) == r["question"]]
             rows = {r["id"]: r for r in same if not r["error"] or no_answer(r)}
     todo = [t for t in traps if t.id not in rows]
-    print(
-        f"{len(traps) - len(todo)}/{len(traps)} trap questions already asked (model {model}, mode {mode})", flush=True
-    )
-    result = {"model": model, "mode": mode, "note": args.note, "planned": len(traps), "rows": list(rows.values())}
+    print(f"{len(traps) - len(todo)}/{len(traps)} trap questions already asked (model {model})", flush=True)
+    result = {"model": model, "note": args.note, "planned": len(traps), "rows": list(rows.values())}
     with ThreadPoolExecutor(args.workers) as pool:
-        jobs = [pool.submit(ask_trap, lambda i: Agent(i, client=client), index, t, mode) for t in todo]
+        jobs = [pool.submit(ask_trap, lambda i: Agent(i, client=client), index, t) for t in todo]
         for job in as_completed(jobs):
             row = job.result()
             rows[row["id"]] = row
@@ -399,67 +372,52 @@ def cmd_grade_blind(args) -> None:
 
 
 def cmd_eval_qa(args) -> None:
+    import openai
+
     from .agent import Agent
     from .qa import dump_row, load_questions, summarize
     from .qa import to_markdown as qa_markdown
+    from .trap import RE_NO_ANSWER
 
-    agent = Agent(_index(args), model=args.model, max_steps=args.max_steps)
-    mode = args.mode
-    questions = load_questions(args.questions)
-    if args.limit:
-        questions = questions[: args.limit]
-    import openai
-
+    agent = Agent(_index(args), max_steps=12)
     unreachable = (openai.APIConnectionError, openai.APITimeoutError, openai.InternalServerError)
-    keep: dict[str, dict] = {}
-    if args.retry_unreachable:  # re-ask only the questions that never reached the model, keep the other answers
-        old = json.loads(Path(args.out).with_suffix(".json").read_text())
-        if old["summary"].get("mode", "agent") != mode:
-            sys.exit(f"the saved answers used --mode {old['summary'].get('mode', 'agent')}: add the same --mode")
-        if old["summary"].get("model") != agent.model:
-            sys.exit(
-                f"the saved answers come from {old['summary'].get('model')}, not {agent.model}: run without the flag"
-            )
-        keep = {r["id"]: r for r in old["rows"] if not _unreachable_row(r)}
-        print(f"re-asking {len(questions) - len(keep)} question(s), keeping {len(keep)} answer(s)")
-    rows, down = [], 0
-    for q in questions:
-        if q.id in keep:
-            rows.append(keep[q.id])
-            continue
+    rows, down, lost = [], 0, []
+    for q in load_questions(args.questions):
         try:
-            answer, checks, trace = agent.ask(q.question, mode=mode)
+            answer, checks, trace = agent.ask(q.question)
             row = dump_row(q, answer, checks, trace.as_dict())
             down = 0
         except Exception as exc:  # count as wrong, keep going
-            down = down + 1 if isinstance(exc, unreachable) else 0
+            gone = isinstance(exc, unreachable) and not RE_NO_ANSWER.search(str(exc))
+            down = down + 1 if gone else 0
+            lost += [q.id] if gone else []
             if down >= 3:  # the server is gone (Colab stopped): scoring the rest as wrong would be a fake number
-                sys.exit(
-                    f"stopped at {q.id}: 3 questions in a row could not reach the model ({exc}). Reconnect and rerun."
-                )
+                sys.exit(f"stopped at {q.id}: 3 questions in a row could not reach the model ({exc}). Run it again.")
             row = {
                 "id": q.id,
-                "keywords_ok": False,
-                "keyword_groups_matched": "0/0",
-                "citation_hit": False,
+                "keyword_groups_matched": f"0/{len(q.keywords)}",
+                "citation_hit": False if q.expected else None,
                 "correct": False,
                 "citations_valid": None,
                 "error": str(exc)[:300],
-                "error_type": "unreachable" if isinstance(exc, unreachable) else type(exc).__name__,
             }
         rows.append(row)
-        print(f"{q.id}: {'ok' if row['correct'] else 'wrong'}")
-    summary = summarize(rows) | {"model": agent.model, "mode": mode}
+        print(f"{q.id}: {'ok' if row['correct'] else 'wrong'}", flush=True)
+    summary = summarize(rows) | {"model": agent.model}
     md = qa_markdown(summary, rows)
+    if lost:
+        md += f"\n\nCHƯA DÙNG ĐƯỢC SỐ NÀY: không gọi được mô hình ở {', '.join(lost)}. Chạy lại."
     print(md)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(f"Model: {agent.model}\n\n{md}\n", encoding="utf-8")
-    out.with_suffix(".json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2), encoding="utf-8")
+    out.with_suffix(".json").write_text(
+        json.dumps({"summary": summary, "rows": rows}, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    # allow_abbrev=False everywhere: otherwise `eval-qa --mode` would be silently read as `--model`
+    # allow_abbrev=False everywhere: a mistyped option must fail instead of being read as a longer one
     ap = argparse.ArgumentParser(
         prog="legacylens", description="Read COBOL, extract business rules with citations.", allow_abbrev=False
     )
@@ -471,33 +429,18 @@ def build_parser() -> argparse.ArgumentParser:
         "mcp", help="Serve the code-reading tools over MCP (stdio) for Claude Code, Copilot, Cursor"
     ).set_defaults(fn=cmd_mcp)
     g = sub.add_parser("graph", help="Write dependency graph (JSON + Mermaid)")
-    g.add_argument("--out", default="reports")
+    g.add_argument("--out", default="out")
     g.add_argument("--focus", help="Only this program/file/copybook and its neighbours")
     g.set_defaults(fn=cmd_graph)
 
-    for name, fn, helptext in (
-        ("extract", cmd_extract, "Extract business rules with the LLM agent"),
-        ("ask", cmd_ask, "Ask an onboarding question"),
-    ):
-        s = sub.add_parser(name, help=helptext)
-        if name == "extract":
-            s.add_argument("program", nargs="+", help="Program ids, or ALL")
-            s.add_argument("--out", default="out/rules")
-            s.add_argument("--log", default="reports/runs.jsonl")
-            s.add_argument(
-                "--mode",
-                default="agent",
-                choices=["agent", "chunks"],
-                help="agent: the model decides what to read; chunks: static analysis picks each decision paragraph",
-            )
-        else:
-            s.add_argument("question")
-            s.add_argument(
-                "--mode", default=None, choices=["agent", "guided"], help=ASK_MODE_HELP + " (default: as the UI)"
-            )
-        s.add_argument("--model", default=None, help="Defaults to $LLM_MODEL")
-        s.add_argument("--max-steps", type=int, default=16)
-        s.set_defaults(fn=fn)
+    x = sub.add_parser("extract", help="Extract business rules with the LLM")
+    x.add_argument("program", nargs="+", help="Program ids, or ALL")
+    x.add_argument("--out", default="out/rules")
+    x.add_argument("--log", default="reports/runs.jsonl")
+    x.set_defaults(fn=cmd_extract)
+    k = sub.add_parser("ask", help="Ask a question about the code")
+    k.add_argument("question")
+    k.set_defaults(fn=cmd_ask)
 
     d = sub.add_parser("doc", help="Write design documents (Markdown)")
     d.add_argument("program", nargs="+", help="Program ids, or ALL")
@@ -511,12 +454,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.set_defaults(fn=cmd_doc)
 
-    rf = sub.add_parser(
-        "refine", help="Drop rules that decide nothing and merge branches of one IF or EVALUATE (no LLM)"
-    )
-    rf.add_argument("--raw", default="out/rules_goc")
-    rf.add_argument("--out", default="out/rules")
-    rf.set_defaults(fn=cmd_refine)
     c = sub.add_parser("check-gold", help="Check that gold labels cite real lines")
     c.add_argument("--gold", default="gold/rules.jsonl")
     c.set_defaults(fn=cmd_check_gold)
@@ -526,19 +463,12 @@ def build_parser() -> argparse.ArgumentParser:
     rg.set_defaults(fn=cmd_review_gold)
     wa = sub.add_parser("warm", help="Answer every test bank question once ahead of the test (cached for the UI)")
     wa.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
-    wa.add_argument(
-        "--mode",
-        default=None,
-        choices=["agent", "guided"],
-        help="default: LEGACYLENS_ASK_MODE, else the mode in reports/eval_qa.json",
-    )
     wa.add_argument("--people", type=int, default=0, help="only the part 2 questions of testers 1 to N")
     wa.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
     wa.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
     wa.set_defaults(fn=cmd_warm)
     tp = sub.add_parser("trap", help="Trap questions: does the agent make things up or obey planted comments?")
     tp.add_argument("--bank", default="onboarding/cau_bay.jsonl")
-    tp.add_argument("--mode", default=None, choices=["agent", "guided"])
     tp.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
     tp.add_argument("--limit", type=int, default=0, help="questions per kind (0 = all)")
     tp.add_argument("--note", default="", help="the machine, written into the report")
@@ -551,21 +481,14 @@ def build_parser() -> argparse.ArgumentParser:
     gb.add_argument("--folder", default="onboarding")
     gb.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     gb.set_defaults(fn=cmd_grade_blind)
-    e = sub.add_parser("eval", help="Score extracted rules against gold labels")
+    e = sub.add_parser("eval", help="Score saved rules against the gold labels, before and after refining (no LLM)")
     e.add_argument("--gold", default="gold/rules.jsonl")
-    e.add_argument("--pred", default="out/rules")
+    e.add_argument("--pred", default="reports/rules_lan4", help="folder of rules as the model wrote them")
     e.add_argument("--out", default="reports/eval.md")
     e.set_defaults(fn=cmd_eval)
     q = sub.add_parser("eval-qa", help="Ask the onboarding questions and score the answers (needs the LLM)")
     q.add_argument("--questions", default="onboarding/questions.jsonl")
     q.add_argument("--out", default="reports/eval_qa.md")
-    q.add_argument("--limit", type=int, default=0)
-    q.add_argument(
-        "--retry-unreachable", action="store_true", help="re-ask only questions that failed to reach the model"
-    )
-    q.add_argument("--mode", default="agent", choices=["agent", "guided"], help=ASK_MODE_HELP)
-    q.add_argument("--model", default=None)
-    q.add_argument("--max-steps", type=int, default=12)
     q.set_defaults(fn=cmd_eval_qa)
     for p in sub.choices.values():
         p.allow_abbrev = False

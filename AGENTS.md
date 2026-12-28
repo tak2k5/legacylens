@@ -13,6 +13,6 @@ LegacyLens đọc COBOL (AWS CardDemo), dựng đồ thị phụ thuộc, dùng 
 
 - Không đổi commit CardDemo đã ghim mà không cập nhật số dòng trong `gold/rules.jsonl`.
 - Schema trong `src/legacylens/schema.py` là hợp đồng giữa agent, nhãn tay, chấm điểm và tài liệu; sửa thì sửa cả test.
-- Test không được gọi mạng hay LLM thật; dùng `FakeClient` trong `tests/test_agent_eval.py`.
+- Test không được gọi mạng hay LLM thật; dùng `FakeClient` trong `tests/fake.py`.
 - Các bảng kết quả trong README và `docs/KET_QUA.md` chỉ điền số đo thật trên CardDemo; số từ LLM giả lập không được đưa vào.
 - Không đưa API key, file `.env`, mã CardDemo hay mã nội bộ công ty vào repo.

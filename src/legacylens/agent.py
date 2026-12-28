@@ -1,10 +1,11 @@
 """Tool-using agent over an OpenAI-compatible chat API (OpenAI, vLLM, LiteLLM gateway, ...).
 
-Two jobs: extract business rules of one program, and answer an onboarding question. Both end in JSON that is
-validated with Pydantic, then every citation is checked against the source by `citations.verify`.
+Two jobs. `ask` answers a question: the model picks which code to read with the tools, in a loop. `extract_rules` lists
+the business rules of one program: static analysis picks the paragraphs, the model explains them one piece at a time.
+Both end in JSON that is validated with Pydantic, then every citation is checked against the source by
+`citations.verify`.
 
-A loop guard stops the agent from repeating the same tool call (the token-burning loop seen with enterprise
-agents), and every run records token usage so the cost of each answer is known.
+A loop guard stops the agent from repeating the same tool call, and every run records token usage.
 """
 
 from __future__ import annotations
@@ -26,29 +27,10 @@ from .index import Index
 from .schema import Answer, RuleSet
 from .tools import CONSTANT_CHARS, Toolbox
 
-SYSTEM_RULES = """You are a mainframe modernization analyst. You read COBOL and explain the business rules it encodes
-to an engineer who joined the project today.
-
-Method:
-1. Start from the outline you are given. Read the paragraphs that decide something: IF/EVALUATE on business
-   data, COMPUTE, READ ... INVALID KEY, error codes and messages, XCTL routing.
-2. Skip pure plumbing (OPEN/CLOSE status checks, ABEND helpers) unless it changes business behaviour.
-3. Open a copybook only when you need a field's meaning.
-
-Rules for the answer:
-- Each rule cites the exact lines (program, start_line, end_line) that implement it. Keep ranges tight, at most
-  30 lines. Never cite a line you did not read.
-- summary is plain language. condition and outcome name the values (codes, messages, limits) found in the code.
-- fields lists the COBOL data names the rule reads or sets, spelled as in the code.
-- Do not invent rules. If the program has none, return an empty list.
-
-When done, reply with ONLY a JSON object matching this schema, no prose and no code fence:
-{schema}"""
-
 MAX_CALLS_PER_STEP = 5
 CONTEXT_STOP = 0.6  # share of LLM_CONTEXT after which the agent is told to answer now
 
-SYSTEM_CHUNK = """You are a mainframe modernization analyst. You get numbered lines from one paragraph of a COBOL
+SYSTEM_RULES = """You are a mainframe modernization analyst. You get numbered lines from one paragraph of a COBOL
 program. List every business rule these lines implement, for an engineer who joined the project today.
 
 A business rule is one decision: an IF or WHEN branch that rejects input, sets an error message or code, chooses
@@ -87,7 +69,7 @@ Reply with ONLY JSON like the example, no prose and no code fence. kind is one o
 If the lines hold no business rule, reply {{"rules": []}}."""
 
 TRANSLATE_BATCH = 8  # rules per translation call
-CHUNK_LINES = 60  # lines per request in chunked mode; long paragraphs are cut between top-level statements
+CHUNK_LINES = 60  # lines per request when extracting rules; long paragraphs are cut between top-level statements
 RE_DECISION = re.compile(r"\b(IF|EVALUATE|WHEN|COMPUTE|ADD|SUBTRACT|MULTIPLY|DIVIDE|XCTL|INVALID KEY|RETURN-CODE)\b")
 RE_PLUMBING = re.compile(r"(-OPEN|-CLOSE|DISPLAY-IO-STATUS|ABEND)", re.I)
 
@@ -126,7 +108,7 @@ class Trace:
     nudges: int = 0
     capped_calls: int = 0  # tool calls ignored because one turn asked for more than MAX_CALLS_PER_STEP
     dropped_rules: int = 0  # rules thrown away because they had no summary or no usable citation
-    chunks_failed: int = 0  # chunked mode: pieces whose answer stayed invalid JSON after one repair
+    chunks_failed: int = 0  # extracting rules: pieces whose answer stayed invalid JSON after one repair
     seconds: float = 0.0
     calls: list[str] = field(default_factory=list)
 
@@ -168,7 +150,7 @@ def llm_settings(env: dict[str, str] | None = None) -> dict[str, Any]:
     return {
         "base_url": base_url,
         "api_key": api_key or "not-needed",  # local servers (Ollama, vLLM) accept any key
-        "max_retries": int(env.get("LLM_MAX_RETRIES") or 6),
+        "max_retries": 6,
     }
 
 
@@ -188,34 +170,14 @@ class Agent:
         self.model = model or os.getenv("LLM_MODEL", "qwen2.5:7b-instruct")
         self.max_steps = max_steps
         self.temperature = temperature
-        # seconds to wait between two LLM calls, to stay under a free tier's requests/tokens per minute
-        self.pause = float(os.getenv("LLM_PAUSE") or 0)
         # context window of the served model (e.g. OLLAMA_CONTEXT_LENGTH). Ollama silently drops the start of a
         # prompt that is too long, so the run is flagged when a request comes close to it.
         self.context = int(os.getenv("LLM_CONTEXT") or 0)
-        # Qwen3 thinks before every reply unless told /no_think. On a T4 that makes each of the agent's many steps
-        # several times slower, so it is off for Qwen3 unless LLM_THINK=1.
-        self.no_think = self.model.lower().startswith("qwen3") and os.getenv("LLM_THINK") != "1"
         # Stream the reply so a slow GPU never leaves the connection silent: Cloudflare quick tunnels (Colab) cut a
-        # request after 100 s without data (HTTP 524). On by default for trycloudflare URLs.
-        flag = os.getenv("LLM_STREAM")
-        base = str(getattr(self.client, "base_url", "") or "")
-        self.stream = flag == "1" if flag in ("0", "1") else "trycloudflare.com" in base
+        # request after 100 s without data (HTTP 524).
+        self.stream = "trycloudflare.com" in str(getattr(self.client, "base_url", "") or "")
 
     # ---------- public jobs ----------
-    def extract_rules(self, program: str) -> tuple[RuleSet, list[dict], Trace]:
-        """Rules are written in English, the language they are scored in; `doc --translate` makes the Vietnamese one."""
-        prog = self.index.program(program)
-        system = SYSTEM_RULES.format(schema=json.dumps(RuleSet.model_json_schema()))
-        user = (
-            f"Extract the business rules of program {prog.program_id}. Write purpose, summary, condition and "
-            "outcome in English; keep COBOL names, codes and messages as in the code."
-            f"\n\nOutline:\n{self.tools.program_outline(prog.program_id)}"
-        )
-        result, trace = self._run(system, user, RuleSet, min_tool_calls=2, program=prog.program_id)
-        checks = [verify(rule, self.index) for rule in result.rules]
-        return result, checks, trace
-
     def _static_context(self, question: str) -> str:
         parts = []
         names = list(dict.fromkeys(RE_NAME.findall(question.upper())))
@@ -268,12 +230,13 @@ class Agent:
                 start = end + 1
         return out
 
-    def extract_rules_chunked(self, program: str) -> tuple[RuleSet, list[dict], Trace]:
+    def extract_rules(self, program: str) -> tuple[RuleSet, list[dict], Trace]:
+        """Rules are written in English, the language they are scored in; `doc --translate` makes the Vietnamese one."""
         prog = self.index.program(program)
         pid = prog.program_id
         trace = Trace()
         t0 = time.perf_counter()
-        system = SYSTEM_CHUNK.format(kinds=", ".join(sorted(KINDS)))
+        system = SYSTEM_RULES.format(kinds=", ".join(sorted(KINDS)))
         rules: list[Any] = []
         failed = 0
         for para, start, end in self.chunks(pid):
@@ -285,8 +248,6 @@ class Agent:
             messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
             got = None
             for _attempt in range(2):
-                if trace.steps and self.pause:
-                    time.sleep(self.pause)
                 trace.steps += 1
                 msg, _ = self._complete(messages, trace, tools=False)
                 text = msg.content or ""
@@ -338,7 +299,7 @@ class Agent:
                 {"role": "user", "content": json.dumps(body, ensure_ascii=False)},
             ]
             msg, _ = self._complete(messages, Trace(), tools=False)
-            text = re.sub(r"<think>.*?</think>", "", msg.content or "", flags=re.S).strip().strip("`")
+            text = (msg.content or "").strip().strip("`")
             text = text[text.find("{") : text.rfind("}") + 1]
             try:
                 data = loads_lenient(text)
@@ -376,8 +337,7 @@ class Agent:
             msg, _ = self._complete(messages, Trace(), tools=False)
         except Exception:  # Colab gone: the English answer is still shown
             return None
-        out = re.sub(r"<think>.*?</think>", "", msg.content or "", flags=re.S).strip()
-        return out or None
+        return (msg.content or "").strip() or None
 
     def _purpose(self, pid: str, trace: Trace) -> str:
         trace.steps += 1
@@ -390,169 +350,98 @@ class Agent:
             },
         ]
         msg, _ = self._complete(messages, trace, tools=False)
-        return re.sub(r"<think>.*?</think>", "", msg.content or "", flags=re.S).strip()[:600]
+        return (msg.content or "").strip()[:600]
 
-    def ask(self, question: str, mode: str = "agent") -> tuple[Answer, list[dict], Trace]:
-        """mode agent: the model starts from the list of programs. mode guided: static analysis first hands it the
-        outline and the users of every program or copybook named in the question, and an answer that gives up
-        ("not found") after little reading is sent back once to read more."""
+    def ask(self, question: str) -> tuple[Answer, list[dict], Trace]:
+        """Static analysis first hands the model the outline and the users of every program or copybook named in the
+        question; then the model reads code with the tools until it answers."""
         self.tools.tag_comments = True
         system = SYSTEM_ASK.format(schema=json.dumps(Answer.model_json_schema()))
-        programs = ", ".join(sorted(self.index.programs))
-        user = f"Programs in the code base: {programs}\n\nQuestion: {question}"
-        if mode == "guided":
-            user = (
-                f"Programs in the code base and what their header says they do:\n{self.tools.program_catalogue()}"
-                f"\n\nQuestion: {question}{self._static_context(question)}"
-            )
-        result, trace = self._run(
-            system, user, Answer, min_tool_calls=1, give_up_check=mode == "guided", max_tokens=ASK_MAX_TOKENS
+        user = (
+            f"Programs in the code base and what their header says they do:\n{self.tools.program_catalogue()}"
+            f"\n\nQuestion: {question}{self._static_context(question)}"
         )
+        result, trace = self._answer_loop(system, user)
         checks = [verify(c, self.index) for c in result.citations]
         return result, checks, trace
 
     # ---------- loop ----------
-    def _run(
-        self,
-        system: str,
-        user: str,
-        model_cls: type[BaseModel],
-        min_tool_calls: int = 0,
-        program: str | None = None,
-        give_up_check: bool = False,
-        max_tokens: int | None = None,
-    ) -> tuple[Any, Trace]:
-        trace = Trace()
-        guard = LoopGuard()
-        t0 = time.perf_counter()
+    def _answer_loop(self, system: str, user: str) -> tuple[Answer, Trace]:
+        """Call the model until it gives a usable answer: run the tools it asks for, or send its reply back with the
+        reason when that reply was written without reading, gives up too early, or is not valid JSON."""
+        trace, guard, t0 = Trace(), LoopGuard(), time.perf_counter()
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        final_text = None
-        error = None
-        fallback: tuple[Any, int] | None = None
-        nudges = 0
+        final_text = error = finish = None
         full_warned = False
         while trace.steps < self.max_steps:
-            if trace.steps and self.pause:
-                time.sleep(self.pause)
             trace.steps += 1
-            msg, finish = self._complete(messages, trace, max_tokens=max_tokens)
+            msg, finish = self._complete(messages, trace, max_tokens=ASK_MAX_TOKENS)
             tool_calls = getattr(msg, "tool_calls", None) or []
-            if len(tool_calls) > MAX_CALLS_PER_STEP:  # small models sometimes emit hundreds of calls in one turn
-                trace.capped_calls += len(tool_calls) - MAX_CALLS_PER_STEP
-                tool_calls = tool_calls[:MAX_CALLS_PER_STEP]
-            if not tool_calls:
-                final_text = msg.content or ""
-                # Small open models often answer from the outline alone, or reply with nothing. Send them back to
-                # the code a couple of times before accepting an answer; these nudges are not JSON repairs.
-                if nudges < 2 and (not final_text.strip() or trace.tool_calls < min_tool_calls):
-                    nudges += 1
-                    trace.nudges += 1
-                    why = (
-                        "Your reply was empty"
-                        if not final_text.strip()
-                        else "You answered without reading any code, so your citations cannot be trusted"
-                    )
-                    messages.append({"role": "assistant", "content": final_text})
-                    messages.append(
-                        {
-                            "role": "user",
-                            "content": f"{why}. Call read_paragraph or read_lines on the relevant code first, "
-                            "then reply with the JSON, citing only lines you read.",
-                        }
-                    )
-                    continue
-                parsed, error, dropped = _parse(final_text, model_cls, program)
-                if parsed is None and max_tokens and finish == "length":  # do not feed a runaway reply back
+            if tool_calls:
+                self._run_tools(msg, tool_calls, messages, trace, guard)
+                if trace.steps == self.max_steps - 1:
+                    messages.append({"role": "user", "content": "Step budget almost used. Give the final JSON now."})
+                elif self.context and trace.max_prompt_tokens >= CONTEXT_STOP * self.context and not full_warned:
+                    # Ollama silently drops the start of an over-long prompt (the instructions): stop reading in time
+                    full_warned = True
+                    full = "The context window is nearly full. Stop reading; give the final JSON now."
+                    messages.append({"role": "user", "content": full})
+                continue
+            final_text = msg.content or ""
+            answer = None
+            push = _read_first(final_text, trace)
+            if push is None:
+                answer, error, _ = _parse(final_text, Answer)
+                if answer is None and finish == "length":  # do not feed a runaway reply back
                     final_text = final_text[:300]
                     error = "it was cut off because it is too long; answer in at most 5 sentences"
-                if (
-                    give_up_check
-                    and parsed is not None
-                    and nudges < 3
-                    and trace.tool_calls < 4
-                    and GIVE_UP.search(getattr(parsed, "answer", "") or "")
-                ):
-                    nudges += 1
-                    trace.nudges += 1
-                    messages.append({"role": "assistant", "content": final_text})
-                    messages.append(
-                        {
-                            "role": "user",
-                            "content": "Do not conclude it is absent yet. Read the paragraphs whose names match the "
-                            "question (read_paragraph), or search_code for a COBOL word or literal from the question, "
-                            "then answer with citations.",
-                        }
-                    )
-                    continue
-                if parsed is not None and (not dropped or trace.repairs >= 2):
-                    trace.dropped_rules = dropped
-                    trace.seconds = round(time.perf_counter() - t0, 2)
-                    self._warn_context(trace)
-                    return parsed, trace
-                if parsed is not None:  # usable, but some rules lost: ask once more, keep this as a fallback
-                    fallback = (parsed, dropped)
-                    error = (
-                        f"{dropped} rule(s) had no summary or no citation with program, start_line and end_line, "
-                        "so they would be removed"
-                    )
-                if trace.repairs >= 2:
-                    break
+                push = _look_again(answer, trace)
+            if push:  # a nudge is not a JSON repair: the model is told to read more
+                trace.nudges += 1
+            elif answer is not None:
+                trace.seconds = round(time.perf_counter() - t0, 2)
+                self._warn_context(trace)
+                return answer, trace
+            elif trace.repairs >= 2:
+                break
+            else:
                 trace.repairs += 1
-                messages.append({"role": "assistant", "content": final_text})
-                messages.append(
-                    {"role": "user", "content": f"Your JSON is invalid: {error}. Reply with the corrected JSON only."}
-                )
-                continue
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": msg.content or "",
-                    "tool_calls": [
-                        {
-                            "id": tc.id,
-                            "type": "function",
-                            "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                        }
-                        for tc in tool_calls
-                    ],
-                }
-            )
-            for tc in tool_calls:
-                trace.tool_calls += 1
-                trace.calls.append(f"{tc.function.name}({tc.function.arguments})")
-                blocked = guard.check(tc.function.name, tc.function.arguments)
-                if blocked:
-                    trace.blocked_repeats += 1
-                    content = blocked
-                else:
-                    content = self.tools.call(tc.function.name, tc.function.arguments)
-                messages.append({"role": "tool", "tool_call_id": tc.id, "content": content})
-            if trace.steps == self.max_steps - 1:
-                messages.append({"role": "user", "content": "Step budget almost used. Give the final JSON now."})
-            elif self.context and trace.max_prompt_tokens >= CONTEXT_STOP * self.context and not full_warned:
-                # Ollama silently drops the start of an over-long prompt (the instructions): stop reading in time
-                full_warned = True
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": "The context window is nearly full. Stop reading; give the final JSON now.",
-                    }
-                )
-        trace.seconds = round(time.perf_counter() - t0, 2)
+                push = f"Your JSON is invalid: {error}. Reply with the corrected JSON only."
+            messages += [{"role": "assistant", "content": final_text}, {"role": "user", "content": push}]
         self._warn_context(trace)
-        if fallback:
-            trace.dropped_rules = fallback[1]
-            return fallback[0], trace
         raise RuntimeError(
             f"agent did not return valid JSON in {trace.steps} steps ({trace.tool_calls} tool calls, finish_reason "
             f"{finish}); last error: {str(error)[:400]}; last output: {str(final_text)[:300]!r}"
         )
 
+    def _run_tools(self, msg, tool_calls: list, messages: list[dict[str, Any]], trace: Trace, guard: LoopGuard) -> None:
+        """Run the tool calls of one turn and add them, with their results, to the conversation."""
+        if len(tool_calls) > MAX_CALLS_PER_STEP:  # small models sometimes emit hundreds of calls in one turn
+            trace.capped_calls += len(tool_calls) - MAX_CALLS_PER_STEP
+            tool_calls = tool_calls[:MAX_CALLS_PER_STEP]
+        calls = [
+            {
+                "id": tc.id,
+                "type": "function",
+                "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+            }
+            for tc in tool_calls
+        ]
+        messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": calls})
+        for tc in tool_calls:
+            name, arguments = tc.function.name, tc.function.arguments
+            trace.tool_calls += 1
+            trace.calls.append(f"{name}({arguments})")
+            content = guard.check(name, arguments)
+            if content:
+                trace.blocked_repeats += 1
+            else:
+                content = self.tools.call(name, arguments)
+            messages.append({"role": "tool", "tool_call_id": tc.id, "content": content})
+
     def _complete(
         self, messages: list[dict[str, Any]], trace: Trace, tools: bool = True, max_tokens: int | None = None
     ) -> tuple[Any, str | None]:
-        if self.no_think and messages and messages[0]["role"] == "system":
-            messages = [{**messages[0], "content": messages[0]["content"] + "\n/no_think"}, *messages[1:]]
         kwargs: dict[str, Any] = dict(model=self.model, messages=messages, temperature=self.temperature)
         if max_tokens:
             kwargs["max_tokens"] = max_tokens
@@ -579,7 +468,7 @@ class Agent:
         if self.context and trace.max_prompt_tokens >= 0.9 * self.context:
             print(
                 f"WARNING: a request used {trace.max_prompt_tokens} of {self.context} context tokens; the model may "
-                "have lost the start of the conversation. Raise the context length or lower --max-steps.",
+                "have lost the start of the conversation. Raise the context length on the model server and in LLM_CONTEXT.",
                 file=sys.stderr,
             )
 
@@ -618,8 +507,30 @@ def merge_stream(chunks) -> tuple[Any, str | None, Any]:
     return SimpleNamespace(content="".join(content), tool_calls=tool_calls), finish, usage
 
 
+def _read_first(text: str, trace: Trace) -> str | None:
+    """Small open models often answer from the outline alone, or reply with nothing: send them to the code, twice at
+    most. None when the reply can be read as an answer."""
+    if trace.nudges >= 2 or (text.strip() and trace.tool_calls):
+        return None
+    why = "You answered without reading any code, so your citations cannot be trusted" if text.strip() else None
+    return (
+        f"{why or 'Your reply was empty'}. Call read_paragraph or read_lines on the relevant code first, "
+        "then reply with the JSON, citing only lines you read."
+    )
+
+
+def _look_again(answer: Answer | None, trace: Trace) -> str | None:
+    """An answer that says "not found" after little reading is sent back once more."""
+    if answer is None or trace.nudges >= 3 or trace.tool_calls >= 4 or not GIVE_UP.search(answer.answer):
+        return None
+    return (
+        "Do not conclude it is absent yet. Read the paragraphs whose names match the question (read_paragraph), or "
+        "search_code for a COBOL word or literal from the question, then answer with citations."
+    )
+
+
 def _parse(text: str, model_cls: type[BaseModel], program: str | None = None):
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()  # reasoning models (Qwen3, DeepSeek-R1)
+    text = text.strip()
     if text.startswith("```"):
         text = text.strip("`")
         text = text.split("\n", 1)[1] if "\n" in text else text

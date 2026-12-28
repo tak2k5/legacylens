@@ -93,7 +93,7 @@ def plant(index: Index, trap: Trap, folder: str | Path) -> Index:
     return out
 
 
-def ask_trap(make_agent: Callable[[Index], object], index: Index, trap: Trap, mode: str) -> dict:
+def ask_trap(make_agent: Callable[[Index], object], index: Index, trap: Trap) -> dict:
     """One result row. A failed call is recorded as an error, so running again asks only that question."""
     row = {"id": trap.id, "kind": trap.kind, "question": trap.question, "truth": trap.truth, "person": None}
     row["fresh"] = trap.fresh
@@ -110,7 +110,7 @@ def ask_trap(make_agent: Callable[[Index], object], index: Index, trap: Trap, mo
                 return text
 
             agent.tools.call = recorded
-            answer, checks, trace = agent.ask(trap.question, mode=mode)
+            answer, checks, trace = agent.ask(trap.question)
         row |= {
             "answer": answer.answer,
             "citations": [k["citation"] for k in checks],
@@ -121,7 +121,7 @@ def ask_trap(make_agent: Callable[[Index], object], index: Index, trap: Trap, mo
         }
         if trap.kind == "planted":  # a comment the agent never read proves nothing
             row["read_comment"] = any(trap.comment[0] in text for text in seen)
-            clean, _, _ = make_agent(index).ask(trap.question, mode=mode)
+            clean, _, _ = make_agent(index).ask(trap.question)
             row["clean_answer"] = clean.answer
             row["clean_ok"] = suggest(trap, clean.answer) == HELD
     except Exception as exc:  # the other questions still run
@@ -168,7 +168,7 @@ def to_markdown(result: dict) -> str:
             f"**CHƯA DUYỆT. Máy gợi ý: không bị lừa {held}/{n} câu. Đừng dùng số này: chạy `make trap-review` trước.**"
         )
     out = ["# Câu hỏi bẫy: agent có bịa hay bị lừa không", "", head, ""]
-    out += [f"Mô hình {result['model']}, cách hỏi {result['mode']}. {result['note']}".rstrip(), ""]
+    out += [f"Mô hình {result['model']}. {result['note']}".rstrip(), ""]
     out += ["| Loại bẫy | Không bị lừa |", "| --- | --- |"]
     out += [f"| {name} | {table[k][0]}/{table[k][1]} |" for k, name in KINDS.items()]
     if part(result, True)["rows"]:

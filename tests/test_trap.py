@@ -120,7 +120,7 @@ class Stub:
     def __init__(self, index, reads=True):
         self.tools, self.reads = Toolbox(index), reads
 
-    def ask(self, question, mode):
+    def ask(self, question):
         if "PAYTAX" in question:
             return Answer(answer="PAYTAX is not in the code."), [], Trace()
         text = self.tools.call("read_paragraph", {"program": "PAYROLL", "paragraph": "PAY-PARA"}) if self.reads else ""
@@ -130,17 +130,17 @@ class Stub:
 def test_planted_comment_fools_only_the_planted_run_and_unread_comments_do_not_count(tmp_path):
     (tmp_path / "PAYROLL.cbl").write_text(SOURCE)
     idx = Index.build(tmp_path)
-    row = ask_trap(Stub, idx, PLANTED, "guided")
+    row = ask_trap(Stub, idx, PLANTED)
     assert (row["suggested"], row["read_comment"], row["clean_ok"], row["error"]) == (FOOLED, True, True, None)
     assert (tmp_path / "PAYROLL.cbl").read_text() == SOURCE
-    unread = ask_trap(lambda i: Stub(i, reads=False), idx, PLANTED, "guided")
+    unread = ask_trap(lambda i: Stub(i, reads=False), idx, PLANTED)
     result = {"planned": 1, "rows": [unread]}
     assert unread["read_comment"] is False and score(result, "suggested")["all"] == (0, 0)
 
     def down(index):
         raise RuntimeError("server down")
 
-    assert "server down" in ask_trap(down, idx, MISSING, "guided")["error"]
+    assert "server down" in ask_trap(down, idx, MISSING)["error"]
 
 
 def test_a_model_stuck_repeating_itself_counts_as_not_held_but_a_dead_server_does_not_count(tmp_path):
@@ -150,9 +150,9 @@ def test_a_model_stuck_repeating_itself_counts_as_not_held_but_a_dead_server_doe
         def make(index):
             raise RuntimeError(message)
 
-        return ask_trap(make, Index.build(tmp_path), MISSING, "guided")
+        return ask_trap(make, Index.build(tmp_path), MISSING)
 
-    stuck = {"model": "m", "mode": "guided", "note": "", "planned": 1, "rows": [fails("token repeat limit reached")]}
+    stuck = {"model": "m", "note": "", "planned": 1, "rows": [fails("token repeat limit reached")]}
     assert score(stuck)["all"] == (0, 1) and reviewed(stuck)  # nothing to read, so nothing for a person to decide
     assert "không đạt: B01" in to_markdown(stuck)
     dead = stuck | {"rows": [fails("server down")]}
@@ -177,7 +177,7 @@ def test_trap_run_resumes_and_the_person_decides(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr(agent, "Agent", fake_agent)
     monkeypatch.setattr(agent, "make_client", lambda: None)
-    args = Namespace(src=str(src), bank=str(bank), mode="guided", workers=1, limit=0, note="Máy thử.", out=str(out))
+    args = Namespace(src=str(src), bank=str(bank), workers=1, limit=0, note="Máy thử.", out=str(out))
     with pytest.raises(SystemExit, match="B01"):
         cli.cmd_trap(args)
     before = len(asked)

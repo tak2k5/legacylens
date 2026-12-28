@@ -119,18 +119,15 @@ def test_the_input_is_not_changed(tmp_path):
     assert rules.model_dump_json() == before
 
 
-def test_refine_command_keeps_the_raw_rules_and_eval_scores_both(tmp_path, capsys):
+def test_eval_scores_the_saved_rules_before_and_after_refining(tmp_path):
     _index(tmp_path)
-    raw, out, reports = tmp_path / "rules_goc", tmp_path / "rules", tmp_path / "reports"
+    raw, out = tmp_path / "rules_goc", tmp_path / "eval.md"
     raw.mkdir()
     rules = RuleSet(program="DEMO01", purpose="p", rules=[_rule(6, 7, "ORD-ID = SPACES"), _rule(8, 9, "ORD-QTY = 0")])
     (raw / "DEMO01.json").write_text(rules.model_dump_json(), encoding="utf-8")
-    src = ["--src", str(tmp_path)]
-    main([*src, "refine", "--raw", str(raw), "--out", str(out)])
-    assert "2 -> 1 rules" in capsys.readouterr().out
-    assert len(json.loads((raw / "DEMO01.json").read_text())["rules"]) == 2
     gold = tmp_path / "gold.jsonl"
     gold.write_text(_rule(5, 12, "x").model_dump_json() + "\n", encoding="utf-8")
-    for folder, f1 in ((raw, "0.0%"), (out, "100.0%")):
-        main([*src, "eval", "--gold", str(gold), "--pred", str(folder), "--out", str(reports / "eval.md")])
-        assert f"| F1 | {f1} |" in (reports / "eval.md").read_text()
+    main(["--src", str(tmp_path), "eval", "--gold", str(gold), "--pred", str(raw), "--out", str(out)])
+    text = out.read_text(encoding="utf-8")
+    assert "| Số rule | 2 | 1 |" in text and "| F1 | 0.0% | 100.0% |" in text
+    assert len(json.loads((raw / "DEMO01.json").read_text())["rules"]) == 2

@@ -1,6 +1,7 @@
 # Kết quả chi tiết và cách chấm
 
-Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Báo cáo gốc nằm trong `reports/`, các lần đo cũ ở `reports/cu/`.
+Trang này giữ mọi con số và cách đo. Tóm tắt ở [README](../README.md). Báo cáo gốc nằm trong `reports/`, các lần đo cũ ở `reports/cu/`
+(file JSON gốc của chúng ở [commit ad2f5c8](https://github.com/tak2k5/legacylens/tree/ad2f5c8c4d736acfc2884d9cbedcd9d6060d52ba/reports/cu)).
 
 **Số nào đo lúc nào.** LegacyLens hiện chỉ đọc 5 chương trình của CardDemo. Trước đó nó đọc cả 44:
 
@@ -109,8 +110,7 @@ khách quan là dòng đầu: 4 chương trình chọn ngẫu nhiên, gán nhãn
 
 Đổi lại, recall trên chương trình mới giảm từ 79.3% xuống 62.1%, chủ yếu vì vài quyết định khác nhau trong cùng một khối
 bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng không, không xét câu chữ. Rule gốc của mô hình trên 5 chương trình cũ nằm trong
-`reports/rules_lan4/`; chấm lại không cần mô hình: `make refine eval RAW=reports/rules_lan4`,
-hoặc `make eval PRED=reports/rules_lan4` để xem điểm trước khi lọc.
+`reports/rules_lan4/`; chấm lại không cần mô hình: `make eval`, in cả điểm trước và sau khi lọc.
 Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qua bước lọc.
 
 ## Cách chấm

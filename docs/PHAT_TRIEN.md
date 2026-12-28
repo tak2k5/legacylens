@@ -5,32 +5,33 @@ Bản đọc cả 44 chương trình của CardDemo, kèm 4 chương trình dùn
 
 ## Chạy
 
-Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct (hoặc Qwen3 8B) chạy
+Không cần GPU, chạy được trên Codespaces 2 nhân. Phần LLM mặc định là mô hình open-weight Qwen2.5 Instruct chạy
 bằng Ollama trên Colab T4 miễn phí (`notebooks/colab_llm.ipynb` in ra URL để điền vào `.env`). Phần chạy lâu có thể chạy trên Kaggle
-bằng Run All (`notebooks/kaggle_do_lai.ipynb`: câu hỏi bẫy, hỏi đáp; `notebooks/kaggle_trich_rule.ipynb`: trích rule). Code gọi qua API kiểu
+bằng Run All (`notebooks/kaggle_do_lai.ipynb`: câu hỏi bẫy, hỏi đáp; `notebooks/kaggle_trich_rule.ipynb`: trích rule; hai file này ghim đúng bản code đã đo). Code gọi qua API kiểu
 OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phải sửa.
 
 ```bash
 make install            # thư viện
-make test               # 91 test offline, LLM giả lập, vài giây (4 test cần `make data`)
-make data               # tải 5 chương trình CardDemo (thư mục cũ có 44 chương trình thì tự rút còn 5)
-make stats graph        # thống kê + reports/graph.json, reports/graph.mmd
+make data               # tải 5 chương trình CardDemo
+make test               # 90 test offline, LLM giả lập, vài giây (thiếu `make data` thì vài test bị bỏ qua)
+make eval               # chấm lại rule đã lưu, trước và sau khi lọc -> reports/eval.md
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
 make review PROG=COSGN00C   # xem nhãn tay cạnh dòng code
-cp .env.example .env    # dán 4 dòng LLM_ mà notebook Colab in ra (hoặc đặt làm Codespaces secrets)
-make ask Q="Where is the password checked?"  # thử nối mô hình
-make extract PROGS="CBTRN02C COSGN00C"   # agent trích rule -> out/rules/, chi phí -> reports/runs.jsonl
-make extract PROGS=CBTRN02C ARGS="--mode chunks"   # phân tích tĩnh chọn đoạn, mô hình giải thích từng đoạn
-make refine eval RAW=reports/rules_lan4   # lọc lại rule của lần 4 rồi chấm, không cần mô hình -> reports/eval.md
-make eval-qa            # agent trả lời 20 câu onboarding -> reports/eval_qa.md
-make doc PROGS="CBTRN02C" ARGS=--translate   # docs/generated/CBTRN02C.vi.md
-make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
-make trap               # 36 câu hỏi bẫy: agent có bịa hay bị lừa không (trap-review để người quyết định)
 make ui                 # giao diện, cổng 8501
 make mcp                # máy chủ MCP cho Claude Code, Copilot, Cursor
+make stats graph        # thống kê và đồ thị -> out/graph.json, out/graph.mmd
+
+# Các lệnh dưới gọi mô hình: chạy notebooks/colab_llm.ipynb, rồi cp .env.example .env và dán 4 dòng LLM_
+make ask Q="Where is the password checked?"
+make extract PROGS="CBTRN02C COSGN00C"       # trích rule -> out/rules_goc (bản gốc), out/rules (đã lọc)
+make eval PRED=out/rules_goc                 # chấm rule vừa trích
+make doc PROGS=CBTRN02C ARGS=--translate     # viết tài liệu tiếng Việt từ out/rules -> docs/generated/
+make eval-qa            # hỏi 20 câu rồi chấm -> reports/eval_qa.md
+make trap               # 36 câu hỏi bẫy, rồi make trap-review để người quyết định từng câu
+make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
 ```
 
-Giao diện có ba mục: **Hỏi đáp** (câu hỏi về cả hệ thống), **Tài liệu thiết kế** (tài liệu đầy đủ của một chương
+Giao diện có ba mục: **Hỏi đáp** (20 câu có sẵn câu trả lời thật, và ô hỏi câu mới), **Tài liệu thiết kế** (tài liệu đầy đủ của một chương
 trình, bên cạnh là khung hỏi agent về chương trình đó, bật tắt được) và **Bài kiểm tra** (bài bấm giờ với người thật).
 
 Lệnh lẻ: `PYTHONPATH=src python -m legacylens.cli --src data/carddemo/app --help`.
@@ -94,7 +95,7 @@ src/legacylens/
   refine.py     lọc rule thừa, gộp các nhánh cùng một IF hoặc EVALUATE (không dùng AI)
   evaluate.py   precision, recall, F1 so với nhãn tay
   qa.py         chấm câu trả lời onboarding
-  answers.py    lưu câu trả lời của agent để hỏi lại thì có ngay
+  answers.py    câu trả lời đã đo cho giao diện, và lưu câu đã hỏi để hỏi lại thì có ngay
   docgen.py     tài liệu thiết kế vi / en
   mcp_server.py các tool qua MCP cho trợ lý lập trình
   trap.py       câu hỏi bẫy: agent có bịa hay bị lừa không

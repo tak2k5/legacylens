@@ -91,24 +91,24 @@ def score(gold: list[BusinessRule], pred: list[BusinessRule], programs: set[str]
     }
 
 
-def to_markdown(result: dict, citation_validity: float | None = None) -> str:
-    rows = [
-        "| Metric | Value |",
-        "| --- | --- |",
-        f"| Programs scored | {len(result['programs'])} ({', '.join(result['programs'])}) |",
-        f"| Gold rules | {result['gold']} |",
-        f"| Predicted rules | {result['predicted']} |",
-        f"| Precision | {result['precision']:.1%} |",
-        f"| Recall | {result['recall']:.1%} |",
-        f"| F1 | {result['f1']:.1%} |",
+def to_markdown(before: tuple[dict, list[bool]], after: tuple[dict, list[bool]]) -> str:
+    """One table, before and after the refining step. Each side is (score, whether each rule passes the citation check)."""
+    result = after[0]
+    out = [
+        f"{len(result['programs'])} chương trình ({', '.join(result['programs'])}), {result['gold']} nhãn.",
+        "",
+        "| Chỉ số | Mô hình viết ra | Sau khi lọc và gộp |",
+        "| --- | --- | --- |",
+        f"| Số rule | {before[0]['predicted']} | {result['predicted']} |",
+        f"| Rule khớp nhãn | {before[0]['matched']} | {result['matched']} |",
     ]
-    if result["kind_accuracy_on_matched"] is not None:
-        rows.append(f"| Rule kind correct (matched rules) | {result['kind_accuracy_on_matched']:.1%} |")
-    if citation_validity is not None:
-        rows.append(f"| Citations that pass the source check | {citation_validity:.1%} |")
-    out = "\n".join(rows)
+    for name, key in (("Precision", "precision"), ("Recall", "recall"), ("F1", "f1")):
+        out.append(f"| {name} | {before[0][key]:.1%} | {result[key]:.1%} |")
+    out.append(
+        "| Rule qua bước kiểm tra trích dẫn | " + " | ".join(f"{sum(ok)}/{len(ok)}" for _, ok in (before, after)) + " |"
+    )
     if result["missed"]:
-        out += "\n\nMissed gold rules: " + ", ".join(result["missed"])
+        out += ["", "Nhãn bị bỏ sót sau khi lọc và gộp: " + ", ".join(result["missed"])]
     if result["extra"]:
-        out += "\n\nPredicted rules with no gold match: " + ", ".join(result["extra"])
-    return out
+        out += ["", "Rule không khớp nhãn nào sau khi lọc và gộp: " + ", ".join(result["extra"])]
+    return "\n".join(out)

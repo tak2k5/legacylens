@@ -4,13 +4,12 @@ CLI = PYTHONPATH=src $(PY) -m legacylens.cli --src $(SRC)
 PROGS ?= CBTRN02C
 PROG ?= COSGN00C
 ARGS ?=
-RAW ?= out/rules_goc
-PRED ?= out/rules
+PRED ?= reports/rules_lan4
 Q ?= Which program validates the user id and password at sign-on?
 # .env là tùy chọn: không có thì dùng biến môi trường (Codespaces secrets)
 LOADENV = if [ -f .env ]; then set -a; . ./.env; set +a; fi;
 
-.PHONY: help install data test lint stats graph check-gold review ask extract refine doc eval eval-qa warm trap trap-review grade-blind mcp ui
+.PHONY: help install data test lint stats graph check-gold review ask extract doc eval eval-qa warm trap trap-review grade-blind mcp ui
 
 help:          ## Liệt kê lệnh
 	@grep -E '^[a-z-]+:.*##' Makefile | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -24,8 +23,8 @@ lint:          ## Kiểm tra code style
 	ruff check . && ruff format --check .
 stats:         ## Đếm chương trình, copybook, job, dòng code của CardDemo
 	$(CLI) stats
-graph:         ## Đồ thị phụ thuộc -> reports/graph.json, reports/graph.mmd
-	$(CLI) graph --out reports
+graph:         ## Đồ thị phụ thuộc -> out/graph.json, out/graph.mmd
+	$(CLI) graph --out out
 check-gold:    ## Kiểm tra nhãn tay trong gold/ trích đúng dòng code
 	$(CLI) check-gold --gold gold/rules.jsonl
 review:        ## Xem nhãn tay của một chương trình cạnh dòng code. Ví dụ: make review PROG=COSGN00C
@@ -36,10 +35,8 @@ extract:       ## Trích business rule bằng agent (cần khóa LLM). Ví dụ:
 	$(LOADENV) $(CLI) extract $(PROGS) --out out/rules $(ARGS)
 doc:           ## Sinh tài liệu thiết kế tiếng Việt -> docs/generated/
 	$(LOADENV) $(CLI) doc $(PROGS) --lang vi $(ARGS)
-eval:          ## Chấm điểm rule so với nhãn tay -> reports/eval.md
-	$(CLI) eval --gold gold/rules.jsonl --pred $(PRED) --out reports/eval.md
-refine:        ## Lọc và gộp lại rule đã trích, không cần mô hình: out/rules_goc -> out/rules
-	$(CLI) refine --raw $(RAW)
+eval:          ## Chấm lại rule đã lưu so với nhãn tay, trước và sau khi lọc, không cần mô hình -> reports/eval.md
+	$(CLI) eval --pred $(PRED)
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md
 	$(LOADENV) $(CLI) eval-qa $(ARGS)
 warm:          ## Hỏi trước agent cả 50 câu ngân hàng, lưu sẵn để bài kiểm tra trả lời ngay (cần Colab, chạy lại được)

@@ -9,8 +9,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from legacylens.aliases import expand, label, sample_questions
-from legacylens.answers import default_mode
+from legacylens.aliases import expand, label
+from legacylens.answers import AnswerCache, ask_item, measured_answers
 from legacylens.citations import verify
 from legacylens.docgen import CARDDEMO_LINK, render
 from legacylens.exam import (
@@ -37,15 +37,6 @@ from legacylens.tools import Toolbox
 SRC = os.getenv("LEGACYLENS_SRC", "data/carddemo/app")
 RULES = Path(os.getenv("LEGACYLENS_RULES", "out/rules"))
 DOCS = Path("docs/generated")  # written by make doc, kept in git
-SAMPLES = Path("onboarding/CAU_HOI_MAU.md")
-SYSTEM_QUESTIONS = [
-    "Which program checks the user id and password at sign-on?",
-    "Which programs write to the transaction file?",
-    "Which batch program posts the daily transactions, and which files does it update?",
-    "Which copybook defines the account record, and which programs use it?",
-    "Which screens can an admin user reach from the admin menu?",
-]
-ASK_MODE = default_mode()  # the same mode `make warm` used, so its saved answers are found
 
 st.set_page_config(page_title="LegacyLens", page_icon="🔎", layout="wide")
 
@@ -91,24 +82,30 @@ def ask_agent(question: str, add_vi: bool = False) -> dict | None:
     """The agent's answer with checked citations, from the cache when this question was asked before with the same
     model and mode; None after showing why it failed."""
     from legacylens.agent import Agent
-    from legacylens.answers import AnswerCache, ask_item
 
     cache, model = AnswerCache(), os.getenv("LLM_MODEL", "")
-    item = cache.get(question, model, ASK_MODE)
+    item = cache.get(question, model)
     try:
         agent = None
         if item is None:
             with st.spinner("Đang đọc code (30 giây đến 2 phút)..."):
                 agent = Agent(idx)
-                item = ask_item(agent, question, ASK_MODE, asked=expand(question))
-            cache.put(question, model, ASK_MODE, item)
+                item = ask_item(agent, question, asked=expand(question))
+            cache.put(question, model, item)
         if add_vi and not item.get("vi"):
             with st.spinner("Đang dịch sang tiếng Việt..."):
                 item["vi"] = (agent or Agent(idx)).translate_answer(item["answer"], "vi")
     except Exception as exc:  # no .env, Colab stopped, model gave no JSON
         msg = str(exc)
-        if "Connection" in type(exc).__name__ or "530" in msg or "1033" in msg:
-            st.error("Không gọi được mô hình: Colab đã ngắt. Làm mục A.2 trong hướng dẫn rồi hỏi lại.")
+        if "No LLM endpoint" in msg:
+            st.error(
+                "Chưa nối mô hình nên chưa hỏi câu mới được. Chạy `notebooks/colab_llm.ipynb` trên Colab rồi điền `.env`, "
+                "hoặc xem các câu đã có sẵn câu trả lời ở mục Hỏi đáp."
+            )
+        elif "Connection" in type(exc).__name__ or "530" in msg or "1033" in msg:
+            st.error(
+                "Không gọi được mô hình: Colab đã ngắt. Chạy lại notebook, dán 4 dòng mới vào `.env` rồi mở lại giao diện."
+            )
         else:
             st.error(f"{type(exc).__name__}: {msg[:400]}")
         return None
@@ -119,6 +116,9 @@ def show_answer(item: dict, open_first: bool = False, vi_wanted: bool = False, s
     """An agent answer with its citations: the checked ones first, each opening the cited code."""
     if show_question:
         st.markdown(f"**❓ {item['question']}**")
+    if "correct" in item:  # a question scored by make eval-qa
+        verdict = "đúng" if item["correct"] else "sai hoặc thiếu"
+        st.caption(f"{'✅' if item['correct'] else '❌'} Khi chấm theo đáp án, câu trả lời này **{verdict}**.")
     st.markdown(item["answer"])
     if item["vi"]:
         st.markdown(f"🇻🇳 {item['vi']}")
@@ -141,7 +141,9 @@ def show_answer(item: dict, open_first: bool = False, vi_wanted: bool = False, s
                 st.warning("Lý do: " + "; ".join(c["problems"]))
                 st.code(tb.read_lines(c["program"], c["start"], c["end"]), language="cobol")
     t = item["trace"]
-    if item.get("cached"):
+    if "correct" in item:
+        st.caption(f"Câu trả lời thật của mô hình, lưu lại từ lần đo · mất {t.get('seconds', 0)} giây")
+    elif item.get("cached"):
         st.caption(f"Trả lời có sẵn (câu này đã được hỏi trước) · lần đầu mất {t.get('seconds', 0)} giây")
     else:
         st.caption(f"{t.get('tool_calls', 0)} lần đọc code · {t.get('seconds', 0)} giây")
@@ -151,6 +153,13 @@ def github_link(program: str, start: int, end: int) -> str:
     p = idx.program(program)
     rel = Path(p.path).resolve().relative_to(idx.root.resolve()).as_posix()
     return f"{CARDDEMO_LINK}{rel}#L{start}-L{end}"
+
+
+@st.cache_data
+def ready_answers(src: str) -> list[dict]:
+    """Empty on the machine that runs the timed test (its .env has the exam seed): 15 of these 20 questions touch the
+    same lines as exam questions, and their ✅/❌ would tell a tester the answer."""
+    return [] if os.getenv("LEGACYLENS_EXAM_SEED") else measured_answers(load_index(src))
 
 
 idx = load_index(SRC)
@@ -164,6 +173,12 @@ def scoped(question: str, program: str) -> str:
     """Name the program in a question asked next to its document, so the agent knows where to look."""
     q = question.strip()
     return q if program.lower() in q.lower() else f"In {program}: {q}"
+
+
+def _about(item: dict) -> set[str]:
+    """The programs a measured question is about: named in it, or cited in the answer when it names none."""
+    named = {p for p in programs if p in item["question"]}
+    return named or {c["program"] for c in item["citations"]}
 
 
 def doc_page(program: str, lang: str) -> None:
@@ -189,14 +204,6 @@ def doc_page(program: str, lang: str) -> None:
             f"{program} chưa được agent trích rule, nên mục Quy tắc nghiệp vụ trống. Các mục còn lại là phân tích tĩnh, "
             "không dùng AI. Muốn biết rule, hỏi agent ở khung bên cạnh."
         )
-    impact = idx.impact(program)
-    st.metric(
-        "Sửa chương trình này có thể ảnh hưởng tới", f"{len(impact)} trên {len(programs) - 1} chương trình còn lại"
-    )
-    st.caption(
-        (", ".join(label(p) for p in impact) + ". " if impact else "")
-        + "Chỉ tính chương trình mở hoặc gọi nó, chưa tính chương trình dùng chung file."
-    )
     if not rules and saved.exists():
         text = saved.read_text(encoding="utf-8")
     else:
@@ -212,7 +219,7 @@ def doc_page(program: str, lang: str) -> None:
         st.graphviz_chart("".join(dot), width="stretch")
     st.markdown(after)
     p = idx.program(program)
-    st.markdown("## Các đoạn (paragraph)" if lang == "vi" else "## Paragraphs" if lang == "en" else "## 段落")
+    st.markdown("## Các đoạn (paragraph)" if lang == "vi" else "## Paragraphs")
     st.dataframe(
         [
             {
@@ -235,28 +242,30 @@ def doc_chat(program: str) -> None:
     chats = st.session_state.setdefault("doc-chat", {})
     history = chats.setdefault(program, [])
     st.markdown(f"**🤖 Hỏi agent về {program}**")
+    ready = [x for x in ready_answers(SRC) if program in _about(x)][:3]
     st.caption(
-        "Câu hỏi tự gắn tên chương trình. Câu đã có sẵn thì trả lời ngay, câu mới mất 30 giây đến 2 phút. "
-        "Hỏi bằng tiếng Anh cho kết quả tốt nhất."
+        ("Các nút dưới đây có sẵn câu trả lời. " if ready else "")
+        + "Câu tự gõ cần nối mô hình, mất 30 giây đến 2 phút. Hỏi bằng tiếng Anh cho kết quả tốt nhất."
     )
-    picked = None
-    for i, s in enumerate(
-        sample_questions(program, SAMPLES.read_text(encoding="utf-8") if SAMPLES.exists() else "")[:3]
-    ):
-        if st.button(s, key=f"dq-{program}-{i}", width="stretch"):
-            picked = s
+    for i, item in enumerate(ready):
+        if (
+            st.button(
+                f"{'✅' if item['correct'] else '❌'} {item['question']}", key=f"dq-{program}-{i}", width="stretch"
+            )
+            and item not in history
+        ):
+            history.insert(0, item)
     with st.form(f"doc-ask-{program}", clear_on_submit=True):
         typed = st.text_area(
             "Câu hỏi của bạn", height=70, placeholder="Ví dụ: What happens when the account is not found?"
         )
         sent = st.form_submit_button("Hỏi", type="primary", width="stretch")
-    question = picked or (typed if sent and typed.strip() else None)
-    if question:
-        item = ask_agent(scoped(question, program))
+    if sent and typed.strip():
+        item = ask_agent(scoped(typed, program))
         if item is not None:
             history.insert(0, item)
     if not history:
-        st.caption("Chưa hỏi câu nào. Bấm một câu gợi ý ở trên, hoặc gõ câu của bạn.")
+        st.caption("Chưa hỏi câu nào.")
     for k, item in enumerate(history):
         with st.container(border=True):
             show_answer(item, open_first=k == 0)
@@ -307,24 +316,26 @@ with tab_ask:
     if LOCKED:
         st.warning(LOCK_MSG)
     else:
-        st.subheader("Hỏi về cả hệ thống")
+        ready = ready_answers(SRC)
+        if ready:
+            st.subheader("Xem ngay, không cần nối mô hình")
+            st.caption(
+                "20 câu hỏi đã dùng để chấm agent, kèm câu trả lời thật của mô hình. Có cả câu sai, để bạn thấy đúng "
+                "sức của nó."
+            )
+            pick = st.selectbox(
+                "Chọn một câu",
+                ready,
+                index=next((i for i, x in enumerate(ready) if x["correct"]), None),
+                format_func=lambda x: f"{'✅' if x['correct'] else '❌'} {x['question']}",
+            )
+            if pick:
+                with st.container(border=True):
+                    show_answer(pick, open_first=True)
+        st.subheader("Hỏi câu của bạn")
         st.caption(
-            "Câu hỏi chưa biết nằm ở chương trình nào, ví dụ chương trình nào kiểm tra mật khẩu. Hỏi về một chương "
-            "trình cụ thể thì dùng mục 📄 Tài liệu thiết kế: tài liệu và khung hỏi nằm cạnh nhau. Hỏi bằng tiếng Anh "
-            "cho kết quả tốt nhất; có thể gõ tên tiếng Việt thay mã chương trình, ví dụ `thanh-toan-hoa-don`. Câu mới "
-            "mất 30 giây đến 2 phút."
-        )
-
-        def use_sample() -> None:
-            if st.session_state["ask-sample"]:
-                st.session_state["question"] = st.session_state["ask-sample"]
-
-        st.selectbox(
-            "Câu hỏi gợi ý, hoặc tự gõ ở ô dưới",
-            [""] + SYSTEM_QUESTIONS,
-            key="ask-sample",
-            on_change=use_sample,
-            format_func=lambda q: q or "(chọn một câu)",
+            "Cần nối mô hình. Hỏi bằng tiếng Anh cho kết quả tốt nhất; có thể gõ tên tiếng Việt thay mã chương trình, ví "
+            "dụ `thanh-toan-hoa-don`. Mỗi câu mất 30 giây đến 2 phút."
         )
         with st.form("ask"):
             question = st.text_area(
@@ -336,9 +347,8 @@ with tab_ask:
 
         if asked_now and question.strip():
             item = ask_agent(question, add_vi)
-            if item is None:
-                st.stop()
-            st.session_state["history"].insert(0, item)
+            if item is not None:
+                st.session_state["history"].insert(0, item)
 
         for n, item in enumerate(st.session_state["history"]):
             if n == 1:
