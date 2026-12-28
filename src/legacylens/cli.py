@@ -41,9 +41,8 @@ def cmd_graph(args) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "graph.json").write_text(idx.to_json(), encoding="utf-8")
-    name = f"graph-{args.focus.lower()}.mmd" if args.focus else "graph.mmd"
-    (out / name).write_text(idx.to_mermaid(args.focus), encoding="utf-8")
-    print(f"wrote {out / 'graph.json'} and {out / name}")
+    (out / "graph.mmd").write_text(idx.to_mermaid(), encoding="utf-8")
+    print(f"wrote {out / 'graph.json'} and {out / 'graph.mmd'}")
 
 
 def _raw_folder(out: Path) -> Path:
@@ -123,7 +122,7 @@ def cmd_doc(args) -> None:
             print(f"{path}: kept as it is, there are no rules in {args.rules}. Run `make extract` first.")
             continue
         path.write_text(
-            render(idx, prog.program_id, rules, checks, lang=args.lang, link_base=args.link_base), encoding="utf-8"
+            render(idx, prog.program_id, rules, checks, lang=args.lang, link_base=CARDDEMO_LINK), encoding="utf-8"
         )
         print(f"wrote {path}")
 
@@ -221,7 +220,6 @@ def cmd_warm(args) -> None:
     again carries on where it stopped. --people N asks only what testers 1 to N get in the part with LegacyLens."""
     import os
     import threading
-    import time
     from concurrent.futures import ThreadPoolExecutor
 
     import openai
@@ -242,15 +240,13 @@ def cmd_warm(args) -> None:
     todo = [q for q in bank if cache.get(q.question, model) is None]
     print(f"{len(bank) - len(todo)}/{len(bank)} questions already answered (model {model})", flush=True)
     index, lock, left = _index(args), threading.Lock(), iter(todo)
-    deadline = time.monotonic() + args.minutes * 60 if args.minutes else None
     state = {"n": len(bank) - len(todo), "stop": None}
 
     def work() -> None:
         agent = Agent(index)
         while True:
             with lock:
-                late = deadline is not None and time.monotonic() > deadline
-                q = None if state["stop"] or late else next(left, None)
+                q = None if state["stop"] else next(left, None)
             if q is None:
                 return
             try:
@@ -296,11 +292,6 @@ def cmd_trap(args) -> None:
 
     traps, index, client = load_traps(args.bank), _index(args), make_client()
     model, out = os.getenv("LLM_MODEL", ""), Path(args.out)
-    if args.limit:  # a short run still covers every kind
-        by = {}
-        for t in traps:
-            by.setdefault(t.kind, []).append(t)
-        traps = [t for ts in by.values() for t in ts[: args.limit]]
     rows: dict[str, dict] = {}
     if out.with_suffix(".json").exists():
         old = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
@@ -366,7 +357,7 @@ def cmd_grade_blind(args) -> None:
     from .qa import load_questions
 
     try:
-        grade_blind(args.folder, load_questions(args.bank), _index(args))
+        grade_blind("onboarding", load_questions(args.bank), _index(args))
     except (EOFError, KeyboardInterrupt):
         print("\nĐã dừng. Các câu đã chấm được giữ, chạy lại lệnh này để chấm tiếp.")
 
@@ -430,7 +421,6 @@ def build_parser() -> argparse.ArgumentParser:
     ).set_defaults(fn=cmd_mcp)
     g = sub.add_parser("graph", help="Write dependency graph (JSON + Mermaid)")
     g.add_argument("--out", default="out")
-    g.add_argument("--focus", help="Only this program/file/copybook and its neighbours")
     g.set_defaults(fn=cmd_graph)
 
     x = sub.add_parser("extract", help="Extract business rules with the LLM")
@@ -448,10 +438,6 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--translate", action="store_true", help="Translate the rule text with the LLM (cached)")
     d.add_argument("--out", default="docs/generated")
     d.add_argument("--lang", default="vi", choices=["vi", "en"])
-    d.add_argument(  # data/ is not on GitHub: link to CardDemo at the pinned commit, so links work in the repo
-        "--link-base",
-        default=CARDDEMO_LINK,
-    )
     d.set_defaults(fn=cmd_doc)
 
     c = sub.add_parser("check-gold", help="Check that gold labels cite real lines")
@@ -465,12 +451,10 @@ def build_parser() -> argparse.ArgumentParser:
     wa.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     wa.add_argument("--people", type=int, default=0, help="only the part 2 questions of testers 1 to N")
     wa.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
-    wa.add_argument("--minutes", type=float, default=0, help="start no new question after this long (0 = no limit)")
     wa.set_defaults(fn=cmd_warm)
     tp = sub.add_parser("trap", help="Trap questions: does the agent make things up or obey planted comments?")
     tp.add_argument("--bank", default="onboarding/cau_bay.jsonl")
     tp.add_argument("--workers", type=int, default=1, help="questions asked at the same time (server must allow it)")
-    tp.add_argument("--limit", type=int, default=0, help="questions per kind (0 = all)")
     tp.add_argument("--note", default="", help="the machine, written into the report")
     tp.add_argument("--out", default="reports/cau_bay.md")
     tp.set_defaults(fn=cmd_trap)
@@ -478,7 +462,6 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--out", default="reports/cau_bay.md")
     tr.set_defaults(fn=cmd_trap_review)
     gb = sub.add_parser("grade-blind", help="Grade testers' answers by hand, mixed, without seeing which had the agent")
-    gb.add_argument("--folder", default="onboarding")
     gb.add_argument("--bank", default="onboarding/ngan_hang.jsonl")
     gb.set_defaults(fn=cmd_grade_blind)
     e = sub.add_parser("eval", help="Score saved rules against the gold labels, before and after refining (no LLM)")

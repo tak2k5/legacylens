@@ -80,8 +80,7 @@ def test_stats_and_exports(idx):
     assert (s["programs"], s["copybooks"], s["jcl_steps"]) == (2, 1, 2)
     assert '"graph"' in idx.to_json()
     mmd = idx.to_mermaid()
-    assert mmd.startswith("flowchart LR") and "PAYCHK" in mmd
-    assert "PAYREC" in idx.to_mermaid(focus="PAYCHK")
+    assert mmd.startswith("flowchart LR") and "PAYCHK" in mmd and "PAYREC" not in mmd
 
 
 def test_tools(idx):

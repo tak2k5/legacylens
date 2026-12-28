@@ -153,29 +153,19 @@ class Index:
         data = nx.node_link_data(self.graph, edges="edges")
         return json.dumps({"stats": self.stats(), "graph": data}, indent=2, default=str)
 
-    def to_mermaid(self, focus: str | None = None) -> str:
-        """Program-level flow (calls, XCTL, LINK, jobs, files). With focus, only that node's neighbourhood."""
+    def to_mermaid(self) -> str:
+        """Program-level flow: calls, XCTL, LINK, jobs, files. Copybooks are left out."""
         g = self.graph
-        nodes = set(g.nodes)
-        if focus:
-            f = next((n for n in g.nodes if n.split(":", 1)[1] == focus.upper()), None)
-            if f is None:
-                raise KeyError(focus)
-            nodes = {f} | set(g.predecessors(f)) | set(g.successors(f))
-        shape = {"program": ("[", "]"), "job": ("[[", "]]"), "file": ("[(", ")]"), "copybook": ("[/", "/]")}
+        nodes = {n for n in g.nodes if g.nodes[n]["kind"] != "copybook"}
+        shape = {"program": ("[", "]"), "job": ("[[", "]]"), "file": ("[(", ")]")}
         lines = ["flowchart LR"]
         ids = {n: f"n{i}" for i, n in enumerate(sorted(nodes))}
         for n in sorted(nodes):
-            kind = g.nodes[n]["kind"]
-            if kind == "copybook" and not focus:
-                continue
-            o, c = shape[kind]
+            o, c = shape[g.nodes[n]["kind"]]
             lines.append(f'    {ids[n]}{o}"{g.nodes[n]["name"]}"{c}')
         seen = set()
         for u, v, data in g.edges(data=True):
             if u not in nodes or v not in nodes:
-                continue
-            if not focus and "copybook" in (g.nodes[u]["kind"], g.nodes[v]["kind"]):
                 continue
             key = (u, v, data["rel"])
             if key in seen:

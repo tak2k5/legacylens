@@ -177,7 +177,7 @@ def test_trap_run_resumes_and_the_person_decides(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr(agent, "Agent", fake_agent)
     monkeypatch.setattr(agent, "make_client", lambda: None)
-    args = Namespace(src=str(src), bank=str(bank), workers=1, limit=0, note="Máy thử.", out=str(out))
+    args = Namespace(src=str(src), bank=str(bank), workers=1, note="Máy thử.", out=str(out))
     with pytest.raises(SystemExit, match="B01"):
         cli.cmd_trap(args)
     before = len(asked)
