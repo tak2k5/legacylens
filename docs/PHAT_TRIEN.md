@@ -13,8 +13,9 @@ OpenAI nên cũng chạy với vLLM, LiteLLM hay API trả phí mà không phả
 ```bash
 make install            # thư viện
 make data               # tải 5 chương trình CardDemo
-make test               # 90 test offline, LLM giả lập, vài giây (thiếu `make data` thì vài test bị bỏ qua)
+make test               # 92 test offline, LLM giả lập, vài giây (thiếu `make data` thì vài test bị bỏ qua)
 make eval               # chấm lại rule đã lưu, trước và sau khi lọc -> reports/eval.md
+make eval ARGS="--min-f1 0.62"   # như trên, báo lỗi nếu F1 thấp hơn 62%; GitHub Actions chạy lệnh này
 make check-gold         # nhãn tay trong gold/ phải trích đúng dòng
 make check-gold PROG=COSGN00C   # như trên, và in từng nhãn của chương trình đó cạnh dòng code
 make ui                 # giao diện, cổng 8501

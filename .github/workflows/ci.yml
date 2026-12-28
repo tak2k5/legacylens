@@ -15,4 +15,6 @@ jobs:
       - run: make lint
       - run: make data
       - run: make test
-      - run: make stats check-gold eval
+      - run: make stats check-gold
+      # Chấm lại rule đã lưu: sửa bước lọc hay cách chấm mà F1 tụt dưới 62% thì báo đỏ
+      - run: make eval ARGS="--min-f1 0.62"

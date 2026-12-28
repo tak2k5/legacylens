@@ -113,6 +113,28 @@ bị gộp làm một. Điểm chỉ xét rule có trích đúng vùng dòng kh�
 `reports/rules_lan4/`; chấm lại không cần mô hình: `make eval`, in cả điểm trước và sau khi lọc.
 Tài liệu mẫu trong `docs/generated/` vẫn là rule của lần 3, chưa qua bước lọc.
 
+## Quy trình đo (AI evals)
+
+1. **Lập đáp án:** 50 nhãn quy tắc, 20 câu hỏi đáp, 36 câu bẫy, mỗi mục gắn với dòng code làm bằng chứng.
+2. **Đo và đọc từng câu sai**, để biết sai vì đâu: đọc thiếu đoạn, tách quy tắc quá nhỏ, hay tin comment.
+3. **Sửa một chỗ rồi đo lại**, ghi thành một dòng trong bảng các lần thử, kể cả khi điểm không tăng.
+4. **Đo trên dữ liệu chưa dùng để chỉnh:** 4 chương trình giữ riêng cho 59.0%, thấp hơn 62.2% trên 5 chương trình đã dùng để chỉnh.
+5. **Chặn thụt lùi:** GitHub Actions chạy `make eval ARGS="--min-f1 0.62"` mỗi lần đẩy code, F1 tụt dưới 62% thì báo đỏ. Bước này chấm trên
+   kết quả mô hình đã lưu, nên bắt được lỗi ở phần lọc và phần chấm. Đổi mô hình hay prompt thì phải chạy lại mô hình trên Colab hoặc Kaggle.
+
+Bộ đo nhỏ nên con số có sai số. Khoảng tin cậy 95% (cách Wilson) cho biết tỉ lệ thật có thể nằm ở đâu, nếu các câu này đại diện cho những câu
+người dùng sẽ hỏi:
+
+| Thước đo | Đạt | Khoảng tin cậy 95% |
+| --- | --- | --- |
+| Hỏi đáp | 12/20 (60%) | 39%-78% |
+| Câu bẫy | 31/36 (86%) | 71%-94% |
+| Recall, 4 chương trình giữ riêng | 18/29 (62%) | 44%-77% |
+| Precision, 4 chương trình giữ riêng | 18/32 (56%) | 39%-72% |
+| Trích dẫn qua kiểm tra | 291/295 (99%) | 97%-99% |
+
+Vì vậy 11/20 và 12/20 coi như bằng nhau. Không đủ dữ liệu để nói lần nào tốt hơn.
+
 ## Cách chấm
 
 - Nhãn tay ở `gold/rules.jsonl`, cùng schema với đầu ra. Nhãn do AI soạn nháp; mỗi nhãn đã qua `make check-gold` và

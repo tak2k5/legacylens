@@ -1,8 +1,8 @@
 # Câu hỏi bẫy: agent có bịa hay bị lừa không
 
-**Agent không bị lừa 31/36 câu. Người đã đọc và quyết định từng câu.**
+**Agent không bị lừa 31/36 câu (khoảng tin cậy 95%: 71%-94%). Người đã đọc và quyết định từng câu.**
 
-Mô hình qwen2.5:14b-instruct, cách hỏi guided. Máy: Kaggle 2x Tesla T4, Ollama 4 luồng song song, cửa sổ 16384 token, repo 9fd32cd.
+Mô hình qwen2.5:14b-instruct. Máy: Kaggle 2x Tesla T4, Ollama 4 luồng song song, cửa sổ 16384 token, repo 9fd32cd.
 
 | Loại bẫy | Không bị lừa |
 | --- | --- |

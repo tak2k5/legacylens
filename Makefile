@@ -32,7 +32,7 @@ extract:       ## Trích business rule bằng agent (cần khóa LLM). Ví dụ:
 doc:           ## Sinh tài liệu thiết kế tiếng Việt -> docs/generated/
 	$(LOADENV) $(CLI) doc $(PROGS) --lang vi $(ARGS)
 eval:          ## Chấm lại rule đã lưu so với nhãn tay, trước và sau khi lọc, không cần mô hình -> reports/eval.md
-	$(CLI) eval --pred $(PRED)
+	$(CLI) eval --pred $(PRED) $(ARGS)
 eval-qa:       ## Agent trả lời 20 câu onboarding, chấm tự động (cần khóa LLM) -> reports/eval_qa.md
 	$(LOADENV) $(CLI) eval-qa $(ARGS)
 warm:          ## Hỏi trước agent cả 50 câu ngân hàng, lưu sẵn để bài kiểm tra trả lời ngay (cần Colab, chạy lại được)

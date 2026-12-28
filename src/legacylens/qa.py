@@ -12,6 +12,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from .evaluate import interval
 from .schema import Answer, Citation
 
 
@@ -81,6 +82,7 @@ def to_markdown(summary: dict, rows: list[dict]) -> str:
         "| --- | --- |",
         f"| Questions | {summary['questions']} |",
         f"| Correct (keywords + citation) | {summary['correct']} ({summary['accuracy']:.1%}) |",
+        f"| 95% confidence interval | {interval(summary['correct'], summary['questions'])} |",
     ]
     if summary["citation_hit_rate"] is not None:
         out.append(f"| Answers citing the expected lines | {summary['citation_hit_rate']:.1%} |")

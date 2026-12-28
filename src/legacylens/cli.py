@@ -191,10 +191,13 @@ def cmd_eval(args) -> None:
     raw = [RuleSet.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
     if none := sorted({g.program for g in gold} - {s.program for s in raw}):
         print(f"CHƯA CÓ RULE của {', '.join(none)} trong {args.pred}: điểm dưới đây tính các nhãn đó là bỏ sót.")
-    md = to_markdown(*before_and_after(gold, raw, idx))
+    before, after = before_and_after(gold, raw, idx)
+    md = to_markdown(before, after)
     print(md)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(md + "\n", encoding="utf-8")
+    if after[0]["f1"] < args.min_f1:
+        sys.exit(f"F1 {after[0]['f1']:.1%} is below {args.min_f1:.1%}: a change made the results worse.")
 
 
 def cmd_warm(args) -> None:
@@ -444,6 +447,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--gold", default="gold/rules.jsonl")
     e.add_argument("--pred", default="reports/rules_lan4", help="folder of rules as the model wrote them")
     e.add_argument("--out", default="reports/eval.md")
+    e.add_argument("--min-f1", type=float, default=0, help="fail when F1 after refining is below this (used by CI)")
     e.set_defaults(fn=cmd_eval)
     q = sub.add_parser("eval-qa", help="Ask the onboarding questions and score the answers (needs the LLM)")
     q.add_argument("--questions", default="onboarding/questions.jsonl")

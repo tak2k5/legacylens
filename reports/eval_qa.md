@@ -4,6 +4,7 @@ Model: qwen2.5:14b-instruct
 | --- | --- |
 | Questions | 20 |
 | Correct (keywords + citation) | 12 (60.0%) |
+| 95% confidence interval | 39%-78% |
 | Answers citing the expected lines | 50.0% |
 | Citations that pass the source check | 100.0% |
 | Average tokens per question | 8924 |

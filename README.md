@@ -6,7 +6,8 @@
 > AI assistant that reads that code, answers questions about it in plain sentences, and shows the exact lines each answer
 > comes from, so a person can check it. It now reads five programs of a sample
 > credit-card system. On four other programs it had never been tuned on, its score for finding business rules (F1) rose from
-> 35.9% to 59.0%, and this page also reports what did not improve. The rest is in Vietnamese; the technical
+> 35.9% to 59.0%. This page also reports how
+> each number was measured (AI evals) and what did not improve. The rest is in Vietnamese; the technical
 > part is at the end.
 
 ## Dự án này giải quyết chuyện gì
@@ -97,6 +98,9 @@ ba dòng đầu của bảng. Các dòng sau là những phép đo riêng.
 
 Nói ngắn gọn: nó giúp tìm nhanh chỗ cần đọc, nhưng chưa đủ chính xác để tin mà không kiểm tra lại.
 
+**Các con số này chắc tới đâu?** Số câu đo còn ít, nên đừng xem tỉ lệ là chính xác tuyệt đối. 12 trên 20 câu là 60%, nhưng tỉ lệ thật có
+thể nằm đâu đó từ 39% đến 78%. Với 31 trên 36 câu bẫy, khoảng đó là 71% đến 94%. Muốn khoảng này hẹp lại thì phải có nhiều câu hơn.
+
 4 chương trình này không nằm trong 5 chương trình đang giữ. Đáp án của chúng do AI soạn và AI rà lại, chưa có người duyệt. Cách chấm và mọi con số khác ở
 [docs/KET_QUA.md](docs/KET_QUA.md).
 
@@ -156,12 +160,14 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 - **Agent:** Qwen2.5 14B qua Ollama, 6 tool đọc code, đầu ra JSON theo schema Pydantic, trích dẫn dạng `program:dòng-dòng`.
 - **Giao diện:** Streamlit, gồm hỏi đáp, tài liệu thiết kế, bài kiểm tra bấm giờ và trang kết quả đo. Sáu tool cũng dùng được trong Claude Code, Copilot,
   Cursor [qua MCP](docs/PHAT_TRIEN.md#dùng-với-claude-code-copilot-cursor-mcp).
+- **Đo chất lượng (AI evals):** 50 nhãn, 20 câu hỏi đáp, 36 câu bẫy, 4 chương trình giữ riêng để đo, khoảng tin cậy 95%. Mỗi lần đẩy
+  code, GitHub Actions chấm lại từ kết quả đã lưu và báo đỏ nếu F1 tụt dưới 62%. Xem [quy trình đo](docs/KET_QUA.md#quy-trình-đo-ai-evals).
 - **Nơi chạy:** lần đo này dùng Colab và Kaggle, là máy của Google. Với code nội bộ, đổi `LLM_BASE_URL` sang máy chủ riêng.
 
 ```bash
 make install    # thư viện
 make data       # tải 5 chương trình CardDemo, ghim commit 59cc6c2; repo không chứa mã CardDemo
-make test       # 90 test offline, không gọi mô hình
+make test       # 92 test offline, không gọi mô hình
 make eval       # chấm lại điểm trên 5 chương trình cũ từ kết quả đã lưu, vài giây, không cần mô hình
 make ui         # giao diện, cổng 8501: 20 câu hỏi có sẵn câu trả lời thật, xem được ngay
 ```

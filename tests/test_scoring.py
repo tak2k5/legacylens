@@ -6,7 +6,7 @@ import pytest
 from fake import CARDDEMO, ROOT, RULE
 
 from legacylens.citations import verify
-from legacylens.evaluate import load_rules, score
+from legacylens.evaluate import interval, load_rules, score
 from legacylens.index import Index
 from legacylens.qa import Question, load_questions, score_answer, summarize
 from legacylens.schema import Answer, BusinessRule, Citation, RuleSet
@@ -25,6 +25,11 @@ def test_citation_check_catches_wrong_lines(idx):
     assert not verify(Citation(program="NOPE", start_line=1, end_line=1), idx)["valid"]
     with pytest.raises(ValueError):
         Citation(program="PAYCHK", start_line=5, end_line=4)
+
+
+def test_interval_is_wide_for_a_small_set_and_stays_between_0_and_1():
+    assert interval(12, 20) == "39%-78%" and interval(1200, 2000) == "58%-62%"
+    assert interval(7, 7).endswith("-100%") and interval(0, 7).startswith("0%-") and interval(0, 0) == "-"
 
 
 def test_scoring_is_one_to_one_and_rejects_wide_citations():

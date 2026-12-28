@@ -8,6 +8,7 @@ Matching is one-to-one, best overlap first.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 from .citations import verify
@@ -92,6 +93,16 @@ def score(gold: list[BusinessRule], pred: list[BusinessRule], programs: set[str]
         "extra": [p.id for p in pred if id(p) not in matched_p],
         "pairs": [{"gold": g.id, "pred": p.id, "overlap": s} for g, p, s in pairs],
     }
+
+
+def interval(k: int, n: int) -> str:
+    """95% Wilson interval of k right out of n: how far the true rate may be from k/n when the set is this small."""
+    if not n:
+        return "-"
+    z, p = 1.96, k / n
+    centre, half = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    low, high = ((centre + s * half) / (1 + z * z / n) for s in (-1, 1))
+    return f"{max(low, 0):.0%}-{min(high, 1):.0%}"
 
 
 def before_and_after(gold: list[BusinessRule], raw: list[RuleSet], index: Index) -> list[tuple[dict, list[bool]]]:

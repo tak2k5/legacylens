@@ -90,6 +90,18 @@ def test_cli_offline_commands(tmp_path, capsys):
     assert "| Rule qua bước kiểm tra trích dẫn | 1/1 | 1/1 |" in (tmp_path / "rep/eval.md").read_text()
 
 
+def test_eval_fails_when_f1_is_below_the_floor(tmp_path):
+    gold, rules = tmp_path / "gold.jsonl", tmp_path / "rules"
+    gold.write_text(json.dumps(RULE) + "\n" + json.dumps({**RULE, "id": "G2"}) + "\n")  # one of two found: F1 66.7%
+    rules.mkdir()
+    (rules / "PAYCHK.json").write_text(json.dumps({"program": "PAYCHK", "purpose": "x", "rules": [RULE]}))
+    run = ["--src", str(FIX), "eval", "--gold", str(gold), "--pred", str(rules), "--out", str(tmp_path / "eval.md")]
+    main([*run, "--min-f1", "0.6"])
+    with pytest.raises(SystemExit) as e:
+        main([*run, "--min-f1", "0.7"])
+    assert "66.7% is below 70.0%" in str(e.value.code)
+
+
 def test_cli_eval_qa_with_fake_llm(tmp_path, monkeypatch, capsys):
     import legacylens.agent as agent_mod
 

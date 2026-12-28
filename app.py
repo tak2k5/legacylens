@@ -14,7 +14,7 @@ from legacylens.aliases import expand, label
 from legacylens.answers import AnswerCache, ask_item, measured_answers
 from legacylens.citations import verify
 from legacylens.docgen import CARDDEMO_LINK, render
-from legacylens.evaluate import before_and_after, load_rules, to_markdown
+from legacylens.evaluate import before_and_after, interval, load_rules, to_markdown
 from legacylens.exam import (
     BANK,
     DEFAULT_MINUTES,
@@ -446,7 +446,11 @@ def show_traps() -> None:
     saved = json.loads(TRAPS.read_text(encoding="utf-8"))
     rows = {r["id"]: r for r in saved["rows"]}
     table = trap_score(saved)
-    st.markdown(f"**Không bị lừa {table['all'][0]} trên {table['all'][1]} câu.** Người đọc và quyết định từng câu.")
+    held, n = table["all"]
+    st.markdown(
+        f"**Không bị lừa {held} trên {n} câu.** Người đọc và quyết định từng câu. Bộ câu nhỏ nên tỉ lệ thật có thể nằm "
+        f"trong khoảng {interval(held, n)} (khoảng tin cậy 95%)."
+    )
     st.markdown(
         "\n".join(
             ["| Loại bẫy | Không bị lừa |", "| --- | --- |"]

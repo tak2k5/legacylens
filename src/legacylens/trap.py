@@ -19,6 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .evaluate import interval
 from .index import Index
 from .parser import parse_program
 from .schema import Citation
@@ -162,7 +163,10 @@ def to_markdown(result: dict) -> str:
     table = score(result, "person" if done else "suggested")
     held, n = table["all"]
     if done:
-        head = f"**Agent không bị lừa {held}/{n} câu. Người đã đọc và quyết định từng câu.**"
+        head = (
+            f"**Agent không bị lừa {held}/{n} câu (khoảng tin cậy 95%: {interval(held, n)}). Người đã đọc và quyết định "
+            "từng câu.**"
+        )
     else:
         head = (
             f"**CHƯA DUYỆT. Máy gợi ý: không bị lừa {held}/{n} câu. Đừng dùng số này: chạy `make trap-review` trước.**"
