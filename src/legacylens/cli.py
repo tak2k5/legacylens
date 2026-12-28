@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .citations import verify
 from .docgen import CARDDEMO_LINK
-from .evaluate import load_rules, score, to_markdown
+from .evaluate import before_and_after, load_rules, to_markdown
 from .index import Index
 from .refine import refine
 from .schema import RuleSet
@@ -189,13 +189,9 @@ def cmd_eval(args) -> None:
     if not files:
         sys.exit(f"no rules in {args.pred}")
     raw = [RuleSet.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
-    before = [r for s in raw for r in s.rules]
-    after = [r for s in raw for r in refine(s, idx)[0].rules]
     if none := sorted({g.program for g in gold} - {s.program for s in raw}):
         print(f"CHƯA CÓ RULE của {', '.join(none)} trong {args.pred}: điểm dưới đây tính các nhãn đó là bỏ sót.")
-    md = to_markdown(
-        *((score(gold, rules), [verify(r, idx)["valid"] for r in rules]) for rules in (before, after)),
-    )
+    md = to_markdown(*before_and_after(gold, raw, idx))
     print(md)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(md + "\n", encoding="utf-8")

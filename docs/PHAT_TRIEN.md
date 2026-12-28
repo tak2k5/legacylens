@@ -31,8 +31,10 @@ make trap               # 36 câu hỏi bẫy, rồi make trap-review để ngư
 make warm               # hỏi trước các câu của bài kiểm tra, để giao diện trả lời ngay
 ```
 
-Giao diện có ba mục: **Hỏi đáp** (20 câu có sẵn câu trả lời thật, và ô hỏi câu mới), **Tài liệu thiết kế** (bản đồ và tài liệu đầy đủ của một chương
-trình, bên cạnh là khung hỏi agent về chương trình đó, bật tắt được) và **Bài kiểm tra** (bài bấm giờ với người thật).
+Giao diện có bốn mục: **Hỏi đáp** (20 câu có sẵn câu trả lời thật, và ô hỏi câu mới), **Tài liệu thiết kế** (bản đồ và tài liệu đầy đủ của một chương
+trình, bên cạnh là khung hỏi agent về chương trình đó, bật tắt được), **Bài kiểm tra** (bài bấm giờ với người thật)
+và **Kết quả** (điểm chấm lại tại chỗ, 50 nhãn cạnh dòng code, 36 câu bẫy kèm câu trả lời). Khi `.env` có `LEGACYLENS_EXAM_SEED`, tức là
+máy đang chạy bài kiểm tra, mục Kết quả và 20 câu có sẵn tự ẩn để không lộ đáp án.
 
 Lệnh lẻ: `PYTHONPATH=src python -m legacylens.cli --src data/carddemo/app --help`.
 

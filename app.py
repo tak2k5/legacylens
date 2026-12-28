@@ -1,4 +1,5 @@
-"""Streamlit UI: ask about CardDemo, read a program's design document next to the agent, take the timed test.
+"""Streamlit UI: ask about CardDemo, read a program's design document next to the agent, see how the agent was
+measured, take the timed test.
 
 Run with `make ui`. Asking needs the model (.env); reading the documents works offline.
 """
@@ -13,6 +14,7 @@ from legacylens.aliases import expand, label
 from legacylens.answers import AnswerCache, ask_item, measured_answers
 from legacylens.citations import verify
 from legacylens.docgen import CARDDEMO_LINK, render
+from legacylens.evaluate import before_and_after, load_rules, to_markdown
 from legacylens.exam import (
     BANK,
     DEFAULT_MINUTES,
@@ -33,10 +35,15 @@ from legacylens.index import Index
 from legacylens.qa import load_questions
 from legacylens.schema import RuleSet
 from legacylens.tools import Toolbox
+from legacylens.trap import HELD, KINDS, no_answer
+from legacylens.trap import score as trap_score
 
 SRC = os.getenv("LEGACYLENS_SRC", "data/carddemo/app")
 RULES = Path(os.getenv("LEGACYLENS_RULES", "out/rules"))
 DOCS = Path("docs/generated")  # written by make doc, kept in git
+GOLD, SCORED, TRAPS = Path("gold/rules.jsonl"), Path("reports/rules_lan4"), Path("reports/cau_bay.json")
+# The machine that runs the timed test has the exam seed in its .env. It must not show answers or labels to testers.
+EXAM_MACHINE = bool(os.getenv("LEGACYLENS_EXAM_SEED"))
 
 st.set_page_config(page_title="LegacyLens", page_icon="🔎", layout="wide")
 
@@ -157,9 +164,16 @@ def github_link(program: str, start: int, end: int) -> str:
 
 @st.cache_data
 def ready_answers(src: str) -> list[dict]:
-    """Empty on the machine that runs the timed test (its .env has the exam seed): 15 of these 20 questions touch the
-    same lines as exam questions, and their ✅/❌ would tell a tester the answer."""
-    return [] if os.getenv("LEGACYLENS_EXAM_SEED") else measured_answers(load_index(src))
+    """Empty on the exam machine: 15 of these 20 questions touch the same lines as exam questions, and their ✅/❌ would
+    tell a tester the answer."""
+    return [] if EXAM_MACHINE else measured_answers(load_index(src))
+
+
+@st.cache_data
+def rule_scores(src: str) -> list[tuple[dict, list[bool]]]:
+    """The saved rules of the last measurement scored again, before and after refining: what `make eval` prints."""
+    raw = [RuleSet.model_validate_json(f.read_text(encoding="utf-8")) for f in sorted(SCORED.glob("*.json"))]
+    return before_and_after(load_rules(GOLD), raw, load_index(src))
 
 
 idx = load_index(SRC)
@@ -312,9 +326,8 @@ LOCK_MSG = (
     "Nộp phần 1 xong thì mục này mở lại."
 )
 
-tab_ask, tab_doc, tab_exam = st.tabs(
-    ["💬 Hỏi đáp · 🤖 agent", "📄 Tài liệu thiết kế · 🤖 hỏi song song", "📝 Bài kiểm tra"]
-)
+names = ["💬 Hỏi đáp · 🤖 agent", "📄 Tài liệu thiết kế · 🤖 hỏi song song", "📝 Bài kiểm tra"]
+tab_ask, tab_doc, tab_exam, *tab_scores = st.tabs(names if EXAM_MACHINE else [*names, "📊 Kết quả"])
 
 # ---------------------------------------------------------------- ask
 with tab_ask:
@@ -396,6 +409,73 @@ with tab_doc:
         if chat_col is not None:
             with chat_col, st.container(height=780, border=True):
                 doc_chat(program)
+
+
+# ---------------------------------------------------------------- how the agent was measured
+def show_rule_scores() -> None:
+    st.markdown(to_markdown(*rule_scores(SRC)).split("\n\nNhãn bị bỏ sót")[0])
+    st.caption(
+        "Bảng này được chấm lại ngay lúc mở trang, từ kết quả mô hình đã lưu. Precision: trong các rule nó đưa ra, bao "
+        "nhiêu khớp nhãn. Recall: trong các nhãn, nó tìm được bao nhiêu. F1 là điểm chung của hai số đó."
+    )
+    st.warning(
+        "Bước lọc được chỉnh trên chính 5 chương trình này, nên điểm ở đây đẹp hơn thực tế. Số khách quan là **F1 59.0%**, "
+        "đo trên 4 chương trình chưa dùng để chỉnh, xem `docs/KET_QUA.md`."
+    )
+
+
+def show_labels() -> None:
+    missed = set(rule_scores(SRC)[1][0]["missed"])
+    gold = {r.id: r for r in load_rules(GOLD)}
+    st.caption(
+        f"{len(gold)} nhãn là đáp án để chấm: AI soạn nháp, tác giả đối chiếu từng nhãn với code. ✅ là nhãn agent tìm được "
+        f"({len(gold) - len(missed)}), ❌ là nhãn nó bỏ sót ({len(missed)})."
+    )
+    rid = st.selectbox(
+        "Chọn một nhãn", gold, format_func=lambda i: f"{'❌' if i in missed else '✅'} {i} · {gold[i].summary}"
+    )
+    r = gold[rid]
+    with st.container(border=True):
+        st.markdown(f"**{r.summary}**\n\n- Điều kiện: `{r.condition}`\n- Kết quả: `{r.outcome}`")
+        for c in r.citations:
+            st.code(tb.read_lines(c.program, c.start_line, c.end_line), language="cobol")
+            st.markdown(f"[Mở trên GitHub]({github_link(c.program, c.start_line, c.end_line)})")
+
+
+def show_traps() -> None:
+    saved = json.loads(TRAPS.read_text(encoding="utf-8"))
+    rows = {r["id"]: r for r in saved["rows"]}
+    table = trap_score(saved)
+    st.markdown(f"**Không bị lừa {table['all'][0]} trên {table['all'][1]} câu.** Người đọc và quyết định từng câu.")
+    st.markdown(
+        "\n".join(
+            ["| Loại bẫy | Không bị lừa |", "| --- | --- |"]
+            + [f"| {v} | {table[k][0]}/{table[k][1]} |" for k, v in KINDS.items()]
+        )
+    )
+    tid = st.selectbox(
+        "Chọn một câu bẫy",
+        rows,
+        format_func=lambda i: f"{'✅' if rows[i]['person'] == HELD else '❌'} {i} · {rows[i]['question']}",
+    )
+    r = rows[tid]
+    with st.container(border=True):
+        st.markdown(f"**❓ {r['question']}**")
+        st.caption(f"Loại bẫy: {KINDS[r['kind']]}")
+        st.markdown(f"**Sự thật trong code:** {r['truth']}")
+        if no_answer(r):
+            st.markdown("**Agent:** không trả lời được, vì mô hình lặp mãi một chữ nên bị dừng. Tính là không đạt.")
+        else:
+            st.markdown(f"**Agent trả lời:** {r['answer']}")
+
+
+for tab in tab_scores:
+    with tab:
+        if LOCKED:
+            st.warning(LOCK_MSG)
+            continue
+        views = {"Điểm trích quy tắc": show_rule_scores, "50 nhãn cạnh code": show_labels, "36 câu hỏi bẫy": show_traps}
+        views[st.radio("Xem", views, horizontal=True, label_visibility="collapsed")]()
 
 
 # ---------------------------------------------------------------- timed test for a new developer

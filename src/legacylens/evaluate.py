@@ -10,6 +10,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .citations import verify
+from .index import Index
+from .refine import refine
 from .schema import BusinessRule, RuleSet
 
 MIN_GOLD_COVER = 0.5
@@ -91,8 +94,15 @@ def score(gold: list[BusinessRule], pred: list[BusinessRule], programs: set[str]
     }
 
 
+def before_and_after(gold: list[BusinessRule], raw: list[RuleSet], index: Index) -> list[tuple[dict, list[bool]]]:
+    """The rules as the model wrote them, then the same rules after `refine`: each side is (score, whether each rule
+    passes the citation check)."""
+    sides = ([r for s in raw for r in s.rules], [r for s in raw for r in refine(s, index)[0].rules])
+    return [(score(gold, rules), [verify(r, index)["valid"] for r in rules]) for rules in sides]
+
+
 def to_markdown(before: tuple[dict, list[bool]], after: tuple[dict, list[bool]]) -> str:
-    """One table, before and after the refining step. Each side is (score, whether each rule passes the citation check)."""
+    """One table from the two sides of `before_and_after`."""
     result = after[0]
     out = [
         f"{len(result['programs'])} chương trình ({', '.join(result['programs'])}), {result['gold']} nhãn.",

@@ -154,7 +154,7 @@ Giải thích từng dòng ở [docs/LOI_CBACT04C.md](docs/LOI_CBACT04C.md).
 
 - **Phân tích tĩnh:** đọc COBOL, copybook, JCL bằng regex; đồ thị 40 nút, 78 cạnh cho 5 chương trình (networkx).
 - **Agent:** Qwen2.5 14B qua Ollama, 6 tool đọc code, đầu ra JSON theo schema Pydantic, trích dẫn dạng `program:dòng-dòng`.
-- **Giao diện:** Streamlit, gồm hỏi đáp, tài liệu thiết kế và bài kiểm tra bấm giờ. Sáu tool cũng dùng được trong Claude Code, Copilot,
+- **Giao diện:** Streamlit, gồm hỏi đáp, tài liệu thiết kế, bài kiểm tra bấm giờ và trang kết quả đo. Sáu tool cũng dùng được trong Claude Code, Copilot,
   Cursor [qua MCP](docs/PHAT_TRIEN.md#dùng-với-claude-code-copilot-cursor-mcp).
 - **Nơi chạy:** lần đo này dùng Colab và Kaggle, là máy của Google. Với code nội bộ, đổi `LLM_BASE_URL` sang máy chủ riêng.
 

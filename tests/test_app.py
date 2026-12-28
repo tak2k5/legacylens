@@ -27,15 +27,20 @@ def test_measured_answers_are_the_twenty_scored_ones_with_checked_citations():
 
 
 @pytest.mark.skipif(not CARDDEMO.exists(), reason="run `make data` first")
-def test_page_shows_the_ready_answers_except_on_the_machine_that_runs_the_timed_test(monkeypatch):
+def test_page_shows_ready_answers_and_scores_except_on_the_machine_that_runs_the_timed_test(monkeypatch):
     monkeypatch.chdir(ROOT)
     for seed, shown in [("", True), ("123456", False)]:
         monkeypatch.setenv("LEGACYLENS_EXAM_SEED", seed)
         st.cache_data.clear()
         page = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
-        assert not page.exception and len(page.tabs) == 3
+        assert not page.exception and len(page.tabs) == (4 if shown else 3)
         assert ("Xem ngay, không cần nối mô hình" in [h.value for h in page.subheader]) is shown
         assert any(b.key.startswith("dq-") for b in page.button) is shown
+        assert any("| F1 |" in m.value for m in page.markdown) is shown
+        if shown:
+            for view, text in [("50 nhãn cạnh code", "Điều kiện"), ("36 câu hỏi bẫy", "31 trên 36")]:
+                next(r for r in page.radio if r.label == "Xem").set_value(view).run()
+                assert not page.exception and any(text in m.value for m in page.markdown)
 
 
 def test_a_document_with_rules_is_not_replaced_by_one_without(tmp_path, capsys):
